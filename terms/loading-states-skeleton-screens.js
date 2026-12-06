@@ -1,7 +1,7 @@
 import { term, choice, range, action } from '../kit/term.js';
 
 const POSTS = [
-  { who: 'Mara Lind', when: '2h', text: 'Shipped the new onboarding flow. Activation is up 18% week over week — thank you, everyone who tested it.', img: true },
+  { who: 'Mara Lind', when: '2h', text: 'Shipped the new onboarding flow. Activation is up 18% week over week. Thank you, everyone who tested it.', img: true },
   { who: 'Theo Park', when: '5h', text: 'Design crit moved to Thursday 3pm. Bring one thing you’re stuck on.', img: false },
 ];
 
@@ -22,7 +22,7 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .sh { transform: translateX(-70px); }
+      .sh { transform: translateX(40px); }
       :host(:hover) .sh, :host(:focus-within) .sh { transition: transform 1.1s var(--ease-in-out); transform: translateX(150px); }
     </style>
     <rect class="fill-surface" x="16" y="10" width="128" height="80" rx="8"/>
@@ -31,7 +31,7 @@ export default term({
       <rect x="26" y="46" width="108" height="6" rx="3"/><rect x="26" y="57" width="90" height="6" rx="3"/>
       <rect x="26" y="68" width="108" height="14" rx="4"/>
     </g>
-    <rect class="fill-accent-soft sh" x="16" y="10" width="26" height="80" opacity=".8"/>
+    <rect class="fill-accent sh" x="16" y="10" width="26" height="80" opacity=".35"/>
   </svg>`,
   thumbAlt: 'A card made only of grey bars and a grey circle, with a soft band of light sliding across it',
 
@@ -39,6 +39,13 @@ export default term({
     style: choice({ label: 'While waiting', options: { none: 'Nothing', spinner: 'Spinner', skeleton: 'Skeleton' }, value: 'skeleton' }),
     wait: range({ label: 'Response time', min: 0.2, max: 4, step: 0.1, value: 1.6, unit: 's' }),
     reload: action({ label: 'Reload feed' }),
+  },
+
+  spot: {
+    scene: 'A team feed loading on a slow connection',
+    broken: { style: 'spinner', wait: 2.5 },
+    fixed: { style: 'skeleton', wait: 2.5 },
+    answer: 'A lone spinner gives no hint of what is coming, then the posts land at once and shove the page down. A skeleton in the exact shape of the posts fills in place with zero shift.',
   },
 
   demo(stage, kit) {
@@ -103,6 +110,14 @@ export default term({
       const my = ++gen;
       const style = s.style;
       const ms = s.wait * 1000;
+      if (ms < 300) {
+        // Rule 1: a response this fast gets no loader at all; a flash of placeholder would only feel slower.
+        app.className = 'app surface';
+        feed.classList.remove('loading');
+        clock.textContent = `${s.wait.toFixed(1)} s`;
+        result.innerHTML = '<span>Under 0.3 s: no loader shown at all. A flash of placeholder would only feel slower.</span><span>Layout shift: <b class="good">0px</b></span>';
+        return;
+      }
       app.className = `app surface wait-${style}`;
       feed.classList.toggle('loading', style === 'skeleton');
       const before = app.offsetHeight;
@@ -128,7 +143,10 @@ export default term({
 
     return (state, changed) => {
       s = state;
-      if (changed === 'wait') return;
+      if (changed === 'wait') {
+        result.innerHTML = `<span class="muted">Response time ${state.wait.toFixed(1)} s: now press Reload feed.</span>`;
+        return;
+      }
       load();
     };
   },

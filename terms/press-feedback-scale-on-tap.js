@@ -6,7 +6,7 @@ export default term({
     'Press feedback is the instant visual response when a finger or cursor goes down on something. The most common form is a tiny scale-down, to about `scale(0.97)`, that springs back on release.',
     'It must start the moment the pointer goes down, not when the click completes, and it should be subtle: a few pixels at the edges, no more.',
   ],
-  why: 'On a touchscreen there is no click sound and no key travel, so without a visual response people are never sure a tap landed, and they tap again. A quick squeeze on press confirms contact in under 100ms. You feel it on every iOS button and well-made cards: the surface seems to give a little, which makes the whole UI feel physical.',
+  why: 'A touchscreen has no click sound or key travel, so without a visible response people are never sure a tap landed, and tap again. A quick squeeze on press confirms contact in under 100ms, as on every iOS button.',
   rules: [
     'Scale to 0.95–0.98 on press; under 0.9 it looks like it is collapsing.',
     'Respond on pointer-down within 100ms, not on click.',
@@ -31,6 +31,12 @@ export default term({
     press: action({ label: 'Press all' }),
   },
 
+  spot: {
+    scene: 'A shop\'s product card and buttons, pressed by a thumb',
+    broken: { scale: 0.8 },
+    answer: 'At 0.8 everything collapses by a fifth on press, so buttons look crushed and the card lurches. A press should give a few pixels, about 0.97, fast on the way in and soft on release.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -38,6 +44,7 @@ export default term({
         .shop { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
         @container (min-width: 620px) { .shop { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: center; } }
         .p { transition: transform 220ms var(--ease-spring); }
+        .card { --s: var(--sc); } /* large cards scale less: same pixel travel as the button */
         .p:active, .shop.pressed .p { transform: scale(var(--s)); transition: transform 90ms cubic-bezier(.2,.8,.2,1); }
         .card { display: grid; gap: var(--space-3); padding: var(--space-3); border: 0; text-align: start; cursor: pointer; inline-size: 100%; max-inline-size: 320px; justify-self: center; }
         .card .img { display: block; aspect-ratio: 16 / 10; border-radius: var(--radius-2); background: linear-gradient(160deg, var(--accent-tint), var(--accent-soft)); }
@@ -77,17 +84,21 @@ export default term({
 
     return (s, changed) => {
       shop.style.setProperty('--s', s.scale);
-      const w = stage.querySelector('.card').offsetWidth || 300;
-      const edge = ((w * (1 - s.scale)) / 2).toFixed(1);
-      num.innerHTML = `${s.scale.toFixed(2)}<small>card edges move ${edge}px</small>`;
+      const w = stage.querySelector('.card').offsetWidth || 300, bw = stage.querySelector('.cta').offsetWidth || 180;
+      const edge = ((bw * (1 - s.scale)) / 2).toFixed(1);
+      shop.style.setProperty('--sc', String(1 - ((1 - s.scale) * bw) / w));
+      num.innerHTML = `${s.scale.toFixed(2)}<small>edges move ${edge}px, card included</small>`;
       cap.textContent = s.scale >= 0.995 ? 'No give at all. Press and hold anything: did it register? On a phone, people tap again to make sure.'
         : s.scale >= 0.94 ? 'Press and hold any of these. A few pixels of give, instant on press, soft on release: it feels like a real key.'
         : 'Too much: the button looks like it is being crushed, and the card visibly lurches.';
-      if (changed === 'press') {
+      const press = () => {
         const my = ++token;
         shop.classList.add('pressed');
         kit.after(450, () => { if (my === token) shop.classList.remove('pressed'); });
-      }
+      };
+      if (changed === 'press') press();
+      // Spot the problem hides the Press button, so press for the reader, twice.
+      if (kit.quiz && changed !== 'press') { kit.after(700, press); kit.after(1900, press); }
     };
   },
 });

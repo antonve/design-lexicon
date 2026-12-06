@@ -8,7 +8,7 @@ export default term({
     'Optimistic UI updates the screen the instant the user acts, as if the server had already said yes. The request still goes out in the background; when it confirms, a small status flips to done.',
     'If the request fails, the UI rolls back or marks the item clearly with a way to retry. It works because most requests succeed: you trade a rare, recoverable surprise for no waiting on every single action.',
   ],
-  why: 'Network latency is invisible to users; waiting is not. A message that sits in a disabled composer for a second and a half feels broken, even though the server is doing the same work either way. Chat apps, likes, to-do checkboxes and cart counters all update instantly for this reason, and most users never notice the rare retry.',
+  why: 'Latency is invisible; waiting is not. A message stuck in a locked composer for 1.5 seconds feels broken, though the server does the same work either way. Chat apps, likes and to-do checkboxes all update instantly.',
   rules: [
     'Go optimistic for actions that almost always succeed and are easy to undo.',
     'Show a quiet pending state (dimmed, "Sending…") until the server confirms.',
@@ -31,8 +31,14 @@ export default term({
 
   controls: {
     optimistic: toggle({ label: 'Optimistic', value: true }),
-    latency: range({ label: 'Server latency', min: 200, max: 3000, step: 100, value: 1500, unit: 'ms' }),
+    latency: range({ label: 'Latency', min: 200, max: 3000, step: 100, value: 1500, unit: 'ms' }),
     fail: toggle({ label: 'Request fails', value: false }),
+  },
+
+  spot: {
+    scene: 'Texting a friend on a slow train connection',
+    broken: { optimistic: false },
+    answer: 'The composer locks behind a spinner and your own words only appear after the server answers. Show the message at once, mark it "Sending…", and confirm quietly when it lands.',
   },
 
   demo(stage, kit) {
@@ -72,6 +78,8 @@ export default term({
         <div class="chat surface">
           <div class="head"><span class="avatar"></span><b>Sam</b></div>
           <div class="log">
+            <div class="msg them">Did you see the flat on Rua Augusta?</div>
+            <div class="msg me">Yes! Viewing on Saturday</div>
             <div class="msg them">Dinner at Nonna's tonight?</div>
             <div class="msg them">Leaving the office now</div>
           </div>
@@ -97,6 +105,8 @@ export default term({
       return el;
     };
     const esc = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    // Only the newest message carries "Delivered ✓"; older ones lose it, as in real chat apps.
+    const delivered = (el) => { log.querySelectorAll('.status.done').forEach((d) => d !== el && d.remove()); el.className = 'status done'; el.innerHTML = '<span>Delivered ✓</span>'; };
     const nextLine = () => { line = (line + 1) % LINES.length; input.value = LINES[line]; };
 
     const optimistic = (text) => {
@@ -114,7 +124,7 @@ export default term({
           kit.announce('Message not sent. Retry available.');
         } else {
           bubble.className = 'msg me';
-          status.innerHTML = '<span>Delivered ✓</span>';
+          delivered(status);
         }
       });
     };
@@ -130,7 +140,7 @@ export default term({
           kit.announce('Could not send.');
         } else {
           add(esc(text), 'msg me');
-          add('<span>Delivered ✓</span>', 'status');
+          delivered(add('', 'status'));
           nextLine();
           waited.textContent = `${ms}ms`;
         }
@@ -143,8 +153,9 @@ export default term({
       (s.optimistic ? optimistic : pessimistic)(text);
     });
 
-    return (state) => {
+    return (state, changed) => {
       s = state;
+      if (kit.quiz && (changed === null || changed === 'optimistic')) kit.after(700, () => form.requestSubmit()); // send one for the reader
       if (s.optimistic) waited.textContent = '0ms';
       cap.textContent = s.optimistic
         ? (s.fail ? 'Send one. It appears instantly, then the server says no: the bubble keeps your words and offers Retry.'

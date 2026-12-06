@@ -12,14 +12,14 @@ export default term({
     'Contrast ratio compares the luminance of text and its background, from 1:1 (identical) to 21:1 (black on white). It is computed from measured light, not from how different the colours feel.',
     'WCAG level AA asks for at least 4.5:1 for body text and 3:1 for large text (about 24px, or 19px bold) and for icons and input borders. Level AAA raises body text to 7:1.',
   ],
-  why: 'Light grey text looks refined on a calibrated monitor in a dim studio. On a cheap laptop, in sunlight, or for the one in twelve people with some vision loss, it disappears. Failing 4.5:1 is also one of the most common accessibility audit findings, and in many countries it is a legal requirement.',
+  why: 'Light grey text looks refined on a calibrated studio monitor. On a cheap laptop, in sunlight, or with ageing eyes, it disappears. Failing 4.5:1 is among the most common audit findings, and in many countries a legal one.',
   rules: [
     'Body text: at least 4.5:1 against its actual background.',
     'Large text (24px, or 19px bold), icons and input borders: at least 3:1.',
     'Measure placeholder, disabled-looking and muted text too; they still need to be read.',
     'Check both themes: a grey that passes on white can fail on dark grey.',
   ],
-  related: ['oklch-perceptual-uniformity', 'neutral-ramp', 'high-contrast-mode', 'overlays-scrims', 'colour-never-the-only-signal'],
+  related: ['oklch-perceptual-uniformity', 'neutral-ramp', 'overlays-scrims', 'colour-never-the-only-signal'],
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
@@ -37,18 +37,27 @@ export default term({
   thumbAlt: 'Two cards with the letters Aa: on the left barely visible, on the right crisp and dark with a tick',
 
   controls: {
-    text: range({ label: 'Text lightness', min: 0, max: 100, value: 66, unit: '%' }),
-    bg: range({ label: 'Background lightness', min: 0, max: 100, value: 99, unit: '%' }),
+    text: range({ label: 'Text', min: 0, max: 100, value: 66, unit: '%' }),
+    bg: range({ label: 'Background', min: 0, max: 100, value: 99, unit: '%' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A blog card on a white page',
+    broken: { text: 74, bg: 99 },
+    fixed: { text: 35, bg: 99 },
+    answer: 'The pale grey text sits at about 2.2:1 against white, so it fades on a dim laptop or in sunlight. Darken it until body text reaches at least 4.5:1.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
-        .wrap { display: grid; gap: var(--space-5); align-items: center; }
+        /* Neutral backing: the chapter tint on the stage would skew how light the specimen looks. */
+        .wrap { display: grid; gap: var(--space-5); align-items: center; padding: var(--space-4); border-radius: var(--radius-4);
+                background: light-dark(oklch(97% 0 0), oklch(14% 0 0)); }
         @container (min-width: 680px) { .wrap { grid-template-columns: 1.1fr 1fr; } }
         .spec { background: var(--bg-c); color: var(--fg-c); border-radius: var(--radius-4); padding: var(--space-6) var(--space-5);
                 box-shadow: inset 0 0 0 1px oklch(50% 0 0 / .2); display: grid; gap: var(--space-3); }
-        .spec .over { font: 650 var(--step--2) / 1.2 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; }
+        .spec .over { font: 600 var(--step--1) / 1.2 var(--font-ui); }
         .spec h4 { margin: 0; font: 650 var(--step-3) / 1.1 var(--font-display); letter-spacing: -0.01em; }
         .spec p { margin: 0; font-size: var(--step-0); line-height: 1.55; max-inline-size: 44ch; }
         .spec small { font-size: var(--step--1); }
@@ -91,6 +100,8 @@ export default term({
     const knob = stage.querySelector('.knob');
     const badges = stage.querySelector('.badges');
     const caption = stage.querySelector('.caption');
+    // Quiz mode: the meter and pass/fail badges would name the answer.
+    if (kit.quiz) stage.querySelector('.read').style.display = 'none';
 
     return (s) => {
       spec.style.setProperty('--fg-c', `oklch(${s.text}% 0 0)`);

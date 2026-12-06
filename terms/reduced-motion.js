@@ -1,4 +1,4 @@
-import { term, choice, action } from '../kit/term.js';
+import { term, choice } from '../kit/term.js';
 
 const SCREENS = [
   ['Plan trips together', 'Everyone adds ideas to one shared board.', 40],
@@ -6,7 +6,7 @@ const SCREENS = [
   ['Keep the memories', 'Photos from every phone land in one album.', 280],
 ];
 const MODES = {
-  full: { label: 'Full motion', css: '.screen { animation: slide 500ms; }' },
+  full: { label: 'Full motion', css: '.screen { animation: slide 560ms; }' },
   reduced: { label: 'Reduced', css: '@media (prefers-reduced-motion: reduce) {\n  .screen { animation: fade 200ms; }\n}' },
   none: { label: 'Removed', css: '@media (prefers-reduced-motion: reduce) {\n  * { animation: none; }\n}' },
 };
@@ -17,7 +17,7 @@ export default term({
     'Reduced motion is an operating-system setting, read in CSS as `prefers-reduced-motion: reduce`. People turn it on because large movement, zooming and parallax can cause dizziness and nausea, or simply distract.',
     'Respecting it does not mean deleting every animation. Replace motion that travels across the screen with a short crossfade, so changes are still noticeable and understood, just without the trip.',
   ],
-  why: 'For people with vestibular disorders, a full-screen slide or a parallax background can trigger real physical symptoms, and over a third of adults past 40 have had some vestibular dysfunction. But removing all transitions makes interfaces harder to follow: content just swaps and nobody notices it changed. iOS gets this right: with Reduce Motion on, app launches become dissolves rather than zooms.',
+  why: 'For people with vestibular disorders a full-screen slide or parallax can cause real dizziness. Removing every transition instead makes changes easy to miss. iOS gets it right: with Reduce Motion on, app launches dissolve rather than zoom.',
   rules: [
     'Swap slides, zooms, parallax and spins for opacity fades of 150–250ms.',
     'Keep feedback: hover, press and focus states still change.',
@@ -41,7 +41,6 @@ export default term({
 
   controls: {
     mode: choice({ label: 'Motion', options: Object.fromEntries(Object.entries(MODES).map(([k, v]) => [k, v.label])), value: 'reduced' }),
-    next: action({ label: 'Next screen' }),
   },
 
   demo(stage, kit) {
@@ -132,7 +131,7 @@ export default term({
         reduced: 'Press Next. Nothing travels, but a 200ms crossfade still tells you the screen changed. This is what reduced motion should feel like.',
         none: 'Press Next. The content just swaps. Calm, but easy to miss that anything happened: removing motion also removed the feedback.',
       }[mode];
-      if (changed === 'next') next();
+      if (changed === 'mode') next(); // feel the new mode at once, no extra press
     };
   },
 });

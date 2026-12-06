@@ -6,7 +6,7 @@ const TOTAL = DAYS.reduce((a, b) => a + b, 0);
 const VIEWS = {
   daily: { label: 'Daily', bars: DAYS, tick: (i) => (i % 7 === 0 ? `W${i / 7 + 1}` : '') },
   weekly: { label: 'Weekly', bars: [0, 1, 2, 3].map((w) => DAYS.slice(w * 7, w * 7 + 7).reduce((a, b) => a + b, 0)), tick: (i) => `Week ${i + 1}` },
-  running: { label: 'Running', bars: DAYS.map((_, i) => DAYS.slice(0, i + 1).reduce((a, b) => a + b, 0)), tick: (i) => (i % 7 === 0 ? `W${i / 7 + 1}` : '') },
+  running: { label: 'Cumulative', bars: DAYS.map((_, i) => DAYS.slice(0, i + 1).reduce((a, b) => a + b, 0)), tick: (i) => (i % 7 === 0 ? `W${i / 7 + 1}` : '') },
 };
 const TABS = ['Overview', 'Activity', 'Settings'];
 
@@ -16,7 +16,7 @@ export default term({
     'Both show a row of options with exactly one selected. The difference is what they switch. A segmented control changes the view of the same content: daily or weekly, list or grid, map or satellite. Tabs swap in entirely different content that happens to share a space.',
     'So the content under a segmented control keeps its identity (the same numbers, regrouped), while each tab is its own page. Tabs sit above their panel like folder tabs; segmented controls look like one pill split into buttons.',
   ],
-  why: 'Maps apps use a segmented control for map or satellite because it is the same place seen differently, while app settings use tabs for General, Privacy and Billing because those are different places. Mixing them up makes people wonder whether their data changed or they merely changed the lens.',
+  why: 'Maps apps put Map and Satellite in a segmented control (same place, new lens); settings put General and Billing in tabs (different places). Mix them up and people wonder whether their data changed.',
   rules: [
     'Use 2–5 segments with short, equal-weight labels; past that, use a dropdown.',
     'A segmented control must never change what the data is, only how it is shown.',
@@ -63,11 +63,15 @@ export default term({
         .seg button[aria-checked=true] { color: var(--ink); }
         .thumb { position: absolute; inset-block: 3px; inset-inline-start: 3px; inline-size: calc((100% - 6px) / 3); border-radius: 99px; background: var(--surface-raised);
                  box-shadow: var(--shadow-1), 0 0 0 1px var(--line); transition: translate var(--dur-3) var(--ease-out); }
-        .chart { display: flex; align-items: end; gap: 3px; block-size: 140px; margin-block-start: var(--space-5); padding-block-end: 20px; position: relative; border-block-end: 1px solid var(--line); }
+        .chart { display: flex; align-items: end; gap: 3px; block-size: 140px; margin-block: var(--space-5) 20px; position: relative; border-block-end: 1px solid var(--line); }
         .chart i { position: relative; flex: 1; border-radius: 3px 3px 0 0; background: var(--accent); block-size: var(--v); transform-origin: bottom;
                    animation: grow var(--dur-4) var(--ease-out) backwards; animation-delay: calc(var(--n) * 12ms); }
         .chart.wide { gap: var(--space-3); }
         .chart i span { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 0; font: var(--text-label); font-size: var(--step--2); color: var(--ink-muted); white-space: nowrap; }
+        .chart i b { position: absolute; inset-block-end: calc(100% + 4px); inset-inline: 0; text-align: center; font: 600 var(--step--1)/1 var(--font-ui); color: var(--ink); font-variant-numeric: tabular-nums; }
+        .feed .who { inline-size: 32px; block-size: 32px; display: grid; place-items: center; font: var(--text-label); color: var(--accent-ink); }
+        .feed p { margin: 0; flex: 1; font-size: var(--step--1); }
+        .feed small { display: block; color: var(--ink-muted); }
         @keyframes grow { from { transform: scaleY(0); } }
         .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
         .feed li { display: flex; gap: var(--space-3); align-items: center; }
@@ -96,7 +100,7 @@ export default term({
           <div class="chart" aria-hidden="true"></div>
         </div>
         <div role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden>
-          <ul class="feed">${['78%', '56%', '84%', '64%', '48%'].map((w) => `<li><span class="avatar"></span><div class="lines"><i style="--w:${w}"></i><i style="--w:30%"></i></div></li>`).join('')}</ul>
+          <ul class="feed">${[['MK', 'Mina logged 6 h on Checkout redesign', 'Today, 17:40'], ['TO', 'Tom closed “Invoice totals round wrong”', 'Today, 11:02'], ['YO', 'You invited Sam to this project', 'Yesterday']].map(([a, t, w]) => `<li><span class="avatar who">${a}</span><p>${t}<small>${w}</small></p></li>`).join('')}</ul>
         </div>
         <div role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
           <div class="set">${[['Email digests', ''], ['Weekly report', ''], ['Public link', 'off'], ['Track weekends', 'off']].map(([n, o]) => `<div><span>${n}</span><i class="sw ${o}"></i></div>`).join('')}</div>
@@ -111,7 +115,8 @@ export default term({
     const drawChart = (key) => {
       const { bars, tick } = VIEWS[key], max = Math.max(...bars);
       chart.classList.toggle('wide', bars.length < 10);
-      chart.innerHTML = bars.map((v, i) => `<i style="--v:${Math.max(2, (v / max) * 100)}%;--n:${i}">${tick(i) ? `<span>${tick(i)}</span>` : ''}</i>`).join('');
+      const wide = bars.length < 10;
+      chart.innerHTML = bars.map((v, i) => `<i style="--v:${Math.max(2, (v / max) * 100)}%;--n:${i}">${wide ? `<b>${v} h</b>` : ''}${tick(i) ? `<span>${tick(i)}</span>` : ''}</i>`).join('');
     };
     const pickTab = (i, focus) => {
       tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; panels[k].hidden = k !== i; });

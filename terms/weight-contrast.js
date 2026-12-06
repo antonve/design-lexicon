@@ -13,7 +13,7 @@ export default term({
     'Weight contrast is the difference in stroke thickness between two pieces of text, such as a name in 700 next to details in 400.',
     'Because it changes the darkness of the text, it creates hierarchy without changing size or colour. But the eye only notices big steps: neighbouring weights (400 and 500) read as the same, or as a rendering glitch.',
   ],
-  why: 'Lists, tables and inboxes live on weight contrast: names, totals and unread messages pop out while the details recede. When the step is too small, everything has the same importance and people scan every row word by word. Try the squint test: blur your eyes, and whatever stays dark is what the page says first.',
+  why: 'Lists and inboxes live on weight contrast: names and totals pop out while the details recede. When the step is too small, everything looks equally important and people read every row word by word.',
   rules: [
     'Pair weights at least 200–300 apart: 400 with 600 or 700.',
     'Use two or three weights in a UI, not six.',
@@ -24,19 +24,26 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .row { transition: opacity .35s var(--ease-out); }
-      :host(:hover) .row:not(.hot), :host(:focus-within) .row:not(.hot) { opacity: .45; }
+      .w { font-family: var(--font-ui); font-size: 34px; letter-spacing: -0.01em; }
+      .lt { font-weight: 300; } .hv { font-weight: 800; transition: opacity .35s var(--ease-out); }
+      :host(:hover) .lt, :host(:focus-within) .lt { opacity: .45; }
     </style>
-    <g class="row hot"><circle class="fill-accent-soft" cx="20" cy="22" r="9"/><rect class="fill-ink" x="36" y="15" width="56" height="10" rx="2"/><rect class="fill-muted" x="36" y="28" width="104" height="4" rx="2"/></g>
-    <g class="row"><circle class="fill-accent-soft" cx="20" cy="50" r="9"/><rect class="fill-ink" x="36" y="43" width="44" height="10" rx="2"/><rect class="fill-muted" x="36" y="56" width="92" height="4" rx="2"/></g>
-    <g class="row"><circle class="fill-accent-soft" cx="20" cy="78" r="9"/><rect class="fill-ink" x="36" y="71" width="62" height="10" rx="2"/><rect class="fill-muted" x="36" y="84" width="76" height="4" rx="2"/></g>
-    <rect class="fill-accent" x="130" y="15" width="16" height="10" rx="5"/>
+    <text class="w hv fill-ink" x="14" y="44">Inbox</text>
+    <text class="w lt" x="14" y="84" style="fill: var(--ink-muted)">Inbox</text>
+    <rect class="fill-accent" x="116" y="22" width="30" height="16" rx="8"/>
   </svg>`,
-  thumbAlt: 'Three list rows, each a thick dark bar stacked over a thin pale one, so the dark bars are what you see first',
+  thumbAlt: 'The same word set twice, once heavy and dark and once thin and pale; the heavy one is what you see first',
 
   controls: {
     w: range({ label: 'Name weight', min: 300, max: 800, step: 100, value: 500 }),
     squint: toggle({ label: 'Squint test', value: false }),
+  },
+
+  spot: {
+    scene: 'An email inbox in a desktop mail app',
+    broken: { w: 400, squint: false },
+    fixed: { w: 700, squint: false },
+    answer: 'Sender names and message text share one weight, so every row is the same grey block and you read word by word. Setting names about 300 heavier (700 over 400) makes them scannable at a glance.',
   },
 
   demo(stage) {
@@ -61,14 +68,15 @@ export default term({
         .dial .pin.name { color: var(--accent-ink); }
         .dial .pin.name::after { box-shadow: inset 0 0 0 3px var(--accent); }
         .say { margin: 0; }
-        .say b { font-variant-numeric: tabular-nums; }
+        .say b { font-variant-numeric: tabular-nums; color: var(--ink); }
+        :host([data-quiz]) .dial { visibility: hidden; } /* the weight pins give the answer away */
       </style>
       <div class="wrap">
         <div class="inbox surface" role="list" aria-label="Inbox">
           ${PEOPLE.map(([n, t, p]) => `<div class="msg" role="listitem"><span class="avatar" aria-hidden="true">${n.split(' ').map((x) => x[0]).join('')}</span><b>${n}</b><time>${t}</time><p>${p}</p></div>`).join('')}
         </div>
         <div class="dial" aria-hidden="true"><i class="track"></i><i class="span"></i><span class="pin body">400</span><span class="pin name"></span></div>
-        <p class="say" aria-live="polite"></p>
+        <p class="say caption" aria-live="polite"></p>
       </div>`;
     const wrap = stage.querySelector('.wrap');
     const inbox = stage.querySelector('.inbox');
@@ -87,12 +95,12 @@ export default term({
       span.style.insetInlineStart = x(Math.min(400, s.w));
       span.style.inlineSize = `${(Math.abs(d) / 500) * 100}%`;
       span.style.background = Math.abs(d) >= 200 ? 'var(--success)' : 'var(--danger)';
-      const sq = s.squint ? ' Squinting, ' : ' ';
+      const sq = s.squint ? 'Squinting, t' : 'T';
       say.innerHTML = d < 0
-        ? `<b>Names lighter than the text (Δ ${d}).</b>${sq}the hierarchy is upside down: the details look more important.`
-        : d === 0 ? `<b>Δ 0.</b>${sq}names and messages are one grey block. You have to read every row.`
-        : d < 200 ? `<b>Δ ${d}.</b>${sq}the names are a touch darker, but not enough to scan. It looks like a rendering glitch.`
-        : `<b>Δ ${d}.</b>${sq}the names jump out first, then the messages. That's hierarchy with nothing but weight.`;
+        ? `<b>Names ${-d} lighter than the text.</b> ${sq}he hierarchy is upside down: the details look more important.`
+        : d === 0 ? `<b>Same weight.</b> ${s.squint ? 'Squinting, n' : 'N'}ames and messages are one grey block. You have to read every row.`
+        : d < 200 ? `<b>${d} apart.</b> ${sq}he names are a touch darker, but not enough to scan. It looks like a rendering glitch.`
+        : `<b>${d} apart.</b> ${sq}he names jump out first, then the messages. That's hierarchy with nothing but weight.`;
     };
   },
 });

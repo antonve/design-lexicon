@@ -6,7 +6,7 @@ export default term({
     'Focus management means deciding where keyboard focus goes when the screen changes. When a modal opens, focus should move into it. While it’s open, Tab should cycle inside it: that loop is the focus trap. When it closes, focus should return to the button that opened it.',
     'The native `<dialog>` element with `showModal()` does all three for you, and `inert` switches off everything behind an overlay. Hand-rolled modals need to do it in script.',
   ],
-  why: 'Without it, a keyboard user opens “Delete project?”, presses Tab, and lands on a link hidden behind the dim overlay. Press Enter there and something happens that they never saw. On close, focus resets to the top of the page and they have to Tab all the way back.',
+  why: 'Without it, a keyboard user opens “Delete project?”, presses Tab and lands on a button hidden behind the overlay; Enter there does something they never saw. On close, focus resets to the top of the page.',
   rules: [
     'On open, move focus to the first useful control (often the safe one, like Cancel).',
     'Trap Tab and Shift+Tab inside the modal; make the page behind it `inert`.',
@@ -17,14 +17,17 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
+      .dg { fill: var(--surface-raised); stroke: var(--line-strong); }
+      .ring { fill: none; stroke: var(--focus); }
       .loop { transform-origin: 80px 54px; transition: rotate .9s var(--ease-in-out); }
       :host(:hover) .loop, :host(:focus-within) .loop { rotate: 360deg; }
     </style>
     <rect class="fill-muted" x="8" y="8" width="144" height="84" rx="8" opacity=".6"/>
     <rect class="fill-muted" x="18" y="18" width="40" height="6" rx="3"/><rect class="fill-muted" x="18" y="80" width="56" height="6" rx="3"/>
-    <rect class="fill-surface stroke-muted" x="34" y="22" width="92" height="64" rx="8" stroke-width="1"/>
+    <rect class="dg" x="34" y="22" width="92" height="64" rx="8" stroke-width="1"/>
     <rect class="fill-ink" x="44" y="32" width="44" height="6" rx="3"/>
     <rect class="fill-muted" x="44" y="66" width="34" height="12" rx="4"/>
+    <rect class="ring" x="41" y="63" width="40" height="18" rx="6" stroke-width="2"/>
     <rect class="fill-accent" x="82" y="66" width="34" height="12" rx="4"/>
     <g class="loop">
       <path class="stroke-accent" d="M62 50 a18 7 0 1 1 0 .1" stroke-width="2.2" stroke-linecap="round" transform="translate(18 2)"/>
@@ -37,7 +40,14 @@ export default term({
     trap: toggle({ label: 'Manage focus', value: true }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A delete confirmation, one Tab press after it opened',
+    broken: { trap: false },
+    fixed: { trap: true },
+    answer: 'Focus stayed on the page behind the dialog, so Tab lands on Save changes under the overlay. Moving focus into the dialog, trapping Tab there and returning it on close fixes it.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, h4, p, ol { margin: 0; } ol { padding: 0; list-style: none; }
@@ -69,7 +79,9 @@ export default term({
         .lost-tag { position: absolute; z-index: 5; padding: 2px 8px; border-radius: 99px; background: var(--danger); color: var(--surface);
                     font: 600 11px / 1.5 var(--font-ui); white-space: nowrap; pointer-events: none; display: none; }
         .side { display: grid; gap: var(--space-3); }
-        .side h4 { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+        .side h4 { font: var(--text-label); color: var(--ink-muted); }
+        .ring { box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--focus); }
+        .foot { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; }
         .trail { display: grid; gap: var(--space-2); counter-reset: s; }
         .trail li { display: grid; grid-template-columns: 22px 1fr; gap: var(--space-2); align-items: start; font-size: var(--step--1); line-height: 1.4;
                     animation: in var(--dur-3) var(--ease-out); }
@@ -80,6 +92,7 @@ export default term({
         .trail .hint { color: var(--ink-muted); display: block; }
         kbd { font: 600 11px / 1 var(--font-mono); padding: 2px 5px; border: 1px solid var(--line-strong); border-block-end-width: 2px; border-radius: 4px; background: var(--surface); }
         @keyframes in { from { opacity: 0; translate: 0 4px; } }
+        [hidden] { display: none; } /* beats this sheet's own display rules, which would otherwise un-hide */
       </style>
       <div class="wrap">
         <div class="app surface">
@@ -95,10 +108,11 @@ export default term({
             <label>Project name<input value="Moonbase" autocomplete="off"></label>
             <a href="#">Manage members</a>
             <div class="zone"><span>Delete this project and its 214 files.</span><button type="button" class="b danger open-btn">Delete project…</button></div>
+            <div class="foot"><a href="#">Help</a><button type="button" class="b quiet">Save changes</button></div>
           </div>
           <span class="lost-tag" aria-hidden="true">Focus is here, behind the dialog</span>
         </div>
-        <div class="side">
+        <div class="side"${kit.quiz ? ' hidden' : ''}>
           <h4>Where focus went</h4>
           <ol class="trail" aria-live="polite"></ol>
         </div>
@@ -158,7 +172,7 @@ export default term({
     opener.addEventListener('click', open);
     dlg.querySelector('.cancel').addEventListener('click', () => close('Cancelled'));
     dlg.querySelector('.del').addEventListener('click', () => close('Deleted (not really)'));
-    bg.querySelector('a').addEventListener('click', (e) => e.preventDefault());
+    bg.addEventListener('click', (e) => { if (e.target.closest('a')) e.preventDefault(); });
     app.addEventListener('keydown', (e) => {
       lastKey = e.key === 'Tab' ? (e.shiftKey ? 'Shift+Tab' : 'Tab') : e.key;
       if (!isOpen) return;
@@ -194,6 +208,16 @@ export default term({
     intro();
     return (s, changed) => {
       managed = s.trap;
+      if (kit.quiz) {
+        // Spot the problem: show the moment after one Tab, drawn without moving the page's real focus.
+        for (const el of stage.querySelectorAll('.ring')) el.classList.remove('ring', 'lost');
+        app.classList.add('open');
+        bg.inert = managed;
+        const el = managed ? dlg.querySelector('.del') : bg.querySelector('.foot .b');
+        el.classList.add('ring');
+        if (!managed) el.classList.add('lost');
+        return;
+      }
       if (changed === 'trap') { reset(); intro(); }
     };
   },

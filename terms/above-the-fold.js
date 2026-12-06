@@ -2,10 +2,11 @@ import { term, choice, toggle } from '../kit/term.js';
 
 const SCREENS = {
   phone: { w: 300, fold: 440, name: 'phone' },
-  laptop: { w: 640, fold: 320, name: 'laptop' },
+  laptop: { w: 640, fold: 350, name: 'laptop' },
   desktop: { w: 960, fold: 400, name: 'desktop' },
 };
-const PEEK = 190; // how much of the page below the fold stays faintly visible
+const PEEK = 110; // how much of the page below the fold stays faintly visible
+const MAX_H = 380; // the device is scaled (never reflowed) to fit this height and the stage width
 
 export default term({
   hook: 'What people see before they scroll decides whether they scroll',
@@ -13,7 +14,7 @@ export default term({
     'Above the fold is the part of a page visible on load, before any scrolling. The term comes from newspapers, where only the top half of the front page showed on the newsstand.',
     'There is no single fold: it moves with every screen size. Treat it as a budget on the smallest likely screen, and spend it on what the page is for: a clear statement of value and the main action.',
   ],
-  why: 'People do scroll, but only if the first screen convinces them it is worth it. A huge decorative image that pushes the headline and button out of view on phones costs sign-ups; that is why good landing pages check the first screen on a small phone, not just on the designer\'s monitor.',
+  why: 'People do scroll, but only if the first screen convinces them. A huge hero image that pushes the headline and button out of view on a phone costs sign-ups, so good landing pages check the first screen on a small phone.',
   rules: [
     'Show what this is and the main action within the first screen on a small phone (~640px tall).',
     'Don\'t let decoration push the headline or primary button below the fold.',
@@ -38,12 +39,20 @@ export default term({
     imageFirst: toggle({ label: 'Hero image first', value: true }),
   },
 
+  spot: {
+    scene: 'A travel app landing page, seen on a phone',
+    broken: { screen: 'phone', imageFirst: true },
+    fixed: { screen: 'phone', imageFirst: false },
+    answer: 'A decorative image fills the first screen and pushes the headline and button below the fold, so visitors must scroll to learn what to do. Leading with the headline and button puts value and action on screen one.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h2, h3, h4, p, blockquote, figure { margin: 0; }
-        .device { --dw: 300px; --fold: 440px; position: relative; container-type: inline-size; inline-size: min(100%, var(--dw)); margin-inline: auto;
-                  margin-block-end: var(--space-5); }
+        .fit { display: grid; justify-items: center; margin-block-end: var(--space-4); }
+        /* The device keeps its real width and fold; zoom shrinks it as a whole so every screen keeps its proportions. */
+        .device { --dw: 300px; --fold: 440px; position: relative; container-type: inline-size; inline-size: var(--dw); }
         .site { position: relative; overflow: hidden; block-size: calc(var(--fold) + ${PEEK}px); border-radius: var(--radius-4) var(--radius-4) 0 0; background: var(--surface);
                 -webkit-mask-image: linear-gradient(black var(--fold), oklch(0% 0 0 / .28) var(--fold), transparent 100%);
                 mask-image: linear-gradient(black var(--fold), oklch(0% 0 0 / .28) var(--fold), transparent 100%); }
@@ -71,8 +80,9 @@ export default term({
         .fold span { position: absolute; inset-inline-end: 8px; translate: 0 -50%; padding: 3px 10px; border-radius: 99px; font: 700 11px/1.2 var(--font-mono);
                      background: var(--accent); color: var(--on-accent); white-space: nowrap; }
         .miss .fold { border-color: var(--danger); } .miss .fold span { background: var(--danger); color: var(--surface); }
+        :host([data-quiz]) .fold span { visibility: hidden; } /* the tag names the concept */
       </style>
-      <div class="device first">
+      <div class="fit"><div class="device first">
         <div class="site">
           <div class="nav" aria-hidden="true"><b>Wayfare</b><i></i></div>
           <section class="hero">
@@ -93,19 +103,26 @@ export default term({
         </div>
         <div class="screen" aria-hidden="true"></div>
         <div class="fold" aria-hidden="true"><span></span></div>
-      </div>
+      </div></div>
       <p class="caption"></p>`;
 
+    const fitBox = stage.querySelector('.fit');
     const device = stage.querySelector('.device');
     const site = stage.querySelector('.site');
     const cta = stage.querySelector('.cta');
     const tag = stage.querySelector('.fold span');
     const caption = stage.querySelector('.caption');
     let scr = SCREENS.phone;
-
+    let zoom = 1;
+    const fit = () => {
+      const avail = fitBox.clientWidth;
+      if (!avail) return;
+      zoom = Math.min(1, avail / scr.w, MAX_H / (scr.fold + PEEK));
+      device.style.zoom = zoom;
+    };
     const measure = () => {
       const top = site.getBoundingClientRect().top;
-      const bottom = Math.round(cta.getBoundingClientRect().bottom - top);
+      const bottom = Math.round((cta.getBoundingClientRect().bottom - top) / zoom); // back to the device's own pixels
       if (!bottom) return;
       const miss = bottom > scr.fold;
       device.classList.toggle('miss', miss);
@@ -115,7 +132,8 @@ export default term({
         ? `On this ${scr.name} the button ends ${bottom - scr.fold}px below the fold. Visitors see a picture and have to scroll to find out what to do.`
         : `On this ${scr.name} the headline and button land ${scr.fold - bottom}px above the fold: value and action, no scrolling needed.`;
     };
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver(() => { fit(); measure(); });
+    ro.observe(fitBox);
     ro.observe(site);
     kit.signal.addEventListener('abort', () => ro.disconnect());
 
@@ -124,6 +142,7 @@ export default term({
       device.style.setProperty('--dw', `${scr.w}px`);
       device.style.setProperty('--fold', `${scr.fold}px`);
       device.classList.toggle('first', s.imageFirst);
+      fit();
       measure();
       kit.after(360, measure);
     };

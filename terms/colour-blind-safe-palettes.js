@@ -23,7 +23,7 @@ const VISION = {
   protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
   deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
 };
-const NAMES = { typical: 'typical vision', protan: 'protanopia (no red cones, about 1% of men)', deutan: 'deuteranopia (no green cones, the most common type)' };
+const NAMES = { typical: 'typical vision', protan: 'protanopia (no red cones, about 1% of men)', deutan: 'deuteranopia (no green cones; green-weak vision is the most common family)' };
 // [pass, fail] in OKLCH. Red/green share lightness, which is exactly the trap; blue/orange differ in hue AND lightness.
 const PALETTES = { rg: [[0.63, 0.17, 145], [0.6, 0.2, 27]], safe: [[0.56, 0.15, 250], [0.77, 0.16, 65]] };
 
@@ -41,7 +41,7 @@ export default term({
     'About 8% of men and 0.5% of women have a colour vision deficiency, most often red-green (deuteranopia and protanopia). For them, a red and a green of similar lightness look like the same mustard.',
     'A colour-blind safe palette picks colours that stay distinct under every common deficiency, usually by pairing blue with orange and by making the colours differ in lightness, not only in hue. The Okabe-Ito palette is a well-tested starting point.',
   ],
-  why: 'Charts, status dots and pass/fail badges are where colour carries meaning, and where a red-green palette silently fails one in twelve of your male users. A dashboard that says "everything is fine" and "everything is down" in the same mustard is worse than no colour at all.',
+  why: 'Charts, status dots and pass/fail badges are where a red-green palette silently fails one in twelve of your male users. A dashboard that shows “fine” and “down” in the same mustard is worse than no colour at all.',
   rules: [
     'Prefer blue/orange over red/green for any pair that must be told apart.',
     'Make paired colours differ in lightness by at least 15–20 OKLCH points.',
@@ -66,7 +66,14 @@ export default term({
 
   controls: {
     palette: choice({ label: 'Palette', options: { rg: 'Red / green', safe: 'Blue / orange' }, value: 'rg' }),
-    vision: choice({ label: 'Vision', options: { typical: 'Typical', deutan: 'Deutan', protan: 'Protan' }, value: 'typical' }),
+    vision: choice({ label: 'Vision', options: { typical: 'Typical', deutan: 'Green-blind', protan: 'Red-blind' }, value: 'typical' }),
+  },
+
+  spot: {
+    scene: 'A deploy dashboard, seen through a teammate’s eyes',
+    broken: { palette: 'rg', vision: 'deutan' },
+    fixed: { palette: 'safe', vision: 'deutan' },
+    answer: 'Passed and failed are a red and a green of the same lightness, which merge into one mustard for about 1 in 12 men. Blue and orange that also differ in lightness stay distinct.',
   },
 
   demo(stage) {
@@ -102,7 +109,7 @@ export default term({
           <span class="svc">Search<i class="c0"></i></span><span class="svc">Email<i class="c0"></i></span>
         </div>
       </div>
-      <div class="meter"><span class="muted">Difference between the two colours, ΔE</span><b></b><span class="verdict"></span></div>
+      <div class="meter"><span class="muted">Difference between the two colours, ΔE (0 = identical)</span><b></b><span class="verdict"></span></div>
       <p class="caption"></p>`;
     const dash = stage.querySelector('.dash');
     const de = stage.querySelector('.meter b');
@@ -120,7 +127,9 @@ export default term({
       verdict.className = `verdict ${level === 'good' ? 'good' : 'bad'}`;
       verdict.textContent = { bad: '✕ Look the same', meh: '✕ Hard to tell apart', good: '✓ Easy to tell apart' }[level];
       const who = NAMES[s.vision];
-      caption.textContent = level === 'good'
+      caption.textContent = s.vision === 'typical' && s.palette === 'rg'
+        ? 'Looks fine to you. Now switch Vision to Green-blind.'
+        : level === 'good'
         ? `Seen with ${who}: passed and failed are still obviously different. Which service is down? Payments, at a glance.`
         : `Seen with ${who}: passed and failed have nearly merged. Which service is down? You have to guess.`;
     };

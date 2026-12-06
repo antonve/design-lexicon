@@ -1,6 +1,6 @@
 import { term, choice } from '../kit/term.js';
 
-const START = 9 * 60, END = 15 * 60, HOUR = 46; // px per hour
+const START = 9 * 60, END = 15 * 60, HOUR = 48; // px per hour: 15 minutes = 12px, on the 4/8pt grid
 const PX = HOUR / 60;
 const fmt = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const snap = (m) => Math.round(m / 15) * 15;
@@ -12,7 +12,7 @@ export default term({
     'Direct manipulation means acting on the object you see: drag a calendar event to move it, pull its edge to make it longer, pinch a photo to zoom. The result updates continuously while you act, and you can see the outcome before you let go.',
     'The alternative is indirect: describe the change in fields and dropdowns, press Save, and then look to see if it did what you meant.',
   ],
-  why: 'When the object responds under your hand, there is no translation step between intent and result, so people make fewer mistakes and learn the tool by playing with it. That is why calendars, design tools, maps and kanban boards all let you drag the real thing. Keep a precise keyboard or form path alongside it for accessibility and exact values.',
+  why: 'When the object responds under your hand there is no translation from intent to result, so people err less and learn by playing. Calendars, design tools, maps and kanban boards all let you drag the real thing.',
   rules: [
     'Update the object live while the user drags, not on release.',
     'Snap to meaningful steps (15 minutes, 8px, whole columns).',
@@ -43,13 +43,13 @@ export default term({
         @container (min-width: 600px) { .wrap { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }
         .cal { padding: var(--space-3) var(--space-3) var(--space-3) 0; }
         .cal h3 { font: var(--text-label); padding-inline-start: var(--space-4); margin-block-end: var(--space-2); color: var(--ink-muted); }
-        .day { position: relative; block-size: ${((END - START) / 60) * HOUR}px; margin-inline-start: 52px; touch-action: none; }
+        .day { position: relative; block-size: ${((END - START) / 60) * HOUR}px; margin-inline-start: 52px; }
         .hour { position: absolute; left: -52px; right: 0; border-block-start: 1px solid var(--line); font: 500 var(--step--2)/1 var(--font-mono); color: var(--ink-muted); }
         .hour span { display: inline-block; inline-size: 44px; text-align: end; translate: 0 -50%; background: var(--surface); padding-inline-end: 6px; }
         .ghost { position: absolute; left: 4px; right: 4px; border-radius: var(--radius-2); border: 1.5px dashed var(--line-strong); display: none; }
         .ghost.on { display: block; }
         .ev { position: absolute; left: 4px; right: 4px; padding: 6px 10px; border: 0; border-radius: var(--radius-2); text-align: start;
-              background: var(--accent); color: var(--on-accent); display: grid; align-content: start; gap: 2px; overflow: clip; box-shadow: var(--shadow-1); }
+              background: var(--accent); color: var(--on-accent); display: grid; align-content: start; gap: 2px; overflow: clip; box-shadow: var(--shadow-1); touch-action: none; }
         .ev b { font: 650 var(--step--1)/1.2 var(--font-ui); }
         .ev span { font: 500 var(--step--2)/1.2 var(--font-mono); opacity: .9; }
         .direct .ev { cursor: grab; }

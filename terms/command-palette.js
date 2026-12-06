@@ -55,6 +55,9 @@ export default term({
     <rect class="fill-surface" x="22" y="12" width="116" height="78" rx="8"/>
     <circle class="stroke-ink" cx="35" cy="25" r="4.5" stroke-width="2"/><path class="stroke-ink" d="M38.5 28.5l3 3" stroke-width="2" stroke-linecap="round"/>
     <rect class="fill-ink" x="47" y="22" width="22" height="6" rx="1"/><rect class="fill-ink" x="70" y="19" width="1.5" height="12"/>
+    <rect class="fill-surface stroke-ink" x="104" y="16.5" width="27" height="15" rx="3" stroke-width="1.5"/>
+    <path class="stroke-ink" d="M105 30.5h25" stroke-width="2"/>
+    <text class="fill-ink" x="117.5" y="27.5" text-anchor="middle" style="font: 700 10px var(--font-ui)">⌘K</text>
     <rect class="fill-muted" x="22" y="37" width="116" height="1"/>
     <rect class="fill-accent-soft hl" x="28" y="42" width="104" height="13" rx="3"/>
     <rect class="fill-accent" x="34" y="46" width="44" height="5" rx="2.5"/>
@@ -63,7 +66,7 @@ export default term({
     <rect class="stroke-muted" x="114" y="45" width="12" height="8" rx="2" stroke-width="1"/>
     <rect class="stroke-muted" x="114" y="59" width="12" height="8" rx="2" stroke-width="1"/>
   </svg>`,
-  thumbAlt: 'A floating search box over a dimmed screen, with a short list of results beneath it and the top one highlighted',
+  thumbAlt: 'A floating search box marked with a ⌘K keycap over a dimmed screen, a short list of results below with the top one highlighted',
 
   demo(stage, kit) {
     stage.innerHTML = `
@@ -88,7 +91,7 @@ export default term({
         input { flex: 1; min-inline-size: 0; block-size: 52px; border: 0; background: none; font-size: var(--step-0); }
         input:focus-visible { outline-offset: -2px; border-radius: var(--radius-1); }
         ul { list-style: none; margin: 0; padding: var(--space-2); max-block-size: 236px; overflow: auto; scroll-padding-block: var(--space-6); }
-        .grp { padding: var(--space-2) var(--space-2) var(--space-1); font: var(--text-label); font-size: var(--step--2); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
+        .grp { padding: var(--space-2) var(--space-2) var(--space-1); font: var(--text-label); font-size: var(--step--2); color: var(--ink-muted); }
         li[role=option] { display: flex; align-items: center; gap: var(--space-2); min-block-size: 40px; padding-inline: var(--space-3); border-radius: var(--radius-2); cursor: pointer; }
         li[role=option] span { flex: 1; min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         li[aria-selected=true] { background: var(--accent-soft); color: var(--accent-ink); }

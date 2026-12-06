@@ -8,7 +8,7 @@ export default term({
     'A corner radius scale is a short list of radii, for example 4, 8, 12 and 24px plus "full" for pills, and every component picks one by its size. A checkbox gets 4, a button 8, a card 12, a sheet 24.',
     'The radius has to grow with the element, because the same 12px looks almost square on a 400px sheet and turns an 18px checkbox into a circle. Scaling the whole list up or down then sets the product\'s personality: sharp and serious or soft and friendly.',
   ],
-  why: 'Without a scale, every component ships whatever radius its author liked that day, and the UI looks assembled from three different kits. With one, a single multiplier can make the whole product friendlier or more businesslike in one change, as many design systems let you do with a single radius token.',
+  why: 'Without a scale, every component ships whatever radius its author liked that day, and the UI looks assembled from three kits. With one, a single multiplier makes the whole product friendlier or more businesslike.',
   rules: [
     'Define 3–5 radius tokens plus a "full" pill value; nothing else is allowed.',
     'Choose by size: the bigger the element, the bigger the step.',
@@ -32,13 +32,19 @@ export default term({
 
   controls: {
     mode: choice({ label: 'Corners', options: { scale: 'By size', same: '12px everywhere' }, value: 'scale' }),
-    k: range({ label: 'Personality', min: 0, max: 2, step: 0.25, value: 1, unit: '×' }),
+    k: range({ label: 'Personality', min: 0, max: 1.5, step: 0.25, value: 1, unit: '×' }),
+  },
+
+  spot: {
+    scene: 'An invite dialog with a checkbox, role chips and a plan card',
+    broken: { mode: 'same' },
+    answer: 'Every corner is 12px, so the tiny checkbox turns into a circle that reads as a radio button and the big sheet looks boxy. Pick radii by size: 4 for the checkbox, 24 for the sheet.',
   },
 
   demo(stage) {
     stage.innerHTML = `
       <style>
-        .wrap { display: grid; gap: var(--space-5); grid-template-columns: 1fr; align-items: center; }
+        .wrap { display: grid; gap: var(--space-5); grid-template-columns: 1fr; align-items: start; }
         @container (min-width: 680px) { .wrap { grid-template-columns: 1.3fr 1fr; } }
         * { transition: border-radius var(--dur-4) var(--ease-out); }
         .sheet { border-radius: var(--r-l); background: var(--surface-raised); box-shadow: var(--shadow-3); padding: var(--space-5); display: grid; gap: var(--space-4);
@@ -94,9 +100,9 @@ export default term({
         vals[k].textContent = k === 'full' && v === 999 ? '∞' : v;
       }
       const mood = s.k === 0 ? 'Square: precise, technical, a little severe' : s.k < 1 ? 'Crisp: businesslike and calm'
-        : s.k === 1 ? 'Balanced: friendly without being cute' : s.k < 2 ? 'Soft: approachable, consumer-app warm' : 'Bubbly: playful, almost toy-like';
+        : s.k === 1 ? 'Balanced: friendly without being cute' : s.k < 1.5 ? 'Soft: approachable, consumer-app warm' : 'Bubbly: playful, as round as a checkbox can go';
       note.textContent = s.mode === 'same'
-        ? 'One radius for everything: the 18px checkbox becomes a circle (a radio button?), and the big sheet looks stiff and boxy.'
+        ? 'One radius for everything: the 18px checkbox becomes a circle (a radio button?), and the big sheet looks stiff and boxy. Personality has nothing to scale here.'
         : `${mood}. Every corner moved together because they all come from the same ${STEPS.length + 1} tokens.`;
     };
   },

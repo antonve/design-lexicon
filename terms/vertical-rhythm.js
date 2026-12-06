@@ -8,7 +8,7 @@ export default term({
     'Vertical rhythm means every vertical measurement on the page, from line heights to margins to image heights, is a multiple of one base unit, usually the body line height (16px × 1.5 = 24px).',
     'Headings get a line height of two units, margins of one or two, images a height of whole units. Text in neighbouring columns then sits on the same invisible lines, like writing on lined paper.',
   ],
-  why: 'When spacing is picked one element at a time (13px here, 21px there) small errors pile up, and by the bottom of the page side-by-side columns no longer line up and the spacing feels slightly off everywhere. A shared beat makes long pages feel calm and makes spacing decisions automatic, which is why most design systems derive their spacing scale from the body line height.',
+  why: 'Spacing picked one element at a time (13px here, 21px there) piles up small errors until side-by-side columns no longer line up. That is why design systems derive their spacing from the body line height.',
   rules: [
     'Pick one base unit: the body line height, often 24px.',
     'Make line heights, margins and paddings whole multiples of it (or of half of it).',
@@ -37,6 +37,13 @@ export default term({
     grid: toggle({ label: 'Show the 24px grid', value: true }),
   },
 
+  spot: {
+    scene: 'A two-column recipe page, with a ruled guide behind the text',
+    broken: { spacing: 'loose', grid: true },
+    fixed: { spacing: 'rhythm', grid: true },
+    answer: 'Each gap was picked by eye, so text drifts across the ruled lines and the two columns end at different heights. Making every line, gap and picture a whole number of 24px beats keeps them level.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -56,7 +63,7 @@ export default term({
         .k { font-size: 13px; line-height: var(--p-lh); color: var(--ink-muted); margin-block-start: var(--p-mt); }
         .loose { --h-lh: 1.15; --h-mb: 13px; --p-lh: 1.42; --p-mt: 11px; --h4-mt: 21px; --h4-mb: 5px; --fig: 110px; --fig-m: 9px; }
         .rhythm { --h-lh: ${U * 2}px; --h-mb: 0px; --p-lh: ${U}px; --p-mt: ${U}px; --h4-mt: ${U}px; --h4-mb: 0px; --fig: ${U * 5}px; --fig-m: ${U}px; }
-        .meter { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-block-start: var(--space-4); }
+        .meter { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: var(--space-2) var(--space-3); margin-block-start: var(--space-4); }
         .meter b { font: 650 var(--step-2)/1 var(--font-display); color: var(--accent-ink); font-variant-numeric: tabular-nums; }
       </style>
       <div class="cols loose">
@@ -74,7 +81,7 @@ export default term({
           <p class="k">Makes one loaf · 24 hours</p>
         </section>
       </div>
-      <p class="meter" aria-live="polite"><b></b><span class="muted"></span></p>`;
+      <p class="meter caption" aria-live="polite"><b></b> <span class="muted"></span></p>`;
     const cols = stage.querySelector('.cols');
     const num = stage.querySelector('.meter b');
     const txt = stage.querySelector('.meter span');

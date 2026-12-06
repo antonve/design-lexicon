@@ -6,7 +6,7 @@ export default term({
     'An inset highlight is a 1px light line drawn inside the top edge of a surface, usually `box-shadow: inset 0 1px 0` with white at low opacity. Often a faint dark line sits inside the bottom edge too.',
     'It mimics light from above catching the lip of a physical object. You rarely notice it directly; you notice that buttons and panels look solid and pressable when it is there, and like flat stickers when it is not.',
   ],
-  why: 'In dark interfaces, drop shadows barely show, so the top highlight does the work of separating layers. That is why so many dark-mode apps give their buttons, keycaps and cards a hairline of light along the top: it is depth that survives on a black background.',
+  why: 'On a dark page drop shadows barely show, so the top highlight does the separating. That is why dark-mode apps give buttons, keycaps and cards a hairline of light along the top: depth that survives on black.',
   rules: [
     'Highlight the top edge only: inset 0 1px 0, white at 8–25%.',
     'Add a fainter inset shade along the bottom for pressable controls.',
@@ -20,14 +20,14 @@ export default term({
       .glint { transition: opacity .35s var(--ease-out); opacity: .85; }
       :host(:hover) .glint, :host(:focus-within) .glint { opacity: 1; }
     </style>
-    <rect class="fill-ink" x="14" y="40" width="80" height="34" rx="10" opacity=".14"/>
+    <rect x="14" y="40" width="80" height="34" rx="10" style="fill:oklch(0% 0 0 / .18)"/>
     <rect class="fill-accent" x="14" y="36" width="80" height="34" rx="10"/>
-    <path class="stroke-ink glint" d="M24 37.5 H84" stroke-width="2.4" stroke-linecap="round" style="stroke: var(--surface)"/>
+    <path class="glint" d="M24 37.5 H84" stroke-width="2.4" stroke-linecap="round" style="fill:none;stroke:oklch(100% 0 0 / .9)"/>
     <circle class="fill-surface" cx="118" cy="40" r="30"/>
     <circle class="stroke-ink" cx="118" cy="40" r="30" stroke-width="3"/>
     <path class="stroke-ink" d="M139 61 L152 74" stroke-width="6" stroke-linecap="round"/>
     <rect class="fill-accent" x="91" y="34" width="54" height="34" rx="2" opacity=".95" style="clip-path: circle(28px at 27px 6px)"/>
-    <rect class="fill-surface" x="91" y="34" width="54" height="5" style="clip-path: circle(28px at 27px 6px)"/>
+    <rect x="91" y="34" width="54" height="5" style="fill:oklch(100% 0 0 / .9);clip-path: circle(28px at 27px 6px)"/>
   </svg>`,
   thumbAlt: 'A pill button with a thin bright line along its upper lip, and a magnifying glass showing that line enlarged',
 
@@ -45,12 +45,12 @@ export default term({
           background: light-dark(oklch(93% 0.012 var(--hue)), oklch(17% 0.014 var(--hue))); box-shadow: inset 0 0 0 1px var(--line); }
         .lit { transition: box-shadow var(--dur-3) var(--ease-out); }
         .btn.lit { box-shadow: inset 0 1px 0 oklch(100% 0 0 / var(--hi)), inset 0 -1px 0 oklch(0% 0 0 / calc(var(--hi) * .5)), 0 1px 2px oklch(20% 0.03 var(--hue) / .25); }
-        .btn.secondary.lit { background: light-dark(var(--surface), oklch(27% 0.016 var(--hue)));
+        .btn.secondary.lit { background: light-dark(var(--surface-2), oklch(27% 0.016 var(--hue)));
           box-shadow: inset 0 1px 0 oklch(100% 0 0 / calc(var(--hi) * .7)), inset 0 0 0 1px var(--line-strong), 0 1px 2px oklch(20% 0.03 var(--hue) / .15); }
         .deck .row { flex-wrap: nowrap; }
         .row .btn { flex: 1; min-inline-size: 0; }
         .panel2 { padding: var(--space-4); border-radius: var(--radius-3); display: grid; gap: var(--space-3);
-          background: light-dark(var(--surface), oklch(23% 0.016 var(--hue)));
+          background: light-dark(var(--surface-2), oklch(23% 0.016 var(--hue)));
           box-shadow: inset 0 1px 0 oklch(100% 0 0 / calc(var(--hi) * .6)), 0 0 0 1px var(--line), 0 4px 12px oklch(20% 0.03 var(--hue) / .08); }
         .keys { display: flex; gap: var(--space-2); align-items: center; color: var(--ink-muted); font-size: var(--step--1); }
         .key { min-inline-size: 34px; block-size: 34px; display: grid; place-items: center; padding-inline: var(--space-2); border-radius: var(--radius-2);
@@ -91,7 +91,7 @@ export default term({
       note.textContent = !s.on
         ? 'Off: the same colours, but every control reads as a flat sticker, especially in dark mode.'
         : s.strength > 35
-          ? `${s.strength}% white: now you can see it as a line. Pull it back until it disappears and the shape stays solid.`
+          ? `${s.strength}% white: now you can see it as a line. Pull it back until you can't see the line but the button still looks raised.`
           : `${s.strength}% white, 1px tall: you can't point at it, but the buttons look like you could press them.`;
     };
   },

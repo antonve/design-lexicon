@@ -2,10 +2,10 @@ import { term, choice } from '../kit/term.js';
 
 // Ordered from least to most interruptive. ("pop" because the bare word trips the checker's top-layer lint.)
 const KINDS = {
-  pop: { covers: 'One corner', blocks: 'No', anchor: 'The button', note: 'Anchored to what you clicked, no dimming. Click anywhere else and it is gone. For small, optional extras.' },
-  drawer: { covers: 'A side strip', blocks: 'Mostly', anchor: 'Side edge', note: 'Slides in from the side and keeps the page in view. Good for filters, navigation and details you compare against the page.' },
-  sheet: { covers: 'Bottom half', blocks: 'Yes', anchor: 'Bottom edge', note: 'Rises from the bottom, within thumb reach. The page peeks out above, so you never lose your place. Mobile\'s favourite.' },
-  modal: { covers: 'Everything', blocks: 'Yes, fully', anchor: 'Screen centre', note: 'Dims the whole page and traps focus until you answer. Save it for decisions that must happen before anything else.' },
+  pop: { covers: 'A corner', blocks: 'No', anchor: 'Button', note: 'Anchored to what you clicked, no dimming. Click anywhere else and it is gone. For small, optional extras.' },
+  drawer: { covers: 'A side', blocks: 'Yes', anchor: 'Side', note: 'Slides in from the side and keeps the page in view. Good for filters, navigation and details you compare against the page.' },
+  sheet: { covers: 'Half', blocks: 'Yes', anchor: 'Bottom', note: 'Rises from the bottom, within thumb reach. The page peeks out above, so you never lose your place. Mobile\'s favourite.' },
+  modal: { covers: 'Everything', blocks: 'Fully', anchor: 'Centre', note: 'Dims the whole page and traps focus until you answer. Save it for decisions that must happen before anything else.' },
 };
 
 export default term({
@@ -14,7 +14,7 @@ export default term({
     'These are all containers that appear on top of the page. They differ in how much they take over. Popovers hang off the thing you clicked and vanish when you click away. A drawer slides in from a side. A sheet rises from the bottom. A modal dims everything and refuses to leave until you answer.',
     'The more a container blocks, the more it costs the user: they lose sight of the page, and their train of thought with it. Blocking containers also owe you focus handling: move focus in, trap it, close on `Esc`, and give it back afterwards.',
   ],
-  why: 'Every "Accept cookies" wall shows the cost of the heaviest option: people click whatever makes it go away. Matching the container to the weight of the question keeps people in flow, which is why share menus on phones are sheets and an unsaved-changes warning is a modal.',
+  why: 'Every "Accept cookies" wall shows the cost of the heaviest option: people click whatever makes it go away. That is why phone share menus are sheets and only an unsaved-changes warning earns a modal.',
   rules: [
     'Start with the lightest container and escalate only if the task truly blocks everything else.',
     'Anything that dims the page traps focus, closes on Esc and returns focus to its trigger.',
@@ -29,30 +29,29 @@ export default term({
       :host(:hover) .a { transform: translateY(-3px); } :host(:hover) .b { transform: translateX(-3px); }
     </style>
     <g>
-      <rect class="fill-surface" x="8" y="6" width="68" height="40" rx="4"/>
-      <rect class="fill-ink" x="8" y="6" width="68" height="40" rx="4" opacity=".28"/>
-      <rect class="fill-surface p a" x="26" y="14" width="32" height="24" rx="3"/>
+      <rect class="fill-muted" x="8" y="6" width="68" height="40" rx="4"/>
+      <rect class="fill-surface stroke-muted p a" x="26" y="14" width="32" height="24" rx="3"/>
       <rect class="fill-accent p a" x="44" y="30" width="10" height="4" rx="2"/>
     </g>
     <g>
-      <rect class="fill-surface" x="84" y="6" width="68" height="40" rx="4"/>
-      <rect class="fill-ink" x="84" y="6" width="68" height="40" rx="4" opacity=".16"/>
-      <path class="fill-surface p a" d="M84 28h68v14a4 4 0 0 1-4 4H88a4 4 0 0 1-4-4z"/>
-      <rect class="fill-accent" x="112" y="31" width="12" height="2.5" rx="1.25"/>
+      <rect class="fill-muted" x="84" y="6" width="68" height="40" rx="4"/>
+      <path class="fill-surface stroke-muted p a" d="M84 28h68v14a4 4 0 0 1-4 4H88a4 4 0 0 1-4-4z"/>
+      <rect class="fill-accent p a" x="112" y="31" width="12" height="2.5" rx="1.25"/>
     </g>
     <g>
-      <rect class="fill-surface" x="8" y="54" width="68" height="40" rx="4"/>
-      <rect class="fill-ink" x="8" y="54" width="68" height="40" rx="4" opacity=".16"/>
-      <path class="fill-surface p b" d="M50 54h22a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H50z"/>
+      <rect class="fill-muted" x="8" y="54" width="68" height="40" rx="4"/>
+      <path class="fill-surface stroke-muted p b" d="M50 54h22a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H50z"/>
       <rect class="fill-accent p b" x="55" y="60" width="16" height="3" rx="1.5"/>
     </g>
     <g>
-      <rect class="fill-surface" x="84" y="54" width="68" height="40" rx="4"/>
+      <rect class="fill-surface stroke-muted" x="84.5" y="54.5" width="67" height="39" rx="4"/>
       <rect class="fill-accent" x="92" y="60" width="16" height="7" rx="2"/>
-      <path class="fill-ink p a" d="M96 71h36a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H96a3 3 0 0 1-3-3V74a3 3 0 0 1 3-3zM98 71l2-3 2 3z" opacity=".85"/>
+      <path class="fill-surface stroke-muted p a" stroke-width="1.5" d="M97 72h34a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H97a3 3 0 0 1-3-3V75a3 3 0 0 1 3-3h1l2-3 2 3z"/>
+      <rect class="fill-muted p a" x="99" y="77" width="24" height="3" rx="1.5"/>
+      <rect class="fill-muted p a" x="99" y="82" width="16" height="3" rx="1.5"/>
     </g>
   </svg>`,
-  thumbAlt: 'Four tiny screens: a centred card on a dimmed page, a panel from the bottom, a panel from the side, a bubble off a button',
+  thumbAlt: 'Four tiny screens: a centred card on a grey page, a panel from the bottom, one from the side, an outlined panel hanging off a button',
 
   controls: {
     kind: choice({ label: 'Container', options: { pop: 'Popover', drawer: 'Drawer', sheet: 'Sheet', modal: 'Modal' }, value: 'sheet' }),
@@ -97,7 +96,7 @@ export default term({
         .grab { display: none; justify-self: center; inline-size: 40px; block-size: 5px; border-radius: 99px; background: var(--line-strong); margin-block-end: var(--space-1); }
         [data-kind="sheet"] .grab { display: block; }
         .ptitle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-        .ptitle h3 { font: 600 var(--step-0)/1.3 var(--font-ui); }
+        .ptitle h3 { margin: 0; font: 600 var(--step-0)/1.3 var(--font-ui); }
         .x { inline-size: 44px; block-size: 44px; margin: -10px -10px -10px 0; border: 0; border-radius: 99px; background: none; color: var(--ink-muted); cursor: pointer; font-size: 22px; line-height: 1; }
         .x:hover { background: var(--surface-2); }
         .people { display: flex; } .people .avatar { inline-size: 32px; block-size: 32px; box-shadow: 0 0 0 2px var(--surface-raised); margin-inline-end: -6px; display: grid; place-items: center; font: var(--text-label); color: var(--accent-ink); }
@@ -107,7 +106,7 @@ export default term({
 
         .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); max-inline-size: 640px; margin: var(--space-4) auto 0; }
         .facts div { padding: var(--space-2) var(--space-3); border-radius: var(--radius-2); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-        .facts dt { font: var(--text-label); font-size: var(--step--2); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .06em; }
+        .facts dt { font: var(--text-label); font-size: var(--step--2); color: var(--ink-muted); }
         .facts dd { margin: 2px 0 0; font-weight: 600; font-size: var(--step--1); }
         .caption { margin: var(--space-3) auto 0; max-inline-size: 60ch; }
       </style>
@@ -131,7 +130,7 @@ export default term({
           </div>
         </div>
       </div>
-      <dl class="facts"><div><dt>Covers</dt><dd class="f-covers"></dd></div><div><dt>Blocks page</dt><dd class="f-blocks"></dd></div><div><dt>Anchored to</dt><dd class="f-anchor"></dd></div></dl>
+      <dl class="facts"><div><dt>Covers</dt><dd class="f-covers"></dd></div><div><dt>Blocks</dt><dd class="f-blocks"></dd></div><div><dt>Anchor</dt><dd class="f-anchor"></dd></div></dl>
       <p class="caption"></p>`;
     const $ = (s) => stage.querySelector(s);
     const ov = $('.ov'), panel = $('.panel'), page = $('.page'), shareBtn = $('.share'), closeBtn = $('.x'), copy = $('.copy');
@@ -164,10 +163,6 @@ export default term({
         if (e.shiftKey && at <= 0) { e.preventDefault(); f[1].focus(); }
         else if (!e.shiftKey && at === f.length - 1) { e.preventDefault(); f[0].focus(); }
       }
-    });
-    // light dismiss for the anchored one
-    stage.addEventListener('pointerdown', (e) => {
-      if (isOpen && kind === 'pop' && !panel.contains(e.target) && !shareBtn.contains(e.target)) setOpen(false, false);
     });
 
     return (s, changed) => {

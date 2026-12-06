@@ -12,7 +12,7 @@ export default term({
     'A success state confirms that an action finished: the message sent, the payment went through, the settings saved.',
     'The best ones are specific (“€120 sent to Ana”, not “Success!”), appear where the person was looking, and point to the next step or an undo. Their size should match the moment: a tick for a save, a full screen for a finished onboarding.',
   ],
-  why: 'Silence after an action reads as failure, and people retry: double payments, duplicate posts, three identical support tickets. A clear confirmation lets them stop thinking about the task and move on, which is why banking apps show the amount and recipient again after every transfer.',
+  why: 'Silence after an action reads as failure, so people retry: double payments, duplicate posts, three identical tickets. That is why banking apps repeat the amount and recipient after every transfer.',
   rules: [
     'Repeat the specifics back: amount, recipient, item name.',
     'Confirm in place, within about 100ms of the response arriving.',
@@ -55,7 +55,7 @@ export default term({
         .send.done { background: var(--success); color: var(--surface); }
         .send .sp { inline-size: 16px; block-size: 16px; border-radius: 99px; border: 2px solid currentColor; border-inline-end-color: transparent; animation: rot .7s linear infinite; }
         @keyframes rot { to { rotate: 1turn; } }
-        .note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--step--1);
+        .note { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-2); font-size: var(--step--1);
                 padding: var(--space-3); border-radius: var(--radius-2); background: color-mix(in oklab, var(--success) 10%, var(--surface));
                 animation: in var(--dur-3) var(--ease-out); }
         .note b { color: var(--success); }
@@ -129,7 +129,9 @@ export default term({
     return (s) => {
       style = s.style;
       reset();
-      finish(money());
+      // Silent has no aftermath worth showing: the reader has to press Send and watch nothing happen.
+      if (style === 'silent') caption.textContent = 'Press Send and watch closely.';
+      else finish(money());
     };
   },
 });

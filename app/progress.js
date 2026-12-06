@@ -85,6 +85,15 @@ export function reviewOrder(p, pool) {
   return [...pool].sort((a, b) => rank(a) - rank(b) || (p.recall.get(a.slug)?.due ?? 0) - (p.recall.get(b.slug)?.due ?? 0));
 }
 
+/** Review deck: cards due now (most overdue first), then terms seen but never reviewed (path order). Never-seen terms
+ *  stay out: you can't recall what you haven't met. @param {Progress} p @param {readonly import('./app').CatalogTerm[]} pool */
+export function reviewDeck(p, pool) {
+  const now = Date.now();
+  const due = pool.filter((t) => (p.recall.get(t.slug)?.due ?? Infinity) <= now);
+  due.sort((a, b) => p.recall.get(a.slug).due - p.recall.get(b.slug).due);
+  return [...due, ...pool.filter((t) => p.seen.has(t.slug) && !p.recall.has(t.slug))];
+}
+
 /** Number of cards due now (never-reviewed terms excluded). @param {Progress} p */
 export const dueCount = (p) => [...p.recall.values()].filter((r) => r.due <= Date.now()).length;
 
@@ -118,8 +127,9 @@ export function chapterProgress(p, id) {
     recalled, passed: recalled === ts.length };
 }
 
-/** Where "Continue" goes: first term on the path not yet internalized, then first unseen; null when all are known. @param {Progress} p */
-export function resumePoint(p) {
-  return terms.find((t) => !p.seen.has(t.slug)) ?? terms.find((t) => !p.known.has(t.slug)) ?? null;
+/** Where "Continue" goes: the first unseen term, then the first not internalized; null when all are known.
+ *  Pass a chapter's terms to get that chapter's resume point (same rule everywhere). @param {Progress} p */
+export function resumePoint(p, pool = terms) {
+  return pool.find((t) => !p.seen.has(t.slug)) ?? pool.find((t) => !p.known.has(t.slug)) ?? null;
 }
 

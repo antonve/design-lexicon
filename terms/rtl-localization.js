@@ -12,7 +12,7 @@ export default term({
     'Arabic, Hebrew, Persian and Urdu read right to left, so the layout flips with them: navigation starts on the right, the back arrow points right, the other person’s chat bubbles sit on the right and progress moves leftwards.',
     'Some things never flip: the play button and media timelines (they follow tape, not text), clocks, numbers, phone numbers and logos. Set `dir="rtl"` on the page, write layout with logical properties like `margin-inline-start` instead of `margin-left`, and most of the mirroring happens for free.',
   ],
-  why: 'More than 500 million people use right-to-left languages every day. Translating the strings without flipping the layout gives them an app where every arrow lies and everything hugs the wrong edge: readable, but tiring and untrustworthy, like a sign printed backwards.',
+  why: 'More than 500 million people use right-to-left languages. Translate the strings without flipping the layout and every arrow lies and everything hugs the wrong edge: readable, but tiring, like a sign printed backwards.',
   rules: [
     'Set `dir` and `lang` on the root, and never hard-code text alignment to left.',
     'Use logical CSS: `inline-start` and `inline-end` instead of left and right.',
@@ -42,7 +42,14 @@ export default term({
     lang: choice({ label: 'Interface', options: { en: 'English', naive: 'Arabic', ar: 'Arabic + RTL' }, value: 'naive' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A chat app, just launched in Arabic',
+    broken: { lang: 'naive' },
+    fixed: { lang: 'ar' },
+    answer: 'The words are Arabic but the layout still runs left to right, so the back and send arrows point the wrong way and bubbles sit on the wrong sides. dir="rtl" plus logical CSS mirrors it.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         p, ul { margin: 0; } ul { padding: 0; list-style: none; }
@@ -61,7 +68,7 @@ export default term({
         .bub { max-inline-size: 80%; padding: 8px 12px; border-radius: 16px; font-size: var(--step--1); line-height: 1.4; }
         .in { align-self: flex-start; background: var(--surface-raised); border-end-start-radius: 4px; box-shadow: var(--shadow-1); }
         .out { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-end-end-radius: 4px; }
-        .voice { display: flex; align-items: center; gap: var(--space-2); }
+        .voice > div { display: flex; align-items: center; gap: var(--space-2); }
         .play { inline-size: 28px; block-size: 28px; border-radius: 99px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); flex: none; }
         .play svg { inline-size: 14px; block-size: 14px; fill: currentColor; stroke: none; }
         .wave { display: flex; align-items: center; gap: 2px; block-size: 22px; }
@@ -72,12 +79,13 @@ export default term({
         .field { flex: 1; min-inline-size: 0; padding: 8px 14px; border-radius: 99px; background: var(--surface-2); color: var(--ink-faint); font-size: var(--step--1); }
         .send { inline-size: 38px; block-size: 38px; border-radius: 99px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); flex: none; }
         .notes { display: grid; gap: var(--space-4); align-content: start; }
-        .notes h4 { margin: 0 0 var(--space-2); font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+        .notes h4 { margin: 0 0 var(--space-2); font: var(--text-label); color: var(--ink-muted); }
         .notes ul { display: flex; flex-wrap: wrap; gap: 6px; }
         .notes li { padding: 3px 10px; border-radius: 99px; font: 600 var(--step--1) / 1.4 var(--font-ui); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
         .notes .flips li { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
         .notes .bad li { color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--danger) 40%, transparent); background: transparent; }
         .caption { text-align: start; }
+        [hidden] { display: none; } /* beats this sheet's own display rules, which would otherwise un-hide */
       </style>
       <div class="wrap">
         <div class="phone surface" aria-hidden="true">
@@ -91,17 +99,17 @@ export default term({
             <span class="stamp">9:41</span>
             <p class="bub in" data-t="m1"></p>
             <p class="bub out" data-t="m2"></p>
-            <div class="bub in voice" dir="ltr">
+            <div class="bub in voice"><div dir="ltr">
               <span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
               <span class="wave">${WAVE.map((h, i) => `<i class="${i < 7 ? 'p' : ''}" style="block-size: ${h}px"></i>`).join('')}</span>
               <span class="dur">0:42</span>
-            </div>
+            </div></div>
           </div>
           <div class="comp"><span class="field" data-t="ph"></span><span class="send"><svg class="flip" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div>
         </div>
         <div class="notes">
-          <div class="a"><h4></h4><ul></ul></div>
-          <div class="b"><h4></h4><ul></ul></div>
+          <div class="a"${kit.quiz ? ' hidden' : ''}><h4></h4><ul></ul></div>
+          <div class="b"${kit.quiz ? ' hidden' : ''}><h4></h4><ul></ul></div>
           <p class="caption"></p>
         </div>
       </div>`;

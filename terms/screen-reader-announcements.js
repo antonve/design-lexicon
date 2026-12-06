@@ -8,7 +8,7 @@ export default term({
     'A screen reader reads what has focus. When something changes somewhere else on the page (a cart badge ticks up, a form saves, a search finds 12 results) it stays silent unless you tell it.',
     'You tell it with a live region: an element with `aria-live="polite"` (or `role="status"`) that already exists on the page. Put new text into it and the screen reader reads it out at the next pause. `assertive` interrupts mid-sentence; save that for errors that can’t wait.',
   ],
-  why: 'Press “Add to cart” with a screen reader and, on most shops, nothing is said. Did it work? People press again and end up with three shirts. The same silence follows saved settings, copied links, filtered lists and failed uploads, wherever the only feedback is a visual change somewhere else.',
+  why: 'Press “Add to cart” with a screen reader and, on many shops, nothing is said. Did it work? People press again and end up with three shirts. Saved settings, copied links and failed uploads go just as silent.',
   rules: [
     'Put the live region in the page on load; regions added at the moment of change are often missed.',
     'Use `polite` for confirmations and `assertive` only for errors.',
@@ -44,7 +44,7 @@ export default term({
         h3, h4, p, ol { margin: 0; } ol { padding: 0; list-style: none; }
         .wrap { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); align-items: stretch; }
         .col { display: grid; gap: var(--space-3); align-content: start; }
-        .col > h4 { display: flex; align-items: center; gap: var(--space-2); font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+        .col > h4 { display: flex; align-items: center; gap: var(--space-2); font: var(--text-label); color: var(--ink-muted); }
         .col > h4 svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .shop { padding: var(--space-4); display: grid; gap: var(--space-3); }
         .top { display: flex; justify-content: space-between; align-items: center; }

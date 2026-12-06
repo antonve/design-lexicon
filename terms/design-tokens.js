@@ -8,11 +8,11 @@ export default term({
     'A design token is a named design decision: `color.brand`, `radius.md`, `space.md`. Components never say "12px" or "this green"; they say "radius.md" and "color.brand".',
     'Because every button, card and switch points at the same name, changing one value restyles the whole product at once, in code and in the design file alike.',
   ],
-  why: 'Without tokens, values get copied, and copies drift: a rebrand turns into a hunt for every hex code, and the card someone hard-coded last year stays the old green forever. Tokens are also how one codebase ships light mode, dark mode and white-label themes.',
+  why: 'Without tokens, values get copied and copies drift: a rebrand becomes a hunt for every hex code, and the card someone hard-coded last year stays the old green forever. Tokens also ship light, dark and white-label themes.',
   rules: [
     'Reference tokens in components; never paste raw values.',
     'Name tokens by role (`color.danger`), not by look (`color.red-500`).',
-    'Keep scales short: about 6 radii, 8–10 spacing steps.',
+    'Keep scales short: 3–5 radii plus full, 8–10 spacing steps.',
     'One token change should be one commit, with zero find-and-replace.',
   ],
   related: ['semantic-colour-tokens', 'corner-radius-scale', '8pt-spacing-scale', 'component-variants', 'dark-mode-parity'],
@@ -41,7 +41,14 @@ export default term({
     rogue: toggle({ label: 'Hard-code one card', value: false }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'Two cards from the same app, after a rebrand',
+    broken: { hue: 25, radius: 2, space: 12, rogue: true },
+    fixed: { hue: 25, radius: 2, space: 12, rogue: false },
+    answer: 'The settings card pasted the old colour, radius and spacing instead of referencing them, so the rebrand passed it by. Point it at the tokens and one change restyles both cards.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, h4, p { margin: 0; }
@@ -71,7 +78,6 @@ export default term({
                 background: var(--surface-raised); border: 1px solid var(--line); border-radius: calc(var(--rad) + 6px);
                 box-shadow: var(--shadow-1); transition: all var(--dur-3) var(--ease-out); }
         .card * { transition: background-color var(--dur-3), border-radius var(--dur-3), gap var(--dur-3), padding var(--dur-3); }
-        .card.rogue { --bh: ${DEFAULTS.hue}; --r: ${DEFAULTS.radius}; --s: ${DEFAULTS.space}; }
         .card h3 { font: 650 var(--step-1) / 1.2 var(--font-display); }
         .card p { font-size: var(--step--1); color: var(--ink-muted); }
         .pill { justify-self: start; padding: 2px 10px; border-radius: 99px; background: var(--brand-soft); color: var(--ink); font: var(--text-label); }
@@ -89,6 +95,7 @@ export default term({
         .stamp { position: absolute; inset-block-start: -10px; inset-inline-end: 10px; padding: 2px 8px; border-radius: 99px;
                  font: var(--text-label); font-size: var(--step--2); background: var(--danger); color: var(--surface); opacity: 0; transition: opacity var(--dur-2); }
         .card.rogue .stamp { opacity: 1; }
+        @container (max-width: 480px) { .c2 .set ~ .set { display: none; } }
         .caption { margin-block-start: var(--space-5); }
       </style>
       <div class="wrap">
@@ -97,7 +104,6 @@ export default term({
           <div class="tok" data-k="hue"><span class="sw"></span><b>color.brand</b><span class="v"></span></div>
           <div class="tok" data-k="radius"><span class="rd"></span><b>radius.md</b><span class="v"></span></div>
           <div class="tok" data-k="space"><span class="sp"><i></i></span><b>space.md</b><span class="v"></span></div>
-          <div class="uses">Referenced by 11 places in 2 components.</div>
         </div>
         <div class="ui">
           <div class="card">
@@ -128,20 +134,28 @@ export default term({
       ui.style.setProperty('--bh', s.hue);
       ui.style.setProperty('--r', s.radius);
       ui.style.setProperty('--s', s.space);
-      vals.hue.textContent = `oklch(55% .16 ${s.hue})`;
+      vals.hue.textContent = `hue ${s.hue}`;
       vals.radius.textContent = `${s.radius}px`;
       vals.space.textContent = `${s.space}px`;
       if (changed && changed in vals) {
         const row = stage.querySelector(`[data-k=${changed}]`);
         row.classList.remove('ping'); void row.offsetWidth; row.classList.add('ping');
       }
-      c2.classList.toggle('rogue', s.rogue);
-      const drift = s.hue !== DEFAULTS.hue || s.radius !== DEFAULTS.radius || s.space !== DEFAULTS.space;
+      // Hard-coding copies the values in force at that moment (on first mount: the original defaults) and never updates them.
+      if (s.rogue && (changed === 'rogue' || changed === null)) {
+        const snap = changed === null || kit.quiz ? DEFAULTS : s; // quiz flips back and forth: always the old launch values
+        c2.style.setProperty('--bh', snap.hue);
+        c2.style.setProperty('--r', snap.radius);
+        c2.style.setProperty('--s', snap.space);
+      } else if (!s.rogue) for (const k of ['--bh', '--r', '--s']) c2.style.removeProperty(k);
+      c2.classList.toggle('rogue', s.rogue && !kit.quiz);
+      const snapped = s.rogue && ['--bh', '--r', '--s'].map((k) => c2.style.getPropertyValue(k)).join() !== [s.hue, s.radius, s.space].join();
+      const drift = s.rogue ? snapped : s.hue !== DEFAULTS.hue || s.radius !== DEFAULTS.radius || s.space !== DEFAULTS.space;
       caption.textContent = !s.rogue
         ? (drift ? 'Three values changed in one file. Both cards followed, every border, button and switch at once.'
                  : 'Drag any slider: every element that references the token changes with it.')
         : (drift ? 'The settings card pasted the values instead of referencing them. One change later it is already off-brand.'
-                 : 'The settings card now copies today’s values instead of referencing them. Move a slider and watch it fall behind.');
+                 : 'The settings card now holds a copy of these values instead of a reference. Move a slider and watch it fall behind.');
     };
   },
 });

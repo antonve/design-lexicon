@@ -11,7 +11,7 @@ export default term({
     'Line height is the distance from one line of text to the next. Printers called it leading, after the strips of lead they slid between rows of metal type.',
     'In CSS, write it unitless (`line-height: 1.5`) so it scales with the font size. Body text is comfortable around 1.4–1.6; big headlines want less, around 1.05–1.2, because their gaps are already huge in pixels.',
   ],
-  why: 'Leading decides whether a paragraph feels inviting or exhausting before anyone reads a word. Too tight and readers lose the line they were on; too loose and paragraphs stop looking like paragraphs. It is the cheapest readability fix there is: one property, and every long-form site you enjoy reading has tuned it.',
+  why: 'Too tight and readers lose the line they were on; too loose and paragraphs stop looking like paragraphs. Every long-form site you enjoy reading has tuned this one property.',
   rules: [
     'Body text: line-height 1.4–1.6, unitless.',
     'Headlines: 1.05–1.2. The bigger the type, the tighter the leading.',
@@ -38,6 +38,13 @@ export default term({
     boxes: toggle({ label: 'Show line boxes', value: true }),
   },
 
+  spot: {
+    scene: 'A travel story in a reading app',
+    broken: { lh: 0.95, boxes: false },
+    fixed: { lh: 1.5, boxes: true },
+    answer: 'The lines sit so close that descenders brush the ascenders below and the paragraph turns into a grey slab. A line height around 1.5 gives each line its own lane, so the eye drops cleanly to the next.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -54,7 +61,8 @@ export default term({
                 margin-block-start: var(--space-5); padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
         .read dt { font: var(--text-label); color: var(--ink-muted); }
         .read dd { margin: 0; font: 600 var(--step-0)/1.3 var(--font-mono); color: var(--accent-ink); font-variant-numeric: tabular-nums; }
-        .caption { margin-block-start: var(--space-4); text-align: start; }
+        .caption { margin-block-start: var(--space-4); }
+        :host([data-quiz]) .meta .chip, :host([data-quiz]) .read { visibility: hidden; } /* verdict and readout name the fix */
       </style>
       <div class="card surface">
         <div class="meta"><h3>Notes from the night ferry</h3><span class="chip"></span></div>

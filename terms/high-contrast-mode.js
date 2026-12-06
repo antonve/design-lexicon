@@ -12,10 +12,10 @@ const PARTS = [
 export default term({
   hook: 'The OS repaints your UI with six crayons. Anything drawn with fills and shadows vanishes',
   explain: [
-    'Windows contrast themes (and `forced-colors` in browsers) replace every colour you chose with a small system palette: background, text, link, button, highlight and disabled. Background fills, background images and box shadows are thrown away; borders, outlines and text survive.',
+    'Windows contrast themes (and `forced-colors` in browsers) replace every colour you chose with a small system palette: background, text, link, button, highlight and disabled. Background colours, gradients and box shadows are removed (`url()` images stay); borders, outlines and text survive.',
     'So a button that is only a coloured rectangle becomes floating text, a switch drawn with two fills disappears, and a selected tab looks like the others. The cheap fix: give those shapes a `transparent` border or outline. It’s invisible normally, and the system paints it in when forced colours are on.',
   ],
-  why: 'Millions of people with low vision, migraines or light sensitivity run Windows with a contrast theme, often yellow or white on black. If your controls are drawn only with fills and shadows, they see a page of loose words with no idea what’s clickable or switched on. Test with `@media (forced-colors: active)` or the emulation in Chrome DevTools.',
+  why: 'Many people with low vision, migraines or light sensitivity run a Windows contrast theme, often yellow or white on black. Draw controls only with fills and shadows and they see loose words, with no clue what’s clickable or on.',
   rules: [
     'Give buttons, inputs and cards a border, even if it’s `1px solid transparent`.',
     'Draw focus rings with `outline`, not `box-shadow`; shadows are removed.',
@@ -46,12 +46,20 @@ export default term({
     fix: toggle({ label: 'Transparent borders', value: false }),
   },
 
+  spot: {
+    scene: 'A settings card, as one of your users sees it on Windows',
+    broken: { mode: 'forced', fix: false },
+    fixed: { mode: 'forced', fix: true },
+    answer: 'The contrast theme strips fills and shadows, so the button, switch and selected tab vanish. Transparent borders and outlines are invisible normally and get painted in here.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
         h3, h4, p, ul { margin: 0; } ul { padding: 0; list-style: none; }
         .wrap { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); align-items: start; }
-        .screen { padding: var(--space-5) var(--space-4); border-radius: var(--radius-4); background: var(--surface-2); transition: background-color var(--dur-3); }
+        /* A simulation: readers who really use forced colours should still see what it simulates. */
+        .screen { forced-color-adjust: none; padding: var(--space-5) var(--space-4); border-radius: var(--radius-4); background: var(--surface-2); transition: background-color var(--dur-3); }
         .ui { --bw: 0px; --edge: transparent; }
         .ui.fix { --bw: 1.5px; }
         .card { max-inline-size: 340px; margin-inline: auto; padding: var(--space-4); display: grid; gap: var(--space-4); border-radius: var(--radius-3);
@@ -83,7 +91,7 @@ export default term({
         .forced .ui.fix .sw i { background-color: var(--CanvasText); }
 
         .side { display: grid; gap: var(--space-3); }
-        .side h4 { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+        .side h4 { font: var(--text-label); color: var(--ink-muted); }
         .side li { display: grid; grid-template-columns: 22px 1fr; gap: var(--space-2); align-items: center; font-size: var(--step--1); padding-block: 2px; }
         .side li i { inline-size: 22px; block-size: 22px; display: grid; place-items: center; border-radius: 99px; font: 700 12px / 1 var(--font-ui); font-style: normal; }
         .side li.ok i { background: color-mix(in oklch, var(--success) 18%, transparent); color: var(--success); }

@@ -1,10 +1,9 @@
 import { term, choice } from '../kit/term.js';
 
-const PLANS = [
-  ['Starter', '$0', 'For trying it out', ['1 project', 'Community help'], 'New'],
-  ['Team', '$12', 'Per person, per month', ['Unlimited projects', 'Shared workspaces', 'Priority help'], 'Most popular'],
-  ['Business', '$29', 'Per person, per month', ['Everything in Team', 'SSO and audit log'], 'Best value'],
-];
+const POOL = ['Anchor', 'Basket', 'Candle', 'Desert', 'Engine', 'Feather', 'Garden', 'Harbour', 'Island', 'Jacket', 'Kettle', 'Lantern',
+  'Marble', 'Needle', 'Orchard', 'Pillow', 'Quarry', 'Ribbon', 'Saddle', 'Timber', 'Umbrella', 'Velvet', 'Walnut', 'Copper', 'Meadow', 'Bottle'];
+const SHOWN = 12, LURES = 4, SHOW_MS = 3000;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export default term({
   hook: 'One red apple in a bowl of green ones is the only apple anyone remembers',
@@ -12,7 +11,7 @@ export default term({
     'The Von Restorff effect, or isolation effect: when several similar things are shown together, the one that differs is the one people notice first and remember longest.',
     'It only works by contrast. One highlighted plan in a pricing table pulls the eye; three highlighted plans cancel each other out and you are back to a row of equals.',
   ],
-  why: 'People skim. Whatever stands out is what gets read, clicked and recalled, so make sure it is the thing that matters most. That is why pricing pages lift one plan and label it, and why a page with a dozen “New!” badges feels like noise.',
+  why: 'Pricing pages lift one plan and label it, and a page with a dozen “New!” badges feels like noise. Whatever stands out is what gets read, clicked and recalled, so make it the thing that matters most.',
   rules: [
     'Make exactly one thing different per view: the action or option that matters most.',
     'Change at least two properties (colour and size, or colour and position) so it reads without colour.',
@@ -35,63 +34,127 @@ export default term({
   thumbAlt: 'Two rows of identical grey circles with a single highlighted square among them',
 
   controls: {
-    emphasis: choice({ label: 'Emphasis', options: { none: 'Equal', one: 'One stands out', all: 'All shout' }, value: 'one' }),
+    emphasis: choice({ label: 'Highlighted', options: { none: 'None', one: 'One word', all: 'Every word' }, value: 'one' }),
   },
 
-  demo(stage) {
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
-        h2,h3,p,ul,figure { margin: 0; } ul { padding: 0; list-style: none; }
-        .wrap { display: grid; gap: var(--space-5); max-inline-size: 760px; margin-inline: auto; }
-        .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); align-items: center; padding-block-start: var(--space-4); }
-        .plan { position: relative; display: grid; gap: var(--space-3); padding: var(--space-5) var(--space-4); border-radius: var(--radius-3);
-                background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
-                transition: scale var(--dur-4) var(--ease-out), background var(--dur-3), box-shadow var(--dur-3), color var(--dur-3); }
-        .plan h3 { font: var(--text-label); }
-        .price { font: 700 var(--step-3) / 1 var(--font-ui); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-        .per { font-size: var(--step--1); color: var(--ink-muted); }
-        .feat { display: grid; gap: 4px; font-size: var(--step--1); }
-        .feat li::before { content: '✓ '; color: var(--ink-faint); }
-        .pick { min-block-size: 40px; border: 0; border-radius: var(--radius-2); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong);
-                font-weight: 600; cursor: pointer; transition: background var(--dur-3), color var(--dur-3); }
-        .badge { position: absolute; inset-block-start: -12px; inset-inline: 0; margin-inline: auto; inline-size: max-content; padding: 2px 10px; border-radius: 99px;
-                 font: var(--text-label); font-size: var(--step--2); background: var(--surface); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent);
-                 opacity: 0; translate: 0 6px; transition: opacity var(--dur-3), translate var(--dur-3) var(--ease-out); }
-        .plan.loud { background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-3); scale: 1.06; z-index: 1; }
-        .plan.loud .per, .plan.loud .feat li::before { color: inherit; opacity: .8; }
-        .plan.loud .pick { background: var(--on-accent); color: var(--accent-ink); box-shadow: none; }
-        .plan.loud .badge { opacity: 1; translate: 0 0; }
-        .all .plan.loud { scale: 1; }
-        .all .plan.loud:nth-child(1) { background: color-mix(in oklch, var(--accent) 80%, var(--danger)); }
-        .all .plan.loud:nth-child(3) { background: color-mix(in oklch, var(--accent) 75%, var(--success)); }
-        .note { text-align: center; font-size: var(--step--1); color: var(--ink-muted); text-wrap: balance; }
-        @container (inline-size < 560px) {
-          .plans { grid-template-columns: 1fr; gap: var(--space-2); }
-          .plan { grid-template-columns: 1fr auto; align-items: center; gap: 2px var(--space-3); padding: var(--space-3) var(--space-4); }
-          .plan .price { grid-row: 1 / span 2; grid-column: 2; font-size: var(--step-2); }
-          .feat, .pick { display: none; }
-          .badge { inset-inline: auto var(--space-4); inset-block-start: -10px; margin: 0; }
-          .plan.loud { scale: 1.03; }
-        }
+        p, ol { margin: 0; }
+        .wrap { display: grid; gap: var(--space-4); max-inline-size: 600px; margin-inline: auto; }
+        .board { position: relative; padding: var(--space-4); overflow: clip; }
+        .grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3) var(--space-2);
+                align-items: center; transition: filter var(--dur-3); }
+        .grid li { text-align: center; font: 500 var(--step-0) / 1.4 var(--font-ui); color: var(--ink); overflow-wrap: anywhere; }
+        .grid li.odd { font: 700 var(--step-2) / 1 var(--font-display); color: var(--accent-ink); }
+        @container (inline-size < 440px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .board.idle .grid { filter: blur(9px); }
+        .cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-3); padding: var(--space-4);
+                 text-align: center; background: color-mix(in oklch, var(--surface) 45%, transparent); }
+        .board:not(.idle) .cover { display: none; }
+        .timer { block-size: 3px; margin-block-start: var(--space-4); border-radius: 99px; background: var(--accent); transform-origin: left; scale: 0 1; }
+        .timer.run { animation: drain ${SHOW_MS}ms linear forwards; }
+        @keyframes drain { from { scale: 1 1; } to { scale: 0 1; } }
+        .recall { display: grid; gap: var(--space-3); justify-items: center; }
+        .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+        .w { min-block-size: 40px; padding: 0 var(--space-3); border: 0; border-radius: 99px; background: var(--surface); cursor: pointer;
+             box-shadow: inset 0 0 0 1px var(--line-strong); font: 500 var(--step--1) / 1 var(--font-ui); }
+        .w[aria-pressed="true"] { background: var(--ink); color: var(--surface); box-shadow: none; }
+        .done .w { cursor: default; }
+        .w.hit { background: color-mix(in oklch, var(--success) 22%, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--success); }
+        .w.miss { background: none; color: var(--ink-muted); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+        .w.miss::before { content: 'missed · '; }
+        .w.lure { background: none; color: var(--danger); text-decoration: line-through; box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--danger) 45%, transparent); }
+        .w.odd { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .w.odd::after { content: ' ★'; color: var(--accent-ink); }
+        .note { margin: 0; min-block-size: 2.6em; }
+        [hidden] { display: none; }
       </style>
       <div class="wrap">
-        <ul class="plans">${PLANS.map(([name, price, per, feat, badge]) => `
-          <li class="plan"><span class="badge">${badge}</span><h3>${name}</h3><span class="price">${price}</span><span class="per">${per}</span>
-            <ul class="feat">${feat.map((f) => `<li>${f}</li>`).join('')}</ul>
-            <button class="pick" type="button">Choose ${name}</button></li>`).join('')}</ul>
-        <p class="note"></p>
+        <div class="board surface idle">
+          <ol class="grid" aria-label="Words to remember"></ol>
+          <div class="timer" aria-hidden="true"></div>
+          <div class="cover"><p>${SHOWN} words for ${SHOW_MS / 1000} seconds. Then pick the ones you remember.</p>
+            <button class="btn start" type="button">Show the words</button></div>
+        </div>
+        <div class="recall" hidden>
+          <p>Which of these were on the board? Tap every one you remember.</p>
+          <div class="chips" role="group" aria-label="Words"></div>
+          <button class="btn check" type="button">Check</button>
+        </div>
+        <p class="note caption" aria-live="polite"></p>
       </div>`;
-    const list = stage.querySelector('.plans'), note = stage.querySelector('.note');
-    const plans = [...stage.querySelectorAll('.plan')];
+    const $ = (q) => stage.querySelector(q);
+    const board = $('.board'), grid = $('.grid'), timer = $('.timer'), recall = $('.recall'), chips = $('.chips'), check = $('.check'), note = $('.note');
+    let mode = 'one', words = [], odd = -1, round = 0;
 
-    return (s) => {
-      list.classList.toggle('all', s.emphasis === 'all');
-      plans.forEach((p, i) => p.classList.toggle('loud', s.emphasis === 'all' || (s.emphasis === 'one' && i === 1)));
+    const deal = () => {
+      const pool = shuffle(POOL.slice());
+      words = pool.slice(0, SHOWN);
+      odd = mode === 'one' ? Math.floor(Math.random() * SHOWN) : -1;
+      grid.innerHTML = words.map((w, i) => `<li class="${mode === 'all' || i === odd ? 'odd' : ''}">${w}</li>`).join('');
+      chips.innerHTML = shuffle([...words, ...pool.slice(SHOWN, SHOWN + LURES)])
+        .map((w) => `<button class="w" type="button" aria-pressed="false">${w}</button>`).join('');
+      board.hidden = false;
+      board.classList.add('idle');
+      recall.hidden = true;
+      recall.classList.remove('done');
+      check.textContent = 'Check';
+      timer.classList.remove('run');
       note.textContent = {
-        none: 'Three equal cards. The eye has nowhere to land, so people compare them line by line, or not at all.',
-        one: 'Team is the odd one out, so it is seen first and remembered after the tab is closed.',
-        all: 'Three badges, three colours, three shouts. When everything stands out, nothing does.',
-      }[s.emphasis];
+        none: 'Twelve words, all styled alike.',
+        one: 'Twelve words; one looks different from the rest.',
+        all: 'Twelve words, every one of them highlighted.',
+      }[mode];
+    };
+
+    $('.start').addEventListener('click', () => {
+      const me = ++round;
+      board.classList.remove('idle');
+      void timer.offsetWidth;
+      timer.classList.add('run');
+      note.textContent = 'Remember as many as you can.';
+      kit.after(SHOW_MS, () => {
+        if (me !== round) return;
+        board.hidden = true;
+        recall.hidden = false;
+        chips.querySelector('.w').focus({ preventScroll: true });
+        note.textContent = '';
+      });
+    });
+    chips.addEventListener('click', (e) => {
+      const b = e.target.closest('.w');
+      if (!b || recall.classList.contains('done')) return;
+      b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    });
+    check.addEventListener('click', () => {
+      if (recall.classList.contains('done')) { round += 1; deal(); return; }
+      recall.classList.add('done');
+      let hits = 0, oddHit = false, lures = 0;
+      for (const b of chips.children) {
+        const w = b.textContent, i = words.indexOf(w), picked = b.getAttribute('aria-pressed') === 'true';
+        b.classList.add(i < 0 ? (picked ? 'lure' : 'gone') : picked ? 'hit' : 'miss');
+        if (i < 0 && !picked) b.hidden = true;
+        if (i === odd) b.classList.add('odd');
+        if (i >= 0 && picked) { if (i === odd) oddHit = true; else hits += 1; }
+        if (i < 0 && picked) lures += 1;
+      }
+      const wrong = lures ? ` You also picked ${lures} word${lures > 1 ? 's' : ''} that never appeared.` : '';
+      const total = hits + (oddHit ? 1 : 0);
+      const pct = (n, of) => Math.round((n / of) * 100);
+      note.textContent = mode === 'one'
+        ? `${oddHit ? 'You remembered the odd one out' : 'You missed the odd one out, which is rare'}, and ${hits} of the other ${SHOWN - 1} (${pct(hits, SHOWN - 1)}%).${wrong}`
+        : mode === 'all'
+          ? `You remembered ${total} of ${SHOWN} (${pct(total, SHOWN)}%). Every word was highlighted, so none got an advantage.${wrong}`
+          : `You remembered ${total} of ${SHOWN} (${pct(total, SHOWN)}%). Nothing stood out, so every word had the same small chance.${wrong}`;
+      check.textContent = 'New words';
+      kit.announce(note.textContent);
+    });
+
+    return (st) => {
+      mode = st.emphasis;
+      round += 1;
+      deal();
     };
   },
 });

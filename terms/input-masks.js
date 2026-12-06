@@ -2,14 +2,20 @@ import { term, choice, toggle } from '../kit/term.js';
 
 // '#' is a digit slot; everything else is a literal the mask types for you.
 const FIELDS = {
-  card: { label: 'Card number', pattern: '#### #### #### ####', ghost: '•••• •••• •••• ••••', start: '424242424242', auto: 'cc-number',
+  card: { label: 'Card number', pattern: '#### #### #### ####', ghost: '•••• •••• •••• ••••', start: '424242424242',
           loose: '4242-4242 42424242', hint: 'Spaces every 4 digits, like the card itself' },
-  phone: { label: 'Phone number', pattern: '(###) ###-####', ghost: '(555) 555-0123', start: '415555', auto: 'tel',
+  phone: { label: 'Phone number', pattern: '(###) ###-####', ghost: '(555) 555-0123', start: '415555',
            loose: '415.555 0199', hint: 'US format, area code first' },
-  date: { label: 'Expiry date', pattern: '## / ##', ghost: 'MM / YY', start: '1', auto: 'cc-exp',
+  date: { label: 'Expiry date', pattern: '## / ##', ghost: 'MM / YY', start: '1',
           loose: '9/2027', hint: 'Month and year, as printed on the card' },
 };
 const slots = (p) => p.split('').filter((c) => c === '#').length;
+const SEP_NAMES = { ' ': 'spaces', '/': 'slashes', '(': 'brackets', ')': 'brackets', '-': 'dashes' };
+// "spaces and slashes", "brackets, spaces and dashes": the separators this pattern actually types for you.
+const seps = (p) => {
+  const names = [...new Set([...p].filter((c) => c !== '#').map((c) => SEP_NAMES[c]))];
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+};
 
 function format(pattern, digits) {
   let out = '';
@@ -27,7 +33,7 @@ export default term({
     'An input mask formats a value as it’s typed: `4242424242424242` appears as `4242 4242 4242 4242`, and `0327` becomes `03 / 27`. The person types only the meaningful characters; the mask adds the separators and shows how much is left.',
     'The formatted text is for human eyes. What you store and send is still the clean value, digits only.',
   ],
-  why: 'Long strings of digits are hard to check by eye; groups of four are easy, which is why the card in your wallet is printed that way. A mask prevents whole classes of typos and removes the “should I type the dashes?” question. A bad mask, though, fights paste, eats the caret or rejects valid input, so it has to be forgiving.',
+  why: 'Groups of four are easy to check by eye, which is why the card in your wallet is printed that way. A mask kills whole classes of typos, but a bad one fights paste, eats the caret or rejects valid input.',
   rules: [
     'Mask only fixed-format values: cards, phones, dates, codes. Never names.',
     'Show the remaining pattern as a ghost, not as a placeholder that disappears.',
@@ -60,7 +66,14 @@ export default term({
     on: toggle({ label: 'Format as you type', value: true }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'The card number field on a checkout page',
+    broken: { field: 'card', on: false },
+    fixed: { field: 'card', on: true },
+    answer: 'The field takes whatever separators people type, so the number is hard to check and the server gets a mess. Format it as they type, in groups of four, and send digits only.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, h4, p { margin: 0; }
@@ -103,6 +116,7 @@ export default term({
     const clean = (raw) => {
       let d = raw.replace(/\D/g, '');
       if (key === 'date' && /^[2-9]/.test(d)) d = `0${d}`; // typing "4" for April means "04"
+      if (key === 'date' && /^1[3-9]/.test(d)) d = d[0] + d.slice(2); // there is no month 13–19: drop the second digit
       return d.slice(0, slots(F().pattern));
     };
     const show = (caretDigits = null) => {
@@ -117,7 +131,7 @@ export default term({
         code.textContent = `"${d}"`;
         warn.hidden = true;
         const left = slots(f.pattern) - d.length;
-        caption.textContent = left ? `${d.length} of ${slots(f.pattern)} digits. The spaces and slashes are free; the grey ghost shows what’s left.` : 'Complete. Every digit is easy to check in its group, and the server gets digits only.';
+        caption.textContent = left ? `${d.length} of ${slots(f.pattern)} digits. The ${seps(f.pattern)} are free; the grey ghost shows what’s left.` : 'Complete. Every digit is easy to check in its group, and the server gets digits only.';
         if (caretDigits !== null) {
           let pos = 0, seen = 0;
           while (pos < val.length && seen < caretDigits) { if (/\d/.test(val[pos])) seen++; pos++; }
@@ -127,7 +141,7 @@ export default term({
         input.value = kept[key].loose;
         code.textContent = `"${kept[key].loose}"`;
         meter.innerHTML = '';
-        warn.hidden = !/\D/.test(kept[key].loose);
+        warn.hidden = kit.quiz || !/\D/.test(kept[key].loose);
         caption.textContent = 'No mask: people type whatever separators they like, can’t tell when they’re done, and you parse the mess.';
       }
     };
@@ -142,9 +156,17 @@ export default term({
         kept[key].digits = before.slice(0, -1) + input.value.slice(at).replace(/\D/g, '');
         show(before.length - 1);
       }
+      // Forward-delete onto a separator: delete the digit after it instead.
+      if (e.inputType === 'deleteContentForward' && at === input.selectionEnd && at < input.value.length && /\D/.test(input.value[at])) {
+        e.preventDefault();
+        const before = input.value.slice(0, at).replace(/\D/g, '');
+        kept[key].digits = before + input.value.slice(at).replace(/\D/g, '').slice(1);
+        show(before.length);
+      }
+      // Separators the person types out of habit are swallowed silently; only letters earn a shake.
       if (e.data && /\D/.test(e.data) && !/\d/.test(e.data)) {
         e.preventDefault();
-        box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+        if (/\p{L}/u.test(e.data)) { box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
       }
     });
     input.addEventListener('input', () => {
@@ -161,7 +183,7 @@ export default term({
       pay.classList.toggle('off', !on);
       label.textContent = F().label;
       hint.textContent = F().hint;
-      input.autocomplete = F().auto;
+      input.autocomplete = 'off'; // a teaching demo: never invite the browser to offer real saved cards
       input.placeholder = on ? '' : F().ghost;
       show();
     };

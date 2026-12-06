@@ -65,6 +65,9 @@ export function mountThumb(el, loaded, opts = {}) {
   }
 }
 
+const CSS_MOTION = /(?:transition|animation)[\w-]*\s*:|@keyframes/;
+const RESET_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.7-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M5.6 2.8v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 let uid = 0;
 const h = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -106,7 +109,11 @@ export function mountDemo(el, term, { signal, onError, initial, quiz = false }) 
     root.replaceChildren(card);
     onError(e);
   };
-  const kit = makeKit(inner.signal, stageHost, fail, quiz);
+  // "Reduce motion" is only offered for demos that move: kit timers, WAAPI, or CSS transitions/animations in the stage.
+  /** @type {HTMLElement | null} */ let motionCtl = null;
+  let moves = /\.animate\(|kit\.(frame|every|after)\b/.test(String(term.demo));
+  const moving = () => { moves = true; if (motionCtl) motionCtl.hidden = false; };
+  const kit = makeKit(inner.signal, stageHost, fail, quiz, moving);
 
   /** @type {((s: any, changed: string | null) => void) | void} */
   let update;
@@ -117,9 +124,12 @@ export function mountDemo(el, term, { signal, onError, initial, quiz = false }) 
   const run = (changed) => {
     if (failed || typeof update !== 'function') return;
     try { update(Object.freeze({ ...state }), changed); } catch (e) { fail(e); }
+    if (!moves && CSS_MOTION.test(stage.innerHTML)) moving();
   };
 
   const panel = buildPanel();
+  if (!moves && CSS_MOTION.test(stage.innerHTML)) moves = true;
+  motionCtl.hidden = !moves;
   if (quiz) panel.hidden = true;
   el.replaceChildren(h('figure', { className: 'demo' }, stageHost, panel));
   run(null);
@@ -178,7 +188,8 @@ export function mountDemo(el, term, { signal, onError, initial, quiz = false }) 
         fs.append(h('div', { className: 'ctl ctl-action' }, btn));
       }
     }
-    const reset = h('button', { type: 'button', className: 'btn-ctl ghost', textContent: 'Reset' });
+    const reset = h('button', { type: 'button', className: 'btn-ctl ghost icon', title: 'Reset', innerHTML: RESET_ICON });
+    reset.setAttribute('aria-label', 'Reset demo');
     reset.addEventListener('click', () => {
       inner.abort();
       mountDemo(el, term, { signal, onError });
@@ -191,9 +202,8 @@ export function mountDemo(el, term, { signal, onError, initial, quiz = false }) 
       stageHost.dataset.motion = motion.checked ? 'reduce' : 'full';
       el.dataset.motion = stageHost.dataset.motion;
     }, { signal: inner.signal });
-    fs.append(h('div', { className: 'ctl-meta' },
-      h('div', { className: 'ctl ctl-toggle' }, motion, h('label', { htmlFor: mid, textContent: 'Reduce motion' })),
-      reset));
+    motionCtl = h('div', { className: 'ctl ctl-toggle' }, motion, h('label', { htmlFor: mid, textContent: 'Reduce motion' }));
+    fs.append(h('div', { className: 'ctl-meta' }, motionCtl, reset));
     return fs;
   }
 }
@@ -203,23 +213,27 @@ export function mountDemo(el, term, { signal, onError, initial, quiz = false }) 
  * @param {AbortSignal} signal
  * @param {HTMLElement} stageHost  carries data-motion; `reducedMotion` reads it live
  * @param {(e: unknown) => void} fail
+ * @param {boolean} quiz
+ * @param {() => void} moving  called when the demo starts a timer, so the panel can offer "Reduce motion"
  * @returns {Kit}
  */
-function makeKit(signal, stageHost, fail, quiz = false) {
+function makeKit(signal, stageHost, fail, quiz = false, moving = () => {}) {
   const guard = (fn) => (...a) => { try { return fn(...a); } catch (e) { fail(e); return false; } };
   const onAbort = (fn) => signal.addEventListener('abort', fn, { once: true });
   return {
     signal,
     quiz,
     get reducedMotion() { return stageHost.dataset.motion === 'reduce'; },
-    every(ms, fn) { if (signal.aborted) return; const id = setInterval(guard(fn), ms); onAbort(() => clearInterval(id)); },
+    every(ms, fn) { if (signal.aborted) return; moving(); const id = setInterval(guard(fn), ms); onAbort(() => clearInterval(id)); },
     after(ms, fn) {
       if (signal.aborted) return;
+      moving();
       const id = setTimeout(guard(fn), ms);
       onAbort(() => clearTimeout(id));
     },
     frame(fn) {
       if (signal.aborted) return;
+      moving();
       const g = guard(fn);
       let last; let id;
       const tick = (t) => {

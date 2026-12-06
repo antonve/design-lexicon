@@ -2,19 +2,19 @@ import { term, range, toggle } from '../kit/term.js';
 
 const COPY = [
   'Most of what we call "reading on a screen" is really the eye doing a long jump at the end of every line. The wider the column, the longer that jump, and the easier it is to land on the wrong line.',
-  'A content max-width caps how wide the text column can grow. Past that point extra screen becomes margin, which is fine: a big monitor is an invitation to centre the content, not to stretch it.',
+  'A good layout caps how wide the text column can grow. Past that point extra screen becomes margin, which is fine: a big monitor is an invitation to centre the content, not to stretch it.',
   'Images and tables can break out wider when they need to. The paragraphs stay put.',
 ];
 
 export default term({
   hook: 'Wide screens get wider margins, not wider paragraphs',
   explain: [
-    'A content max-width is a cap on how wide the main column may grow, usually set on a centred container (`max-inline-size: 65ch; margin-inline: auto`). Below the cap the column fills the screen; above it, the extra space turns into side margins.',
-    'For reading, the sweet spot is roughly 45–75 characters per line. In `ch` units the number you type is close to the line length you get.',
+    'A content max-width is a cap on how wide the main column may grow, usually set on a centred container (`max-inline-size: 50ch; margin-inline: auto`). Below the cap the column fills the screen; above it, the extra space turns into side margins.',
+    'For reading, the sweet spot is roughly 45–75 characters per line. Careful with `ch`: it is the width of the digit 0, wider than an average letter, so in a typical sans `65ch` holds about 90 characters. About 45–50ch gives 65.',
   ],
-  why: 'Without a cap, a blog post on a 27-inch monitor runs 200 characters per line and readers lose their place on every return sweep. That is why documentation sites, news articles and long-form tools keep a narrow centred column even on giant screens.',
+  why: 'Without a cap, a blog post on a 27-inch monitor runs 200 characters per line and readers lose their place on every return sweep. That is why docs sites and news articles keep a narrow centred column.',
   rules: [
-    'Cap body text at 60–75ch; cap whole-app content at around 1200–1440px.',
+    'Cap body text at about 45–50ch (about 65 characters); cap whole-app content around 1200–1440px.',
     'Centre the capped column with `margin-inline: auto` and let the rest be margin.',
     'Let media and tables break out wider than the text when they need to.',
     'Use `ch` or `rem` for text containers so the cap scales with the font.',
@@ -38,11 +38,20 @@ export default term({
     guides: toggle({ label: 'Show limits', value: true }),
   },
 
+  spot: {
+    scene: 'A blog article on a large desktop monitor',
+    broken: { cap: 140, guides: false },
+    fixed: { cap: 50, guides: true },
+    answer: 'The paragraphs stretch across the whole window, so every line runs well past 75 characters and the eye loses its place. Capping the column near 50ch and centring it turns the extra width into margin.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h2, h3, h4, p, blockquote, figure { margin: 0; }
         .win { overflow: hidden; }
+        /* Narrow stage: shrink the whole window instead of reflowing it, so it still simulates a wide monitor. */
+        @container (max-width: 560px) { .win { zoom: .5; } .bar .url { block-size: 28px; } }
         .bar { display: flex; align-items: center; gap: 6px; padding: 10px var(--space-3); border-block-end: 1px solid var(--line); background: var(--surface-2); }
         .bar i { inline-size: 9px; block-size: 9px; border-radius: 99px; background: var(--line-strong); }
         .bar .url { flex: 1; max-inline-size: 260px; margin-inline: auto; block-size: 20px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
@@ -91,12 +100,12 @@ export default term({
       if (!w) return;
       const perChar = probe.getBoundingClientRect().width / COPY[0].length; // real average glyph width of this text
       const chars = Math.round(w / perChar);
-      const limited = w < col.parentElement.clientWidth - 40;
-      dim.textContent = `${Math.round(w)}px · ~${chars} characters per line`;
+      const limited = w < col.parentElement.getBoundingClientRect().width - 40;
+      dim.textContent = `${cap}ch cap · ~${chars} characters per line`;
       const verdict = chars < 45 ? 'Too narrow: lines break every few words and the eye jumps more than it reads.'
-        : chars <= 80 ? 'Comfortable. Everything beyond the column is margin, and that is fine.'
+        : chars <= 75 ? 'Comfortable. Everything beyond the column is margin, and that is fine.'
         : 'Too wide: finding the start of the next line takes effort, and readers slip a line.';
-      caption.innerHTML = `<strong>~${chars} characters per line.</strong> ${verdict}${!limited && cap * 0.9 > chars ? ' (The window is the limit here, not the cap.)' : ''}`;
+      caption.innerHTML = `<strong>${limited ? `${cap}ch holds ~${chars}` : `~${chars}`} characters per line.</strong> ${verdict}${limited ? '' : ' (The window is the limit here, not the cap.)'}`;
     };
     const ro = new ResizeObserver(measure);
     ro.observe(col);

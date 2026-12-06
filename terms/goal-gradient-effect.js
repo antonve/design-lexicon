@@ -9,7 +9,7 @@ export default term({
     'The goal gradient effect: people put in more effort as they get closer to a goal. Runners sprint at the end, and loyalty-card holders buy more often as the last stamps approach.',
     'It works on perceived distance, not real distance. A card that starts with two free stamps needs exactly as many purchases as a blank one, but it feels 20% done, so people commit.',
   ],
-  why: 'In a 2006 car-wash study by Nunes and Drèze, 19% of people finished a blank 8-stamp card, but 34% finished a 10-stamp card that came with 2 stamps already given. Same 8 washes, nearly double the completions. That is why setup checklists start with “Create account ✓” already ticked.',
+  why: 'In a 2006 coffee-card study, Kivetz, Urminsky and Zheng found customers came back sooner with each stamp as the free coffee got closer. That is why setup checklists show how few steps are left.',
   rules: [
     'Show progress toward the goal, not just the work remaining.',
     'Count the steps people have already done; never start a bar at 0%.',
@@ -34,7 +34,6 @@ export default term({
   controls: {
     card: choice({ label: 'Loyalty card', options: { blank: 'Blank 8', head: '10 with 2 free' }, value: 'head' }),
     buy: action({ label: 'Buy a coffee' }),
-    reset: action({ label: 'Start over' }),
   },
 
   demo(stage) {
@@ -74,7 +73,15 @@ export default term({
         .bar .track i { background: var(--line-strong); }
         .bar.me .track i { background: var(--accent); }
         .bar b { font: 700 var(--step-1) / 1 var(--font-ui); font-variant-numeric: tabular-nums; text-align: end; }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 3em; }
+        .note { margin: 0; text-align: start; min-block-size: 3em; }
+        .gaps { display: grid; gap: 6px; }
+        .gaps ol { display: flex; align-items: flex-end; gap: 4px; block-size: 64px; margin: 0; padding: 0; list-style: none; }
+        .gaps li { flex: 1; max-inline-size: 28px; display: grid; align-content: end; justify-items: center; gap: 2px;
+                   font: var(--text-label); font-size: var(--step--2); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+        .gaps li i { inline-size: 100%; block-size: calc(var(--d) * 6px); border-radius: 3px 3px 0 0; background: var(--accent);
+                     animation: grow var(--dur-3) var(--ease-out); transform-origin: bottom; }
+        @keyframes grow { from { scale: 1 0; } }
+        .gaps ol:empty::before { content: 'No visits yet'; align-self: center; font-size: var(--step--1); color: var(--ink-faint); }
       </style>
       <div class="wrap">
         <div class="card" role="group" aria-label="Coffee loyalty card">
@@ -84,16 +91,20 @@ export default term({
           <div class="free" aria-hidden="true">Free coffee<small>Card complete</small></div>
         </div>
         <div class="study">
-          <span class="label">Finished the card (car-wash study, 2006)</span>
+          <div class="gaps"><span class="label">Days between your visits</span><ol aria-label="Days between visits"></ol></div>
+          <span class="label">A cousin effect, endowed progress: who finished the card (Nunes and Drèze car-wash study, 2006)</span>
           <div class="bar" data-k="blank"><span>8 stamps, none given</span><div class="track"><i style="--p:19%"></i></div><b>19%</b></div>
           <div class="bar" data-k="head"><span>10 stamps, 2 given</span><div class="track"><i style="--p:34%"></i></div><b>34%</b></div>
-          <p class="note" aria-live="polite"></p>
+          <p class="note caption" aria-live="polite"></p>
         </div>
       </div>`;
     const $ = (s) => stage.querySelector(s);
     const card = $('.card'), stampsEl = $('.stamps'), note = $('.note'), fill = $('.prog .track i');
     const bars = [...stage.querySelectorAll('.bar')];
+    const gaps = $('.gaps ol');
     let kind = 'head', bought = 0;
+    // Days since the previous coffee, shrinking as the free one gets closer (the shape Kivetz et al. measured).
+    const gapFor = (remaining, size) => Math.max(1, Math.round(6 * (remaining / size) ** 0.6));
 
     const draw = () => {
       const c = CARDS[kind], have = c.free + bought, left = c.size - have;
@@ -111,12 +122,13 @@ export default term({
         ? 'Free coffee. A smart shop now hands you the next card with one stamp already on it.'
         : bought === 0
           ? (kind === 'head' ? 'Eight coffees to go, but you are already 20% there. Already started feels like worth finishing.' : 'Eight coffees to go and 0% done. Same distance, but nothing has started, so it is easy to drop.')
-          : left <= 2 ? `Only ${left} left. This is where people speed up: the goal is close enough to taste.` : `${bought} bought. Keep pressing “Buy a coffee”.`;
+          : left <= 2 ? `Only ${left} left, and the visits are bunching up: the goal is close enough to taste.` : `${bought} bought. Watch the days between visits as you keep pressing “Buy a coffee”.`;
     };
     const build = () => {
       const c = CARDS[kind];
       stampsEl.innerHTML = `<span class="stamp" role="img">${CUP}</span>`.repeat(c.size);
       $('.kind').textContent = `${c.size} stamps`;
+      gaps.innerHTML = '';
       bars.forEach((b) => b.classList.toggle('me', b.dataset.k === kind));
       draw();
     };
@@ -124,7 +136,10 @@ export default term({
     return (s, changed) => {
       if (changed === 'buy') {
         const c = CARDS[kind];
-        if (c.free + bought >= c.size) bought = 0; else bought++;
+        if (c.free + bought >= c.size) { bought = 0; gaps.innerHTML = ''; draw(); return; }
+        const d = gapFor(c.size - c.free - bought, c.size);
+        bought++;
+        gaps.insertAdjacentHTML('beforeend', `<li><i style="--d:${d}"></i>${d}</li>`);
         draw();
         return;
       }

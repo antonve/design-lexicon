@@ -3,9 +3,9 @@ import { term, range } from '../kit/term.js';
 const FORMS = [
   { id: 'bar', name: 'Bottom bar', range: 'under 600px', min: 0,
     note: 'On a phone the destinations sit in a bottom bar: always visible, inside thumb reach, and costing no width.' },
-  { id: 'rail', name: 'Rail', range: '600–1023px', min: 600,
+  { id: 'rail', name: 'Rail', range: '600–839px', min: 600,
     note: 'With width to spare, the bar turns into a slim rail on the side. The content gains height, and the icons stay in the same order.' },
-  { id: 'side', name: 'Sidebar', range: '1024px and up', min: 1024,
+  { id: 'side', name: 'Sidebar', range: '840px and up', min: 840,
     note: 'On a desktop the rail opens into a sidebar with room for full labels and your playlists. Same destinations, same icons, one place to look.' },
 ];
 const formAt = (w) => [...FORMS].reverse().find((f) => w >= f.min);
@@ -19,15 +19,15 @@ const ALBUMS = ['Night drive', 'Low tide', 'Paper moons', 'Static bloom', 'Glass
 const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 export default term({
-  hook: 'Same rooms, different furniture: a bar on phones, a rail on tablets, a sidebar on desktops',
+  hook: 'Same rooms, different furniture: bar, rail, sidebar',
   explain: [
     'Adaptive navigation keeps the same set of destinations but changes the container to suit the space: a bottom bar on narrow screens, a vertical rail of icons at medium widths, and a full sidebar with labels on wide ones.',
     'The order, icons and names never change, so people who move between phone and laptop do not have to relearn where things are. Only the form follows the width.',
   ],
-  why: 'A desktop sidebar squeezed onto a phone eats half the screen or hides behind a hamburger, where engagement drops. A phone tab bar stretched across a 27″ monitor leaves the icons stranded far from each other. Material Design formalizes the switch at 600px and 840px, and most large apps (mail, music, maps) follow the same bar → rail → sidebar progression.',
+  why: 'A desktop sidebar on a phone eats half the screen or hides behind a hamburger; a phone tab bar on a 27″ monitor strands its icons. That’s why Material Design switches bar → rail → drawer at 600px and 840px.',
   rules: [
     'Use a bottom bar for 3–5 destinations under 600px wide.',
-    'Switch to a rail from about 600px, and a labelled sidebar from about 1024px.',
+    'Switch to a rail from about 600px, and a labelled sidebar from about 840px.',
     'Keep the order, icons and labels identical across all three forms.',
     'Keep the current destination highlighted through every change of form.',
   ],
@@ -35,21 +35,21 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .n { transition: opacity .3s var(--ease-out); }
-      :host(:hover) .c, :host(:focus-within) .c { opacity: .25; }
-      .c { transition: opacity .3s var(--ease-out); }
+      .arr { transition: translate .35s var(--ease-out); }
+      :host(:hover) .arr, :host(:focus-within) .arr { translate: 4px 0; }
     </style>
-    <rect class="fill-surface stroke-muted" x="6" y="22" width="30" height="56" rx="5" stroke-width="1.5"/>
-    <rect class="fill-muted c" x="10" y="28" width="22" height="30" rx="2"/>
-    <rect class="fill-accent n" x="9" y="65" width="24" height="10" rx="2"/>
-    <rect class="fill-surface stroke-muted" x="44" y="18" width="46" height="64" rx="5" stroke-width="1.5"/>
-    <rect class="fill-accent n" x="47" y="21" width="9" height="58" rx="2"/>
-    <rect class="fill-muted c" x="60" y="24" width="26" height="24" rx="2"/><rect class="fill-muted c" x="60" y="52" width="26" height="24" rx="2"/>
-    <rect class="fill-surface stroke-muted" x="98" y="14" width="56" height="72" rx="5" stroke-width="1.5"/>
-    <rect class="fill-accent n" x="101" y="17" width="18" height="66" rx="2"/>
-    <rect class="fill-muted c" x="123" y="20" width="27" height="28" rx="2"/><rect class="fill-muted c" x="123" y="52" width="27" height="28" rx="2"/>
+    <rect class="fill-accent-soft" x="6" y="62" width="66" height="24" rx="12"/>
+    <circle class="fill-accent" cx="20" cy="74" r="6"/>
+    <g class="fill-muted"><circle cx="35" cy="74" r="5"/><circle cx="49" cy="74" r="5"/><circle cx="63" cy="74" r="5"/></g>
+    <path class="stroke-accent arr" d="M78 62 q8 -22 20 -26 m-7 -3 7 3 -4 7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect class="fill-accent-soft" x="104" y="8" width="50" height="84" rx="8"/>
+    <rect class="fill-surface" x="108" y="14" width="42" height="16" rx="8"/>
+    <circle class="fill-accent" cx="117" cy="22" r="6"/>
+    <g class="fill-muted"><circle cx="117" cy="42" r="5"/><circle cx="117" cy="60" r="5"/><circle cx="117" cy="78" r="5"/></g>
+    <rect class="fill-ink" x="127" y="20" width="18" height="4" rx="2"/>
+    <g class="fill-muted"><rect x="127" y="40" width="20" height="4" rx="2"/><rect x="127" y="58" width="16" height="4" rx="2"/><rect x="127" y="76" width="18" height="4" rx="2"/></g>
   </svg>`,
-  thumbAlt: 'Three screens of growing size: a phone with a strip along the bottom, a tablet with a slim strip at the left, a desktop with a wide one',
+  thumbAlt: 'Four dots in a horizontal pill, then the same four dots in the same order stacked in a tall panel, each now with a label',
 
   controls: {
     width: range({ label: 'Window width', min: 320, max: 1280, step: 10, value: 760, unit: 'px' }),
@@ -103,14 +103,14 @@ export default term({
         .f-side .item[aria-current] { background: var(--accent-soft); color: var(--accent-ink); }
         .f-side .item[aria-current] .pill { background: none; }
         .f-side .lists { display: grid; gap: 10px; margin-block-start: 18px; padding: 16px 12px 0; border-block-start: 1px solid var(--line); font-size: 14px; color: var(--ink-muted); }
-        .lists b { font: 700 11px / 1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+        .lists b { font: 650 13px / 1 var(--font-ui); color: var(--ink-muted); }
 
         nav.enter { animation: enter var(--dur-3) var(--ease-out); }
         @keyframes enter { from { opacity: 0; translate: var(--from); } }
         .f-bar nav { --from: 0 24px; } .f-rail nav { --from: -24px 0; } .f-side nav { --from: -48px 0; }
 
         .forms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-        .forms li { display: grid; gap: 6px; justify-items: start; padding: var(--space-3); border-radius: var(--radius-3); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+        .forms li { display: grid; gap: 6px; justify-items: start; align-content: start; padding: var(--space-3); border-radius: var(--radius-3); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
                     transition: box-shadow var(--dur-2), background-color var(--dur-2); }
         .forms li.on { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-tint); }
         .forms b { font-size: var(--step--1); font-weight: 650; }
@@ -119,7 +119,7 @@ export default term({
         .mini::after { content: ''; position: absolute; background: var(--ink-faint); transition: background-color var(--dur-2); }
         .on .mini::after { background: var(--accent); }
         .mini.bar::after { inset: auto 0 0; block-size: 6px; } .mini.rail::after { inset: 0 auto 0 0; inline-size: 6px; } .mini.side::after { inset: 0 auto 0 0; inline-size: 13px; }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 3em; }
+        .note { text-align: start; text-wrap: pretty; min-block-size: 3em; }
         .note b { color: var(--ink); }
       </style>
       <div class="wrap">
@@ -141,7 +141,7 @@ export default term({
           </div>
         </div>
         <ul class="forms">${FORMS.map((f) => `<li data-f="${f.id}"><span class="mini ${f.id}" aria-hidden="true"></span><b>${f.name}</b><small>${f.range}</small></li>`).join('')}</ul>
-        <p class="note" aria-live="polite"></p>
+        <p class="note caption" aria-live="polite"></p>
       </div>`;
     const $ = (s) => stage.querySelector(s);
     const fit = $('.fit'), win = $('.win'), vp = $('.vp'), screen = $('.screen'), nav = $('nav');

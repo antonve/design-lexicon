@@ -13,7 +13,7 @@ export default term({
     'Keyboard shortcuts let frequent users trigger actions without reaching for the pointer: J and K to move through a list, E to archive, / to jump into search, ? to see them all. One keystroke replaces a hand trip, an aim and a click.',
     'They only pay off if people discover them. Good apps print the key next to the command (in buttons, menus and tooltips), keep a ? cheat sheet one keystroke away, and never fire single-letter shortcuts while someone is typing in a field.',
   ],
-  why: 'For triage work, a mail inbox, a bug tracker, a design file, shortcuts turn minutes into seconds and are the reason power users stay loyal to a tool. Hidden shortcuts help nobody, and shortcuts that fire while typing destroy work: type "see you" in a search box and the app archives two emails.',
+  why: 'In a mail inbox or a bug tracker, shortcuts turn minutes into seconds and keep power users loyal. Hidden ones help nobody, and ones that fire while typing destroy work: type "see you" in search and two emails vanish.',
   rules: [
     'Show the key beside every command that has one, in buttons, menus and tooltips.',
     'Make ? open a list of every shortcut; make Esc always back out.',
@@ -94,6 +94,13 @@ export default term({
         .tally b { font: 650 var(--step-2) / 1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; margin-inline-end: 4px; }
         .tally .kb b { color: var(--accent-ink); }
         @keyframes hit { from { translate: 0 2px; scale: .94; } }
+        /* No keyboard on a phone: an on-screen row of the same keys, shown on narrow stages and touch screens. */
+        .pad { display: none; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+        .pad button { min-inline-size: 40px; min-block-size: 44px; padding-inline: var(--space-2); border-radius: var(--radius-2);
+                      border: 1px solid var(--line-strong); border-block-end-width: 3px; background: var(--surface);
+                      font: 700 var(--step-0) / 1 var(--font-mono); cursor: pointer; }
+        @container (inline-size < 560px) { .pad { display: flex; } .find { flex-basis: 100%; } }
+        @media (pointer: coarse) { .pad { display: flex; } }
       </style>
       <div class="wrap">
         <div class="app">
@@ -107,6 +114,8 @@ export default term({
           <div class="sheet" role="dialog" aria-label="Keyboard shortcuts"><div><h4>Shortcuts</h4>
             <dl>${KEYS.map(([k, d]) => `<dt><kbd>${k}</kbd></dt><dd>${d}</dd>`).join('')}</dl></div></div>
         </div>
+        <div class="pad" role="group" aria-label="On-screen keys">${[['j', 'J', 'Next message'], ['k', 'K', 'Previous message'], ['e', 'E', 'Archive'], ['s', 'S', 'Star'], ['/', '/', 'Search'], ['?', '?', 'All shortcuts']]
+          .map(([k, l, d]) => `<button type="button" data-key="${k}" aria-label="${l}: ${d}">${l}</button>`).join('')}</div>
         <div class="hud">
           <div class="last"><kbd aria-hidden="true">J</kbd><span aria-live="polite">Click the inbox, then press <b>J</b>.</span></div>
           <div class="tally"><span class="kb"><b class="nk">0</b>by key</span><span><b class="nm">0</b>by mouse</span></div>
@@ -163,31 +172,43 @@ export default term({
         else if (e.key.length === 1 && 'jkes?'.includes(e.key.toLowerCase())) show(e.key.toUpperCase(), `Typing “${e.key}” in search. <b>No shortcut fired</b>, as it should be.`);
         return;
       }
-      if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); show('Esc', 'Closed the cheat sheet.'); e.preventDefault(); return; }
-      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (!rows.length && k.length === 1) { list.innerHTML = ''; fill(); show(e.key.toUpperCase(), 'Refilled the inbox.'); e.preventDefault(); return; }
-      const map = {
-        j: () => (select(cur + 1), 'Next message'), ArrowDown: () => (select(cur + 1), 'Next message'),
-        k: () => (select(cur - 1), 'Previous message'), ArrowUp: () => (select(cur - 1), 'Previous message'),
-        e: () => act('archive'), s: () => act('star'),
-        '/': () => (search.focus(), 'Jumped to search. Try typing “e” here.'),
-        '?': () => (sheet.classList.toggle('open'), 'Every shortcut, one key away.'),
-      };
-      const fn = map[k];
-      if (!fn) return;
-      e.preventDefault();
-      byKey++;
-      const label = fn();
-      show(e.key.length === 1 ? e.key.toUpperCase() : e.key.replace('Arrow', ''), `<b>${label}</b> · no hand off the keyboard.`);
-      tally();
+      if (press(e.key)) e.preventDefault();
     });
+
+    const MAP = {
+      j: () => (select(cur + 1), 'Next message'), ArrowDown: () => (select(cur + 1), 'Next message'),
+      k: () => (select(cur - 1), 'Previous message'), ArrowUp: () => (select(cur - 1), 'Previous message'),
+      e: () => act('archive'), s: () => act('star'),
+      '/': () => (search.focus(), 'Jumped to search. Try typing “e” here.'),
+      '?': () => (sheet.classList.add('open'), 'Every shortcut, one key away.'),
+    };
+    const label = (key) => (key.length === 1 ? key.toUpperCase() : key.replace('Arrow', ''));
+    /** One path for real keys and the on-screen pad. Returns true when the key did something. */
+    function press(key) {
+      const k = key.length === 1 ? key.toLowerCase() : key;
+      if (sheet.classList.contains('open')) {
+        // The cheat sheet is modal: only Esc and ? (close) act; list shortcuts must not fire behind it.
+        if (k === 'Escape' || k === '?') { sheet.classList.remove('open'); show(k === '?' ? '?' : 'Esc', 'Closed the cheat sheet.'); return true; }
+        if (MAP[k]) { show(label(key), 'The cheat sheet is open, so nothing fired. <b>Esc</b> closes it.'); return true; }
+        return false;
+      }
+      if (!rows.length && k.length === 1) { list.innerHTML = ''; fill(); show(label(key), 'Refilled the inbox.'); return true; }
+      const fn = MAP[k];
+      if (!fn) return false;
+      byKey++;
+      const did = fn();
+      show(label(key), `<b>${did}</b> · no hand off the keyboard.`);
+      tally();
+      return true;
+    }
+    $('.pad').addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) press(b.dataset.key); });
     list.addEventListener('click', (e) => {
       const li = e.target.closest('li[role="option"]');
       if (li) select(rows.indexOf(li));
     });
     $('.tools').addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]');
-      if (!b) return;
+      if (!b || !rows.length) return; // nothing to archive or star in an empty inbox
       byMouse++;
       const label = act(b.dataset.act);
       show(b.dataset.act === 'star' ? 'S' : 'E', `<b>${label}</b> by mouse: travel, aim, click. The key does it in one stroke.`);

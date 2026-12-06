@@ -9,7 +9,7 @@ export default term({
     'Undo over confirm means doing the action immediately and offering a short window to reverse it, instead of interrupting with a confirmation dialog before every action.',
     'Confirmations train people to click "Yes" without reading, so they fail at the one moment they matter. An Undo toast costs nothing when you meant it, and saves you when you did not.',
   ],
-  why: 'Most deletions are intentional, so a dialog taxes every single one to protect the rare mistake, and habituation means it often does not protect it at all. Gmail\'s "Undo send", Slack\'s message delete and every file manager\'s trash work on this idea. Keep real confirmation for actions that cannot be reversed, like charging a card or deleting an account.',
+  why: 'Most deletions are intentional, so a dialog taxes every one to guard the rare mistake, and habit means people click Yes anyway. Gmail\'s "Undo send" and every trash folder work this way; keep confirms for the irreversible.',
   rules: [
     'Act immediately, then show Undo for 5–10 seconds.',
     'Put Undo in a toast near where the action happened, reachable by keyboard.',
@@ -30,6 +30,12 @@ export default term({
 
   controls: {
     mode: choice({ label: 'Deleting', options: { confirm: 'Asks first', undo: 'Offers undo' }, value: 'undo' }),
+  },
+
+  spot: {
+    scene: 'Clearing out a downloads folder, one file at a time',
+    broken: { mode: 'confirm' },
+    answer: 'Every routine delete stops for "Are you sure?", so people learn to click Delete blind. Deleting at once with an Undo toast costs one click and still rescues the real mistake.',
   },
 
   demo(stage, kit) {
@@ -60,13 +66,14 @@ export default term({
         .dlg .row2 { display: flex; justify-content: flex-end; gap: var(--space-2); }
         .dlg .btn { min-block-size: 40px; }
         .dlg .danger { background: var(--danger); }
-        .toast { position: absolute; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-3);
+        /* --act: the toast is an inverted surface, so its action colour inverts too (same recipe as toasts-snackbars). */
+        .toast { --act: light-dark(oklch(82% 0.13 var(--h)), oklch(46% 0.15 var(--h))); position: absolute; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-3);
                  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-3); background: var(--ink); color: var(--bg); box-shadow: var(--shadow-3);
                  overflow: clip; transition: translate var(--dur-3) var(--ease-out), opacity var(--dur-2); }
         .toast:not(.on) { translate: 0 calc(100% + var(--space-4)); opacity: 0; pointer-events: none; }
         .toast span { flex: 1; font-size: var(--step--1); min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .toast button { min-block-size: 36px; padding-inline: var(--space-3); border: 0; border-radius: var(--radius-2); background: transparent; color: var(--accent); font-weight: 700; cursor: pointer; }
-        .toast i { position: absolute; left: 0; bottom: 0; block-size: 3px; inline-size: 100%; background: var(--accent); transform-origin: left; }
+        .toast button { min-block-size: 36px; padding-inline: var(--space-3); border: 0; border-radius: var(--radius-2); background: transparent; color: var(--act); font-weight: 700; cursor: pointer; }
+        .toast i { position: absolute; left: 0; bottom: 0; block-size: 3px; inline-size: 100%; background: var(--act); transform-origin: left; }
         .toast.on i { animation: drain ${TOAST_MS}ms linear forwards; }
         @keyframes drain { to { scale: 0 1; } }
         .tally { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--space-2) var(--space-5); }
@@ -108,7 +115,8 @@ export default term({
     const empty = () => q('.empty').classList.toggle('on', !list.querySelector('.file:not([hidden])'));
     const remove = (row) => {
       t.del++; tally();
-      const done = () => { row.hidden = true; row.style.blockSize = ''; empty(); };
+      row.dataset.gone = '1';
+      const done = () => { if (!row.dataset.gone) return; row.hidden = true; row.style.blockSize = ''; empty(); }; // Undo may have landed first
       if (kit.reducedMotion) return done();
       row.animate([{ opacity: 1, blockSize: `${row.offsetHeight}px` }, { opacity: 0, blockSize: '0px', paddingBlock: '0px' }], { duration: 220, easing: 'ease-in' });
       kit.after(210, done);
@@ -120,9 +128,7 @@ export default term({
       const row = b.closest('.file'), name = row.querySelector('b').textContent;
       t.click++; tally();
       if (mode === 'confirm') {
-        pending = row;
-        q('#dlg-t').textContent = `Delete "${name}"?`;
-        scrim.classList.add('on');
+        ask(row);
         q('.cancel').focus({ preventScroll: true });
         return;
       }
@@ -135,11 +141,24 @@ export default term({
       kit.announce(`Deleted ${name}. Undo available.`);
       kit.after(TOAST_MS, () => { if (my === token) { toast.classList.remove('on'); last = null; } });
     });
+    const ask = (row) => {
+      pending = row;
+      q('#dlg-t').textContent = `Delete "${row.querySelector('b').textContent}"?`;
+      scrim.classList.add('on');
+    };
+    // A dialog owes the keyboard two things: Esc cancels, and Tab stays inside.
+    scrim.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); q('.cancel').click(); return; }
+      if (e.key !== 'Tab') return;
+      const [a, b] = [q('.cancel'), q('.ok')], at = stage.getRootNode().activeElement;
+      if (e.shiftKey && at === a) { e.preventDefault(); b.focus(); } else if (!e.shiftKey && at === b) { e.preventDefault(); a.focus(); }
+    });
     q('.cancel').addEventListener('click', () => { t.click++; t.save++; tally(); scrim.classList.remove('on'); pending?.querySelector('.del').focus({ preventScroll: true }); pending = null; });
     q('.ok').addEventListener('click', () => { t.click++; tally(); scrim.classList.remove('on'); if (pending) remove(pending); pending = null; });
     q('.undo').addEventListener('click', () => {
       if (!last) return;
       t.click++; t.save++; t.del--; tally();
+      delete last.dataset.gone; last.getAnimations().forEach((a) => a.cancel());
       last.hidden = false; empty();
       if (!kit.reducedMotion) last.animate([{ opacity: 0, transform: 'translateX(-12px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
       last.querySelector('.del').focus({ preventScroll: true });
@@ -153,6 +172,7 @@ export default term({
     return (s) => {
       mode = s.mode;
       scrim.classList.remove('on'); toast.classList.remove('on'); pending = null; last = null;
+      if (kit.quiz && mode === 'confirm') ask(list.querySelector('.file:not([hidden])')); // Spot the problem: show the question mid-cleanup
       cap.textContent = mode === 'undo'
         ? 'Delete a few files. Each goes in one click, and the toast gives you five seconds to change your mind. Clicks per delete: 1.'
         : 'Delete a few files. Every single one stops you with the same question, so by the third you click Delete without reading. Clicks per delete: 2.';

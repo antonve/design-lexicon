@@ -21,7 +21,7 @@ export default term({
     'Hover intent is the logic that decides whether a hover is deliberate. The classic case is a menu with a flyout: on the way from "Women" to a link in its submenu, the pointer cuts diagonally across "Men" and "Kids".',
     'A naive menu switches on every row the pointer touches. An intent-aware one draws an invisible triangle from the pointer to the submenu; while you move inside it, other rows wait a beat before taking over.',
   ],
-  why: 'Without hover intent, mega menus flicker and swap out from under you, so people learn to move in awkward L-shaped paths. Tooltips and previews that open on the slightest brush feel twitchy for the same reason. A short delay plus a sense of direction makes menus feel like they read your mind; Amazon\'s old category menu made this triangle famous.',
+  why: 'Without hover intent, mega menus swap out from under you, so people learn awkward L-shaped paths. A short delay plus a sense of direction makes menus feel mind-reading; Amazon\'s old category menu made the triangle famous.',
   rules: [
     'Keep a safe triangle from the pointer to the open submenu.',
     'Wait about 100–300ms before switching when the pointer is aimed elsewhere.',
@@ -50,11 +50,17 @@ export default term({
     play: action({ label: 'Play diagonal path' }),
   },
 
+  spot: {
+    scene: 'A shop\'s mega menu, pointer heading for “Coats” under Women',
+    broken: { mode: 'instant' },
+    answer: 'Every row the pointer brushes on its diagonal steals the menu, so it lands in the wrong department. A safe triangle toward the submenu, plus a short delay, keeps “Women” open.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
         p, h3, h4, pre { margin: 0; }
-        .app { position: relative; padding: var(--space-3); display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: var(--space-2); touch-action: none; }
+        .app { position: relative; padding: var(--space-3); display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: var(--space-2); }
         .cats { display: grid; gap: 4px; align-content: start; padding-block: var(--space-2); }
         .cat { display: flex; justify-content: space-between; align-items: center; min-block-size: 44px; padding-inline: var(--space-3); border: 0; border-radius: var(--radius-2);
                background: none; text-align: start; font-weight: 550; cursor: pointer; }
@@ -165,6 +171,8 @@ export default term({
       if (changed === 'mode') { const p = hist[hist.length - 1]; if (p) drawTri(p); }
       caption();
       if (changed === 'play') play();
+      // Spot the problem has no Play button, so run the diagonal on its own (and again when it flips to fixed).
+      if (kit.quiz && (changed === null || changed === 'mode')) kit.after(700, play);
     };
   },
 });

@@ -9,9 +9,9 @@ export default term({
     'Fitts\'s law says the time to hit a target grows with its distance and shrinks with its size. The difficulty is `log2(distance / width + 1)`, measured in bits; each extra bit costs a mouse user roughly 150 ms.',
     'Because it is a logarithm, doubling the size of a small target helps a lot, while making a big target bigger barely helps. Edges and corners of the screen act as infinitely deep targets, because the pointer stops there.',
   ],
-  why: 'Tiny close buttons, cramped icon rows and primary actions far from where the pointer already is all cost time and cause misses, worst of all on touch and for people with tremors. It is why menu bars sit on the screen edge, why context menus open at the pointer, and why the main button is often full-width on phones.',
+  why: 'Menu bars sit on the screen edge and context menus open at the pointer for this reason. Tiny close buttons and far-off primary actions cost time and cause misses, worst on touch and for hands with a tremor.',
   rules: [
-    'Make touch targets at least 44 × 44 px, even when the icon inside is 20 px.',
+    'Make touch targets at least 44 × 44 CSS px, even when the icon inside is 20 px.',
     'Put the next action near where the pointer or thumb already is.',
     'Make frequent and primary actions bigger; make destructive ones smaller and farther away.',
     'Pad the clickable area, not just the visible shape.',
@@ -38,6 +38,13 @@ export default term({
     dist: range({ label: 'Distance', min: 10, max: 100, step: 10, value: 100, unit: '%' }),
   },
 
+  spot: {
+    scene: 'Press Start, then click the round button as fast as you can',
+    broken: { size: 16, dist: 100 },
+    fixed: { size: 72, dist: 20 },
+    answer: 'The button is 16 px wide and the full lane away, so every click is slow and many miss. Make it bigger and put it closer to where the pointer already is.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -62,9 +69,10 @@ export default term({
                  transition: inline-size var(--dur-3) var(--ease-out), left var(--dur-3) var(--ease-out); }
         .ruler::before, .ruler::after { content: ''; position: absolute; inset-block: -4px; inline-size: 1px; background: var(--ink-faint); }
         .ruler::before { inset-inline-start: 0; } .ruler::after { inset-inline-end: 0; }
+        .ruler span.left { inset-inline-start: 0; translate: 0 0; }
         .ruler span { position: absolute; inset-inline-start: 50%; inset-block-end: 4px; translate: -50% 0;
                       font: var(--text-label); font-size: var(--step--2); color: var(--ink-muted); background: var(--surface); padding-inline: 4px; white-space: nowrap; }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 2.6em; }
+        .note { margin: 0; min-block-size: 2.6em; }
         .log { list-style: none; padding: 0; display: grid; gap: 6px; }
         .log li { display: grid; grid-template-columns: minmax(0, 11em) 1fr 4.5em; gap: var(--space-3); align-items: center;
                   font-size: var(--step--1); font-variant-numeric: tabular-nums; }
@@ -83,7 +91,7 @@ export default term({
           <button class="target" type="button" aria-label="Target"></button>
           <div class="ruler" aria-hidden="true"><span></span></div>
         </div>
-        <p class="note" aria-live="polite">Press Start, then hit the target as fast as you can. Change the size and distance, then try again.</p>
+        <p class="note caption" aria-live="polite">Press Start, then hit the target as fast as you can. Change the size and distance, then try again.</p>
         <ol class="log" aria-label="Your times"></ol>
       </div>`;
     const lane = stage.querySelector('.lane');
@@ -110,7 +118,9 @@ export default term({
       target.style.inlineSize = target.style.blockSize = `${s.size}px`;
       ruler.style.left = `${g.from}px`;
       ruler.style.inlineSize = `${g.d}px`;
-      ruler.firstElementChild.textContent = `${g.d} px away · ${s.size} px wide`;
+      const tag = ruler.firstElementChild;
+      tag.textContent = `${g.d} px away · ${s.size} px wide`;
+      tag.classList.toggle('left', g.d < tag.offsetWidth); // a short ruler would push a centred label out of the lane
       idEl.textContent = `${g.id.toFixed(1)} bits`;
       predEl.textContent = `${predict(g.id)} ms`;
       formula.textContent = `log₂(${g.d} ÷ ${s.size} + 1)`;

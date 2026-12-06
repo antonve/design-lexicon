@@ -17,7 +17,7 @@ export default term({
     'Colour is a great second signal and a terrible only signal. Red and green status dots, a red border on an invalid field and a chart legend that matches lines by hue all fail for anyone who can’t tell those hues apart.',
     'The fix is redundancy: pair every colour with something that survives without it. An icon (✓ or ✕), a word (“Failed”), a pattern (dashed vs solid), or a label placed right next to the thing it names.',
   ],
-  why: 'About 1 in 12 men and 1 in 200 women have a colour vision deficiency, mostly red–green. Add bright sunlight on a phone, a cheap projector or a greyscale printout and almost everyone loses colour sometimes. That’s why CI dashboards show ✓ and ✕, and why the best form errors come with an icon and a sentence.',
+  why: 'About 1 in 12 men and 1 in 200 women have a colour vision deficiency, mostly red–green. Add sunlight on a phone or a greyscale printout and almost anyone loses colour. That’s why CI dashboards show ✓ and ✕.',
   rules: [
     'Pair every status colour with an icon or a word.',
     'Label chart lines directly, or vary the dash pattern as well as the hue.',
@@ -42,6 +42,13 @@ export default term({
   controls: {
     vision: choice({ label: 'Vision', options: { typical: 'Typical', deutan: 'Red–green weak', grey: 'Greyscale' }, value: 'deutan' }),
     second: toggle({ label: 'Add icons and labels', value: false }),
+  },
+
+  spot: {
+    scene: 'A deploy dashboard, as one of your engineers sees it',
+    broken: { vision: 'deutan', second: false },
+    fixed: { vision: 'deutan', second: true },
+    answer: 'Pass and fail differ only in hue, and so do the two chart lines; for red–green weak eyes they merge. A ✓ or ✕, a word and a dashed line carry the meaning without colour.',
   },
 
   demo(stage) {
@@ -84,6 +91,7 @@ export default term({
         .legend .l50 i { background: var(--ok); } .legend .l99 i { background: var(--bad); }
         .two .legend { display: none; }
         .caption { margin-block-start: var(--space-4); }
+        .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       </style>
       <div class="wrap" aria-hidden="true">
         <section class="box surface">
@@ -104,14 +112,20 @@ export default term({
           <div class="legend"><span class="l50"><i></i>Median</span><span class="l99"><i></i>Slowest 1%</span></div>
         </section>
       </div>
+      <p class="sr"></p>
       <p class="caption" aria-live="polite"></p>`;
     const wrap = stage.querySelector('.wrap');
+    const sr = stage.querySelector('.sr');
     const caption = stage.querySelector('.caption');
 
     return (s) => {
       wrap.classList.toggle('deutan', s.vision === 'deutan');
       wrap.classList.toggle('grey', s.vision === 'grey');
       wrap.classList.toggle('two', s.second);
+      // The visual is aria-hidden; this is what it says to someone who can't see it, and it says as much as the pixels do.
+      sr.textContent = s.second
+        ? `Deploys: ${DEPLOYS.map(([n, , st]) => `${n} ${st === 'ok' ? 'passed' : 'failed'}`).join(', ')}. Chart: the dashed line, labelled Slowest 1%, sits above the solid Median line.`
+        : `Deploys: ${DEPLOYS.map(([n]) => n).join(', ')}, each with a status dot told apart by hue alone. Chart: two solid lines, also told apart by hue alone.`;
       caption.textContent = s.second
         ? 'Two failed deploys, and the dashed line is the slow one. It reads the same in any vision, in print and on a washed-out projector.'
         : s.vision === 'typical'

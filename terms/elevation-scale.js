@@ -42,23 +42,30 @@ export default term({
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
       .lift { transition: transform .4s var(--ease-out); }
-      :host(:hover) .lift, :host(:focus-within) .lift { transform: translateY(-4px); }
+      :host(:hover) .lift, :host(:focus-within) .lift { transform: translateY(-5px); }
     </style>
-    <rect class="fill-ink" x="16" y="72" width="30" height="16" rx="3" opacity=".05"/>
-    <rect class="fill-ink" x="51" y="62" width="30" height="20" rx="4" opacity=".07"/>
-    <rect class="fill-ink" x="84" y="54" width="34" height="26" rx="5" opacity=".08"/>
-    <rect class="fill-ink" x="116" y="46" width="38" height="32" rx="7" opacity=".1"/>
-    <rect class="fill-surface" x="16" y="62" width="30" height="22" rx="3"/>
-    <rect class="fill-surface" x="51" y="48" width="30" height="22" rx="3"/>
-    <rect class="fill-surface" x="86" y="34" width="30" height="22" rx="3"/>
-    <g class="lift"><rect class="fill-accent" x="121" y="18" width="30" height="22" rx="3"/></g>
-    <path class="stroke-muted" d="M8 88 H152" stroke-width="1.5"/>
+    <path class="stroke-muted" d="M6 87 H154" stroke-width="1.5"/>
+    <ellipse cx="26" cy="86" rx="11" ry="2.5" style="fill:oklch(0% 0 0 / 0.34)"/><ellipse cx="26" cy="86" rx="6.6" ry="1.5" style="fill:oklch(0% 0 0 / 0.34)"/>
+    <rect class="fill-ink" x="14" y="74" width="24" height="6" rx="2" opacity=".5"/>
+    <ellipse cx="62" cy="86" rx="13" ry="3.3" style="fill:oklch(0% 0 0 / 0.24)"/><ellipse cx="62" cy="86" rx="7.8" ry="1.9" style="fill:oklch(0% 0 0 / 0.24)"/>
+    <rect class="fill-ink" x="50" y="64" width="24" height="6" rx="2" opacity=".5"/>
+    <ellipse cx="98" cy="86" rx="15" ry="4.1" style="fill:oklch(0% 0 0 / 0.17)"/><ellipse cx="98" cy="86" rx="9.0" ry="2.3" style="fill:oklch(0% 0 0 / 0.17)"/>
+    <rect class="fill-ink" x="86" y="51" width="24" height="6" rx="2" opacity=".5"/>
+    <ellipse cx="134" cy="86" rx="17" ry="4.9" style="fill:oklch(0% 0 0 / 0.12)"/><ellipse cx="134" cy="86" rx="10.2" ry="2.7" style="fill:oklch(0% 0 0 / 0.12)"/>
+    <rect class="fill-accent lift" x="122" y="36" width="24" height="6" rx="2"/>
   </svg>`,
-  thumbAlt: 'Four cards climbing like stairs; each higher card casts a wider, softer pool of dark beneath it',
+  thumbAlt: 'Four thin slabs seen from the side, floating higher and higher above a floor; the higher the slab, the wider and fainter its shadow',
 
   controls: {
     level: range({ label: 'Level', min: 0, max: 4, value: 1 }),
     adhoc: toggle({ label: 'Ad hoc shadows', value: false }),
+  },
+
+  spot: {
+    scene: 'A task card, and the five shadows the codebase uses',
+    broken: { adhoc: true, level: 3 },
+    fixed: { adhoc: false, level: 3 },
+    answer: 'The five shadows were written one at a time, so they share no order and nobody can tell which surface is closer. A short ordered scale makes each step up longer and softer.',
   },
 
   demo(stage) {
@@ -121,7 +128,7 @@ export default term({
         li.classList.toggle('on', i === s.level);
       });
       card.style.setProperty('--lv', s.level);
-      card.style.setProperty('--lift', s.adhoc ? 0 : LEVELS[s.level].y);
+      card.style.setProperty('--lift', LEVELS[s.level].y);
       card.style.setProperty('--shadow', set[s.level]);
       card.classList.toggle('flat', set[s.level] === 'none');
       tag.textContent = `Lv ${s.level}`;

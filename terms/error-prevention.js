@@ -11,7 +11,7 @@ export default term({
     'Error prevention means designing the interface so a wrong input cannot be made in the first place, instead of letting people make it and then showing a red message.',
     'The tools are simple: disable options that cannot work (past dates, check-out before check-in), offer choices instead of free text, set limits on inputs, and confirm only the rare actions that cannot be undone.',
   ],
-  why: 'Every error message is a small failure that costs time and trust, and people often misread or miss it entirely. Preventing the mistake is cheaper for everyone. That is why booking sites grey out past dates and every night before your check-in.',
+  why: 'Booking sites grey out past dates and every night before your check-in. Each error message is a small failure that costs time and trust, and people often miss it; a mistake that cannot happen costs nothing.',
   rules: [
     'Disable impossible options instead of rejecting them after submit.',
     'Prefer pickers, steppers and lists over free text when the valid set is small.',
@@ -43,6 +43,13 @@ export default term({
     approach: choice({ label: 'Approach', options: { after: 'Scold after', before: 'Prevent before' }, value: 'after' }),
   },
 
+  spot: {
+    scene: 'Booking a hotel stay on a date-picker calendar',
+    broken: { approach: 'after' },
+    fixed: { approach: 'before' },
+    answer: 'Past days and dates before check-in stay clickable, so a −4-night stay can be built and is only rejected after Book. Strike out impossible days so the mistake cannot be made.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -58,9 +65,13 @@ export default term({
         .day:hover:not(:disabled) { background: var(--block); }
         .day.past { color: var(--ink-faint); }
         .day.today::after { content: ''; position: absolute; inset-block-end: 5px; inset-inline: 0; margin-inline: auto; inline-size: 4px; block-size: 4px; border-radius: 99px; background: currentColor; }
-        .day.span { background: var(--accent-soft); color: var(--accent-ink); border-radius: 0; }
+        .day { --band: var(--accent-soft); }
+        .day.bad { --band: color-mix(in oklch, var(--danger) 18%, var(--surface)); }
+        .day.span { background: var(--band); color: var(--accent-ink); border-radius: 0; }
+        /* Paint the 4px column gap to the left of each cell in a range, so the stay reads as one band, not separate squares. */
+        .day.band { box-shadow: -4px 0 0 var(--band); }
         .day.end { background: var(--accent); color: var(--on-accent); }
-        .day.span.bad { background: color-mix(in oklch, var(--danger) 18%, var(--surface)); color: var(--danger); }
+        .day.span.bad { color: var(--danger); }
         .day.end.bad { background: var(--danger); color: var(--surface); }
         .day:disabled { cursor: not-allowed; color: var(--ink-faint); text-decoration: line-through;
                         background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 7px), var(--surface); }
@@ -74,7 +85,7 @@ export default term({
         .err:empty { display: none; }
         .btn { inline-size: 100%; }
         .btn:disabled { background: var(--block); color: var(--ink-faint); cursor: not-allowed; }
-        .note { text-align: center; font-size: var(--step--1); color: var(--ink-muted); text-wrap: balance; }
+        .note { margin: 0; }
       </style>
       <div class="wrap">
         <div class="card raised">
@@ -87,7 +98,7 @@ export default term({
           <p class="err" aria-live="polite"></p>
           <button class="btn book" type="button">Book</button>
         </div>
-        <p class="note"></p>
+        <p class="note caption"></p>
       </div>`;
     const days = [...stage.querySelectorAll('.day')];
     const $ = (s) => stage.querySelector(s);
@@ -111,6 +122,7 @@ export default term({
         b.classList.toggle('end', end);
         b.classList.toggle('span', span);
         b.classList.toggle('bad', bad && (end || span));
+        b.classList.toggle('band', (span || (end && d === hi && lo !== hi)) && (d - 9) % 7 !== 0); // not on Mondays: nothing to the left
         b.classList.toggle('past', d < TODAY);
         b.setAttribute('aria-pressed', String(d === ci || d === co));
       }

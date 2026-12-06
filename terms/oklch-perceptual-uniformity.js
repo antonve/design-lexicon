@@ -40,10 +40,10 @@ export default term({
     'OKLCH describes a colour as Lightness, Chroma (how colourful) and Hue, like HSL. The difference is that its lightness is modelled on human vision, so two colours with the same L look equally light, whatever their hue.',
     'In HSL, a yellow and a blue at 85% saturation share "55% lightness" yet one glows and the other sinks. In CSS you can write `oklch(78% 0.1 250)` directly, and gradients can interpolate `in oklch`.',
   ],
-  why: 'Palettes built in HSL need hand-tuning per hue, and text that is readable on one tag fails on the next. In OKLCH you can generate a whole set of status colours or chart series by rotating only the hue, and contrast stays predictable. That is why modern design systems and Tailwind’s default palette moved to it.',
+  why: 'Palettes built in HSL need hand-tuning per hue: text readable on one tag fails on the next. In OKLCH you rotate only the hue and contrast stays put, which is why Tailwind’s default palette moved to it.',
   rules: [
     'Build palettes in OKLCH: fix L and C, rotate H to get siblings.',
-    'Keep chroma modest (about 0.1–0.15) so every hue stays inside sRGB.',
+    'Keep chroma about 0.1 for light tints; check the gamut above that.',
     'Pick text colour from L alone: dark text on L above ~70%, light text below ~55%.',
     'Use `in oklch` for gradients between distant hues to avoid grey midpoints.',
   ],
@@ -51,27 +51,36 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .b { transition: transform .45s var(--ease-spring); transform-box: fill-box; transform-origin: center; }
-      :host(:hover) .b, :host(:focus-within) .b { transform: translateY(-4px); }
-      :host(:hover) .b:nth-of-type(even), :host(:focus-within) .b:nth-of-type(even) { transform: translateY(4px); }
+      .g { opacity: 0; transition: opacity .45s var(--ease-out); }
+      :host(:hover) .g, :host(:focus-within) .g { opacity: 1; }
     </style>
-    <path class="stroke-ink" d="M8 42 H152" stroke-width="1.5" stroke-dasharray="4 4" opacity=".55"/>
-    <circle class="b" cx="22" cy="42" r="11" style="fill:oklch(76% 0.11 27)"/>
-    <circle class="b" cx="45" cy="42" r="11" style="fill:oklch(76% 0.11 88)"/>
-    <circle class="b" cx="68" cy="42" r="11" style="fill:oklch(76% 0.11 143)"/>
-    <circle class="b" cx="91" cy="42" r="11" style="fill:oklch(76% 0.11 195)"/>
-    <circle class="b" cx="114" cy="42" r="11" style="fill:oklch(76% 0.1 262)"/>
-    <circle class="b" cx="137" cy="42" r="11" style="fill:oklch(76% 0.11 315)"/>
-    <g style="fill:oklch(76% 0 0)">
-      <rect x="13" y="66" width="18" height="18" rx="4"/><rect x="36" y="66" width="18" height="18" rx="4"/><rect x="59" y="66" width="18" height="18" rx="4"/>
-      <rect x="82" y="66" width="18" height="18" rx="4"/><rect x="105" y="66" width="18" height="18" rx="4"/><rect x="128" y="66" width="18" height="18" rx="4"/>
-    </g>
+    <path class="stroke-muted" d="M8 42 H152 M8 92 H152" stroke-width="1.5"/>
+    <rect x="13" y="29" width="18" height="13" rx="3" style="fill:oklch(61% 0.2 27)"/><rect class="g" x="13" y="29" width="18" height="13" rx="3" style="fill:oklch(61% 0 0)"/>
+    <rect x="36" y="12" width="18" height="30" rx="3" style="fill:oklch(82% 0.16 88)"/><rect class="g" x="36" y="12" width="18" height="30" rx="3" style="fill:oklch(82% 0 0)"/>
+    <rect x="59" y="12" width="18" height="30" rx="3" style="fill:oklch(83% 0.2 143)"/><rect class="g" x="59" y="12" width="18" height="30" rx="3" style="fill:oklch(83% 0 0)"/>
+    <rect x="82" y="9" width="18" height="33" rx="3" style="fill:oklch(86% 0.14 195)"/><rect class="g" x="82" y="9" width="18" height="33" rx="3" style="fill:oklch(86% 0 0)"/>
+    <rect x="105" y="35" width="18" height="7" rx="3" style="fill:oklch(54% 0.2 265)"/><rect class="g" x="105" y="35" width="18" height="7" rx="3" style="fill:oklch(54% 0 0)"/>
+    <rect x="128" y="29" width="18" height="13" rx="3" style="fill:oklch(61% 0.22 315)"/><rect class="g" x="128" y="29" width="18" height="13" rx="3" style="fill:oklch(61% 0 0)"/>
+    <rect x="13" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0.105 27)"/><rect class="g" x="13" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0 0)"/>
+    <rect x="36" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0.105 88)"/><rect class="g" x="36" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0 0)"/>
+    <rect x="59" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0.105 143)"/><rect class="g" x="59" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0 0)"/>
+    <rect x="82" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0.105 195)"/><rect class="g" x="82" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0 0)"/>
+    <rect x="105" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0.105 265)"/><rect class="g" x="105" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0 0)"/>
+    <rect x="128" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0.105 315)"/><rect class="g" x="128" y="66" width="18" height="26" rx="3" style="fill:oklch(78% 0 0)"/>
+    <path class="stroke-ink" d="M8 66 H152" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/>
   </svg>`,
-  thumbAlt: 'Six circles in six hues sitting on one dashed level line, each above an identical grey square',
+  thumbAlt: 'Two rows of six coloured bars: the top row jumps up and down in height, the bottom row stands level along one dashed line',
 
   controls: {
     space: choice({ label: 'Built in', options: { hsl: 'HSL', oklch: 'OKLCH' }, value: 'hsl' }),
     drain: toggle({ label: 'Remove hue', value: false }),
+  },
+
+  spot: {
+    scene: 'Six issue labels, and a chart of how light each one looks',
+    broken: { space: 'hsl', drain: false },
+    fixed: { space: 'oklch', drain: false },
+    answer: 'HSL calls them all equally light, but the yellow glows and the blue sinks, so one text colour fails on half. In OKLCH the same L looks equally light on every hue.',
   },
 
   demo(stage) {
@@ -92,13 +101,13 @@ export default term({
         .bar { display: block; inline-size: min(100%, 44px); block-size: calc(var(--l) * 1.2px); background: var(--c); border-radius: 6px 6px 0 0;
                transition: block-size var(--dur-4) var(--ease-out), background-color var(--dur-4) var(--ease-out); box-shadow: inset 0 0 0 1px oklch(50% 0 0 / .15); }
         .level { position: absolute; inset-inline: 0; border-block-start: 2px dashed var(--ink); opacity: .5; transition: bottom var(--dur-4) var(--ease-out); pointer-events: none; }
-        .axis { font: 600 var(--step--2) var(--font-ui); color: var(--ink-muted); letter-spacing: .04em; text-transform: uppercase; margin-block-end: calc(var(--space-2) * -1); }
+        .axis { font: 600 var(--step--1) var(--font-ui); color: var(--ink-muted); margin-block-end: calc(var(--space-2) * -1); }
         .caption { margin-block-start: var(--space-4); }
       </style>
       <div class="board">
         <div class="head"><b>Issue labels</b><span class="code"></span></div>
         <div class="tags"></div>
-        <div class="axis">Perceived lightness (OKLCH L) · dashed line = average</div>
+        <div class="axis">Perceived lightness</div>
         <div class="chart" aria-hidden="true"><i class="level"></i></div>
       </div>
       <p class="caption"></p>`;
@@ -132,7 +141,7 @@ export default term({
       code.textContent = s.space === 'hsl' ? 'HSL · S 85% · L 55%' : 'oklch(78% 0.105 H)';
       caption.textContent = s.space === 'hsl'
         ? `HSL calls all six "55% light". Your eye disagrees by ${spread} points, and the same dark text fails on ${fails} of them.${s.drain ? ' Without hue the uneven greys give it away.' : ' Turn on "Remove hue" to see it.'}`
-        : `Same L, same perceived lightness: all six sit on the line, and one dark text colour passes on every one.${s.drain ? ' Without hue they are a single grey.' : ''}`;
+        : `Same L, same perceived lightness: all six sit on the line, and one dark text colour passes on every one.${s.drain ? ' Without hue they are a single grey.' : ' (Paler here only because L is fixed at 78%.)'}`;
     };
   },
 });

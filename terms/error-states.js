@@ -3,12 +3,12 @@ import { term, choice } from '../kit/term.js';
 const NOTE = 'Day 2, Lisbon: tram 28 before 9am, then pastéis at the bakery by the river. Book the Sintra train for Thursday. Ask Inês about the tile museum.';
 
 export default term({
-  hook: 'A good error answers three questions: what happened, is my work safe, what do I do now?',
+  hook: 'A good error says what happened, that your work is safe, and what to do next',
   explain: [
     'An error state is how a screen behaves when something fails: a save that didn’t go through, a page that couldn’t load, a payment that was declined.',
     'A helpful one says what went wrong in human words, protects whatever the person already typed, and offers a concrete next step, right where the failure happened.',
   ],
-  why: 'Failures are when trust is won or lost. An error code plus a wiped form makes people redo work and blame themselves; a calm message that keeps their draft and offers Retry turns the same outage into a shrug. That’s why good editors say “offline, changes saved locally” instead of “Error 0x8007”.',
+  why: 'An error code plus a wiped form makes people redo work and blame themselves; a calm message that keeps the draft and offers Retry turns the same outage into a shrug. Good editors say “offline, saved locally”, not “Error 0x8007”.',
   rules: [
     'Never clear what the user typed because a request failed.',
     'Say what happened in plain words; put codes in small print, if anywhere.',
@@ -39,6 +39,12 @@ export default term({
     style: choice({ label: 'Failure message', options: { bad: 'Unhelpful', good: 'Helpful' }, value: 'good' }),
   },
 
+  spot: {
+    scene: 'A travel notes app, saving while the train goes through a tunnel',
+    broken: { style: 'bad' },
+    answer: 'The save failed with a raw error code and the note was wiped. Say what happened in plain words, keep the draft, and offer Retry right next to Save.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -66,9 +72,9 @@ export default term({
         .caption { margin-block-start: var(--space-3); }
       </style>
       <div class="ed surface">
-        <div class="slot" aria-live="polite"></div>
         <label for="note">Trip notes</label>
         <textarea id="note" placeholder="Start writing…"></textarea>
+        <div class="slot" aria-live="polite"></div>
         <div class="foot"><span class="status"></span><button class="btn save">Save</button></div>
       </div>
       <div class="legend" hidden><span><i class="n">1</i>What happened</span><span><i class="n">2</i>Your work is safe</span><span><i class="n">3</i>What to do next</span></div>
@@ -87,7 +93,7 @@ export default term({
       } else {
         status.textContent = 'Not saved yet';
         slot.innerHTML = `<div class="msg kind" role="alert">
-          <div class="part"><i class="n">1</i><span><b>Couldn’t save — you’re offline.</b></span></div>
+          <div class="part"><i class="n">1</i><span><b>Couldn’t save: you’re offline.</b></span></div>
           <div class="part"><i class="n">2</i><span>Your note is kept on this device, nothing is lost.</span></div>
           <div class="part"><i class="n">3</i><span class="row"><button class="btn retry">Retry now</button><span class="muted">or we’ll retry when you reconnect</span></span></div>
         </div>`;
@@ -107,10 +113,16 @@ export default term({
     };
     save.addEventListener('click', fail);
 
-    return (s) => {
+    return (s, changed) => {
       style = s.style;
       ta.value = NOTE;
-      fail();
+      // First mount (and quiz mode) shows the failure straight away; after that the reader causes it by pressing Save.
+      if (changed === null || kit.quiz) { fail(); return; }
+      slot.innerHTML = '';
+      legend.hidden = true;
+      status.className = 'status';
+      status.textContent = '';
+      caption.textContent = 'Your note is back and the network is still down. Press Save.';
     };
   },
 });

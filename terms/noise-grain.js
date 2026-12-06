@@ -21,7 +21,7 @@ export default term({
     'Screens have only 256 shades per colour channel. Stretch a subtle gradient across a big, dark area and those steps become visible stripes, called banding.',
     'Noise, or grain, is a faint layer of random light and dark specks laid over the surface. It scatters the hard edges between bands so your eye averages them into a smooth blend. At higher strengths it stops hiding and becomes a texture of its own, like film or paper.',
   ],
-  why: 'Big gradient heroes, dark-mode backgrounds and glassy panels are exactly where banding shows up, especially on cheap or compressed displays. A few percent of grain is the fix designers reach for, and it is why so many polished landing pages and album covers have a barely-there film texture.',
+  why: 'Big gradient heroes and dark backgrounds are exactly where banding shows, especially on cheap or compressed displays. A few percent of grain is the fix, and why so many landing pages have a barely-there film texture.',
   rules: [
     'Use 2–6% grain to hide banding; nobody should be able to point at it.',
     'Go above 10% only when you want visible texture as a style.',
@@ -45,15 +45,22 @@ export default term({
   thumbAlt: 'A colour ramp made of visible stripes on the left; on the right the same stripes are dissolved by fine speckles',
 
   controls: {
-    grain: range({ label: 'Grain', min: 0, max: 40, step: 2, value: 12, unit: '%' }),
+    grain: range({ label: 'Grain', min: 0, max: 40, step: 2, value: 6, unit: '%' }),
     bands: toggle({ label: 'Exaggerate banding', value: true }),
     split: toggle({ label: 'Split view', value: true }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A dark gradient hero on a landing page',
+    broken: { grain: 0, bands: true, split: false },
+    fixed: { grain: 6, bands: true, split: false },
+    answer: 'The slow dark gradient breaks into visible stripes. A faint layer of grain, around 2–6%, scatters the band edges so your eye blends them back into a smooth fade.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
-        .hero { --g: .12; position: relative; min-block-size: 300px; border-radius: var(--radius-4); overflow: hidden; display: grid; align-content: end;
+        .hero { --g: .06; position: relative; min-block-size: 300px; border-radius: var(--radius-4); overflow: hidden; display: grid; align-content: end;
           padding: var(--space-6) var(--space-5); color: oklch(97% 0.01 var(--h)); box-shadow: var(--shadow-2); }
         .bg, .noise { position: absolute; inset: 0; }
         .noise { opacity: var(--g); background-size: 128px 128px; transition: opacity var(--dur-2); }
@@ -63,7 +70,8 @@ export default term({
         .side { position: absolute; inset-block-start: var(--space-3); padding: 2px 10px; border-radius: 99px; font: var(--text-label);
           background: oklch(100% 0 0 / .14); box-shadow: inset 0 0 0 1px oklch(100% 0 0 / .2); transition: opacity var(--dur-2); }
         .side.l { inset-inline-end: calc(50% + var(--space-3)); } .side.r { inset-inline-start: calc(50% + var(--space-3)); }
-        .copy { position: relative; display: grid; gap: var(--space-3); justify-items: start; max-inline-size: 30ch; }
+        /* Centred, so the copy straddles the split and text-over-grain shows on both halves. */
+        .copy { position: relative; display: grid; gap: var(--space-3); justify-items: center; text-align: center; max-inline-size: 30ch; justify-self: center; }
         .copy h3 { font: 600 var(--step-4)/.95 var(--font-display); letter-spacing: -0.03em; }
         .copy p { color: oklch(90% 0.02 var(--h)); }
         .copy .btn { background: oklch(97% 0.01 var(--h)); color: oklch(25% 0.05 var(--h)); }
@@ -87,13 +95,16 @@ export default term({
     const num = stage.querySelector('.num');
     const verdict = stage.querySelector('.verdict');
     const note = stage.querySelector('.note');
+    // Quiz mode: the verdict names the state.
+    if (kit.quiz) stage.querySelector('.read').style.display = 'none';
 
     // One 128px tile of random light/dark specks, tiled. Each pixel nudges what's under it up or down.
     const canvas = stage.querySelector('canvas');
     const ctx = canvas.getContext('2d');
     const img = ctx.createImageData(128, 128);
     for (let i = 0; i < img.data.length; i += 4) {
-      const v = Math.random();
+      // Roughly gaussian around mid-grey: most specks are nearly transparent, so low settings truly vanish.
+      const v = (Math.random() + Math.random() + Math.random()) / 3;
       const c = v > 0.5 ? 255 : 0;
       img.data[i] = img.data[i + 1] = img.data[i + 2] = c;
       img.data[i + 3] = Math.abs(v - 0.5) * 2 * 255;
@@ -108,11 +119,11 @@ export default term({
       num.textContent = `grain ${s.grain}%`;
       const [v, n] = s.grain === 0
         ? ['No grain', s.bands ? 'Every step of the gradient shows as a stripe. That is what a cheap screen does to a subtle dark gradient.' : 'Fine on this screen; on a cheaper or compressed one, these big dark gradients band.']
-        : s.grain <= 12
+        : s.grain <= 8
           ? ['Hidden', s.bands ? 'Same stripes, but the specks blur their edges so your eye blends them. Compare the two halves.' : 'You cannot point at the grain, but the surface reads as richer, less plastic.']
           : s.grain <= 24
             ? ['Visible', 'Now you can see it as a texture: a film or risograph look. A style choice, not a fix.']
-            : ['Gritty', 'Too much: the texture competes with the headline. Pull it back below 10%.'];
+            : ['Gritty', 'Too much: the texture competes with the headline. Pull it back to a few percent.'];
       verdict.textContent = v;
       note.textContent = n;
     };

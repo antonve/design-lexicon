@@ -13,7 +13,7 @@ export default term({
     'Font pairing is choosing which typefaces share a page, usually one for headings and one for body text.',
     'Good pairs either contrast clearly (a characterful serif with a neutral sans) or come from the same family. Bad pairs are too similar, which looks accidental, or both too expressive, which looks noisy.',
   ],
-  why: 'Typefaces carry tone before anyone reads the words: a recipe site, a bank and a dev tool all sound different. A clear pair gives you that tone in the headline and stays out of the way in the paragraphs. Most editorial sites you admire use exactly two families, and many great products use one.',
+  why: 'Typefaces carry tone before anyone reads a word: a recipe site, a bank and a dev tool all sound different. A clear pair sets that tone in the headline and stays out of the way in the paragraphs.',
   rules: [
     'Use two families at most; one is often enough.',
     'Make the pair contrast on at least one axis: serif vs sans, or very different weights.',
@@ -38,6 +38,13 @@ export default term({
     pair: choice({ label: 'Pair', options: { contrast: 'Contrast', family: 'Family', twins: 'Twins', clash: 'Clash' }, value: 'contrast' }),
   },
 
+  spot: {
+    scene: 'A recipe card in a cooking app',
+    broken: { pair: 'clash' },
+    fixed: { pair: 'contrast' },
+    answer: 'A code font for the headline and a wobbly italic serif for the body pull in two directions, so the card has no voice. A display serif for headings over a quiet sans body gives contrast without a fight.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -52,7 +59,7 @@ export default term({
                  background-image: radial-gradient(circle at 50% 50%, var(--accent) 0 26px, var(--accent-soft) 27px 34px, var(--surface) 35px 52px, var(--line-strong) 53px 54px, transparent 55px),
                    radial-gradient(circle at 78% 30%, var(--accent-soft) 0 10px, transparent 11px), radial-gradient(circle at 22% 70%, var(--block) 0 7px, transparent 8px); }
         .body { padding: var(--space-5); display: grid; gap: var(--space-3); }
-        .ov { font: 650 11px/1.2 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); }
+        .ov { font: 650 13px/1.2 var(--font-ui); color: var(--accent-ink); }
         h3 { margin: 0; font-size: clamp(1.6rem, 5.4cqi, 2.4rem); line-height: 1.08; text-wrap: balance; }
         .copy { margin: 0; font-size: 16px; line-height: 1.6; color: var(--ink-muted); }
         .foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
@@ -67,6 +74,7 @@ export default term({
         .clash .h { font-family: var(--font-mono); font-weight: 600; letter-spacing: -.04em; }
         .clash .t { font-family: var(--font-display); font-style: italic; font-variation-settings: 'SOFT' 100, 'WONK' 1; font-weight: 500; }
         .say { margin: 0; }
+        .say .cap { color: inherit; }
         .say .chip { margin-inline-end: var(--space-2); }
       </style>
       <div class="wrap">
@@ -83,7 +91,7 @@ export default term({
             <div class="foot t"><span class="time">25 min · Serves 6</span><button class="btn" type="button">Save recipe</button></div>
           </div>
         </article>
-        <p class="say" aria-live="polite"><span class="chip"></span> <span class="muted cap"></span></p>
+        <p class="say caption" aria-live="polite"><span class="chip"></span> <span class="muted cap"></span></p>
       </div>`;
     const wrap = stage.querySelector('.wrap');
     const nh = stage.querySelector('.nh');

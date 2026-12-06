@@ -13,7 +13,7 @@ export default term({
     'Layering is the order in which overlapping things stack toward the viewer: page, sticky header, dropdowns, the dimmed backdrop (scrim), dialogs, toasts. In CSS the order comes from `z-index`.',
     'A z-index scale names those layers and spaces their numbers out (`--z-sticky: 10`, `--z-modal: 40`, `--z-toast: 50`). Components pick a name, never a number, so the order is decided in one place.',
   ],
-  why: 'Without a scale, each fix bumps a number higher until someone writes 9999 and the next person writes 99999. The classic result: a sticky header floating above a modal\'s backdrop, or a "Saved" toast hidden under it. Most design systems ship five to seven named layers to make that impossible.',
+  why: 'Without a scale, each fix bumps a number higher until someone writes 9999. The classic result: a sticky header floating above a modal\'s backdrop, or a "Saved" toast hidden under it.',
   rules: [
     'Define 5–7 named layers in tokens and use only those names in components.',
     'Space the values by 10 so a forgotten layer can slot in between.',
@@ -36,7 +36,14 @@ export default term({
 
   controls: {
     values: choice({ label: 'Z-index', options: { adhoc: 'Guessed', scale: 'Named scale' }, value: 'adhoc' }),
-    explode: toggle({ label: 'Exploded 3D view', value: true }),
+    explode: toggle({ label: 'Exploded 3D view', value: false }),
+  },
+
+  spot: {
+    scene: 'A delete confirmation opening over a web app',
+    broken: { values: 'adhoc', explode: false },
+    fixed: { values: 'scale', explode: false },
+    answer: 'The header (z-index 1000) floats above the dimmed backdrop (500) and the "saved" toast (50) sinks beneath it. A named z-index scale (sticky 10, overlay 30, modal 40, toast 50) fixes the order once.',
   },
 
   demo(stage) {
@@ -70,7 +77,13 @@ export default term({
         .tag { position: absolute; inset-block-start: 6px; inset-inline-end: 8px; font: 700 14px/1 var(--font-mono); padding: 5px 10px; border-radius: 99px; white-space: nowrap;
                background: var(--accent); color: var(--on-accent); opacity: 0; transition: opacity var(--dur-2); }
         .bug > .tag { background: var(--danger); color: var(--surface); }
-        .exploded .tag { opacity: 1; }
+        /* Exploded view: labels stay upright in a legend beside the stack instead of rotating with it. */
+        .legend { list-style: none; margin: var(--space-2) auto 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+        .legend[hidden] { display: none; }
+        .legend li { font: 600 var(--step--2) / 1 var(--font-mono); padding: 5px 10px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+        .legend li.bug { color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--danger) 50%, transparent); }
+        .legend li::before { content: attr(data-n) '. '; color: var(--ink-muted); }
+        :host([data-quiz]) .flag { visibility: hidden; } /* the flags name the bugs */
         .page > .tag, .header > .tag { inset-block-start: auto; inset-block-end: 6px; }
         .flag { position: absolute; font: 700 11px/1 var(--font-ui); padding: 5px 9px; border-radius: 99px; background: var(--danger); color: var(--surface); box-shadow: var(--shadow-2);
                 opacity: 0; transition: opacity var(--dur-2); white-space: nowrap; }
@@ -89,12 +102,14 @@ export default term({
           <span class="flag t" aria-hidden="true">✕ Toast hidden under it</span>
         </div>
       </div>
+      <ol class="legend" aria-label="Layers from top to bottom" hidden></ol>
       <p class="caption"></p>`;
 
     const view = stage.querySelector('.view');
     const layers = [...stage.querySelectorAll('.layer')];
     const flags = stage.querySelectorAll('.flag');
     const caption = stage.querySelector('.caption');
+    const legend = stage.querySelector('.legend');
 
     return (s) => {
       const z = Z[s.values];
@@ -108,6 +123,11 @@ export default term({
         el.querySelector('.tag').textContent = s.values === 'scale' ? `--z-${TOKEN[k]}: ${z[k]}` : `${k} · z-index ${z[k]}`;
       }
       flags.forEach((f) => { f.style.zIndex = 2000; });
+      legend.hidden = !s.explode;
+      legend.innerHTML = [...ranked].reverse().map((k, i) => {
+        const bug = ranked.indexOf(k) !== right.indexOf(k);
+        return `<li data-n="${i + 1}" class="${bug ? 'bug' : ''}">${s.values === 'scale' ? `--z-${TOKEN[k]}: ${z[k]}` : `${k}: ${z[k]}`}${bug ? ' ✕' : ''}</li>`;
+      }).join('');
       view.classList.toggle('exploded', s.explode);
       view.classList.toggle('flat', !s.explode);
       view.classList.toggle('adhoc', s.values === 'adhoc');

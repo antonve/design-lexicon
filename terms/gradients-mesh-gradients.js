@@ -25,7 +25,7 @@ const YELLOW = [0.9, 0.16, 100];
 // The 50% colour each way: sRGB averages the encoded channels; OKLCH averages L, C and (shorter-arc) hue.
 const MID = {
   srgb: toOk(toLin(BLUE).map(enc).map((v, i) => (v + enc(toLin(YELLOW)[i])) / 2).map(dec)),
-  oklch: [(BLUE[0] + YELLOW[0]) / 2, (BLUE[1] + YELLOW[1]) / 2, ((BLUE[2] + YELLOW[2] + 360) / 2) % 360],
+  oklch: [(BLUE[0] + YELLOW[0]) / 2, (BLUE[1] + YELLOW[1]) / 2, (BLUE[2] + YELLOW[2]) / 2] // 182: CSS takes the shorter arc, through green,
 };
 const POINTS = [
   { name: 'pink', c: 'oklch(64% 0.22 355)', x: 9, y: 9 },
@@ -40,7 +40,7 @@ export default term({
     'A linear gradient blends two or more colours along a line. How it blends depends on the colour space: by default CSS mixes in sRGB, where opposite hues like blue and yellow meet in a muddy grey. Writing `in oklch` takes the path around the colour wheel instead, so the middle stays vivid.',
     'A mesh gradient places several colour points on a surface and blends between all of them, like light from coloured lamps. On the web you layer soft `radial-gradient()`s, one per point, over a base colour.',
   ],
-  why: 'A grey band in the middle of a hero gradient makes a premium brand look dusty, and most people cannot say why. Mesh gradients give backgrounds depth and movement without a photo, which is why so many product launch pages and app icons glow with them. Both are cheap to get right once you know where the grey comes from.',
+  why: 'A grey band in the middle of a hero gradient makes a premium brand look dusty, and few can say why. Mesh gradients give backgrounds depth without a photo, which is why so many launch pages and app icons glow with them.',
   rules: [
     'Interpolate gradients `in oklch` (or `in oklab`) when the stops are far apart in hue.',
     'Use 3–5 points for a mesh; more turns to mud.',
@@ -78,7 +78,8 @@ export default term({
                 box-shadow: var(--shadow-2); isolation: isolate; }
         .txt { display: grid; gap: var(--space-3); }
         .hero:not(.mesh) .txt { max-inline-size: 46%; }
-        .hero .over { font: 650 var(--step--2) / 1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+        .hero:not(.mesh) p { display: none; }
+        .hero .over { font: 650 var(--step--1) / 1 var(--font-ui); opacity: .9; }
         .hero h4 { margin: 0; font: 650 var(--step-4) / .95 var(--font-display); letter-spacing: -0.03em; max-inline-size: 11ch; text-shadow: 0 1px 12px oklch(20% 0.1 290 / .25); }
         .hero p { margin: 0; max-inline-size: 30ch; font-size: var(--step--1); opacity: .92; }
         .go { justify-self: start; margin-block-start: var(--space-2); padding: 10px 16px; border-radius: 99px; background: oklch(99% 0 0); color: oklch(30% 0.12 290); font-weight: 650; font-size: var(--step--1); }
@@ -93,6 +94,7 @@ export default term({
                    background: var(--m); box-shadow: 0 0 0 3px oklch(100% 0 0), 0 6px 18px oklch(0% 0 0 / .25); transition: background-color var(--dur-4) var(--ease-out); }
         .probe span { position: absolute; inset-block-start: 12px; left: calc(50% + 32px); white-space: nowrap; font: 600 var(--step--2) var(--font-mono);
                       background: oklch(15% 0.02 280 / .72); color: oklch(98% 0 0); padding: 3px 8px; border-radius: 99px; }
+        @container (max-width: 340px) { .probe span { left: auto; right: calc(50% + 32px); } }
         .hero.mesh .probe, .hero:not(.show-pts) .probe { opacity: 0; }
         .code { margin-block-start: var(--space-4); font: 500 var(--step--2) / 1.5 var(--font-mono); color: var(--ink-muted); background: var(--surface);
                 border: 1px solid var(--line); border-radius: var(--radius-2); padding: var(--space-2) var(--space-3); overflow-wrap: anywhere; }
@@ -120,6 +122,7 @@ export default term({
       if (mode !== 'mesh') return;
       hero.style.background = `${pts.map((p) => `radial-gradient(60% 70% at ${p.x}% ${p.y}%, ${p.c}, transparent)`).join(', ')}, oklch(40% 0.15 292)`;
       pts.forEach((p) => { p.el.style.left = `${p.x}%`; p.el.style.top = `${p.y}%`; });
+      code.textContent = `background: radial-gradient(at ${pts[0].x}% ${pts[0].y}%, pink, transparent), …×3, violet;`;
     };
     for (const p of pts) {
       p.el = Object.assign(hero.ownerDocument.createElement('button'), { className: 'pt', type: 'button' });
@@ -152,9 +155,7 @@ export default term({
       hero.classList.toggle('show-pts', s.points);
       if (mode === 'mesh') {
         paint();
-        code.textContent = 'background: radial-gradient(at 9% 9%, pink, transparent), …×3, violet;';
         caption.textContent = 'Each point is one soft radial glow; four of them layered over a base colour make a mesh. Drag a point, or focus it and use the arrow keys.';
-        hero.querySelector('p').textContent = 'Four soft lights, layered. Drag them around.';
         return;
       }
       hero.style.background = `linear-gradient(to right in ${mode}, ${css(BLUE)}, ${css(YELLOW)})`;
@@ -162,7 +163,6 @@ export default term({
       probe.style.setProperty('--m', css(mid));
       probe.querySelector('span').textContent = `50%: chroma ${mid[1].toFixed(2)}`;
       code.textContent = `background: linear-gradient(to right in ${mode}, blue, yellow);`;
-      hero.querySelector('p').textContent = 'Same two colours. Watch the middle.';
       caption.textContent = mode === 'srgb'
         ? `sRGB mixes the red, green and blue channels in a straight line, and blue plus yellow averages to grey: chroma ${mid[1].toFixed(2)} at the midpoint. Now try OKLCH.`
         : `OKLCH travels around the hue wheel instead, through green, keeping chroma ${mid[1].toFixed(2)} at the midpoint. Same stops, one extra keyword.`;

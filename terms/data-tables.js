@@ -26,7 +26,7 @@ export default term({
     'A data table lets people scan, compare and sort many records with the same fields. Its design job is to make columns easy to compare and rows easy to follow.',
     'Most of that comes down to alignment. Text reads left to right, so it aligns left. Numbers compare by place value, so they align right and use tabular figures (`font-variant-numeric: tabular-nums`), where every digit has the same width. Headers align with their column\'s content.',
   ],
-  why: 'In a finance or monitoring dashboard, a right-aligned column lets you spot 26,733 next to 64 by length alone, before you read a single digit. Left-aligned numbers force you to read every one. Density matters too: operators want 30+ rows on screen, occasional users want room to breathe.',
+  why: 'In a monitoring dashboard a right-aligned column shows 26,733 dwarfing 3,912 by length alone, before you read a digit. Left-aligned numbers make you read every one, row by row.',
   rules: [
     'Left-align text, right-align numbers, and align each header with its column.',
     'Use tabular figures and the same decimal places down a column.',
@@ -60,6 +60,12 @@ export default term({
     zebra: toggle({ label: 'Zebra stripes', value: false }),
   },
 
+  spot: {
+    scene: 'An on-call dashboard listing services by traffic',
+    broken: { align: false },
+    answer: 'The numbers are left-aligned in proportional digits, so 26,733 and 3,912 start at one edge and you must read each. Right-align numbers with tabular figures and length shows size.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -88,10 +94,11 @@ export default term({
         .aligned th.n button { flex-direction: row-reverse; }
         .n { font-variant-numeric: proportional-nums; text-align: start; }
         @container (inline-size < 520px) { .wide { display: none; } th, td { padding-inline: 6px; } table { font-size: 12px; } th { font-size: 11px; } }
+        @container (inline-size < 440px) { .bar .n-svc { display: none; } }
         .caption { margin-block-start: var(--space-4); min-block-size: 2.6em; }
       </style>
       <div class="card surface">
-        <div class="bar"><b>Services</b><span class="muted count"></span></div>
+        <div class="bar"><b>Services</b><span class="muted"><span class="n-svc">${ROWS.length} services · </span><span class="count"></span></span></div>
         <div class="wrap" data-overflow-ok tabindex="0" role="region" aria-label="Services table, scrollable">
           <table>
             <thead><tr>${COLS.map((c, i) => `<th scope="col" class="${c.num ? 'n' : ''} ${c.wide ? 'wide' : ''}" data-i="${i}"><button>${c.label}<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5"/></svg></button></th>`).join('')}</tr></thead>
@@ -110,8 +117,8 @@ export default term({
       const visible = Math.min(ROWS.length, Math.floor((300 - 40) / (row + 1)));
       const dens = `${row}px rows: ${visible} of ${ROWS.length} fit without scrolling.`;
       caption.textContent = s.align
-        ? `${dens} Numbers sit right-aligned in equal-width digits, so 26,733 towers over 64 before you read either.`
-        : `${dens} Left-aligned, proportional digits: 26,733 and 64 start at the same edge, so you have to read every number to compare.`;
+        ? `${dens} Numbers sit right-aligned in equal-width digits, so 26,733 towers over 3,912 before you read either.`
+        : `${dens} Left-aligned, proportional digits: 26,733 and 3,912 start at the same edge, so you have to read every number to compare.`;
     };
     const render = () => {
       const sorted = [...ROWS].sort((a, b) => {
@@ -126,7 +133,7 @@ export default term({
         if (i === sort.i) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending');
         else th.removeAttribute('aria-sort');
       });
-      $('.count').textContent = `${ROWS.length} services · sorted by ${COLS[sort.i].label.toLowerCase()}`;
+      $('.count').textContent = `sorted by ${COLS[sort.i].label.toLowerCase()}`;
     };
     ths.forEach((th, i) => th.querySelector('button').addEventListener('click', () => {
       sort = { i, dir: sort.i === i ? -sort.dir : COLS[i].num ? -1 : 1 };

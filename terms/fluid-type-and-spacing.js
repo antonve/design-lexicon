@@ -29,7 +29,7 @@ export default term({
     'Fluid sizing scales type and spacing smoothly with the screen instead of jumping at breakpoints. One CSS line does it: `font-size: clamp(1.75rem, 1.17rem + 2.92vw, 3.5rem)` means "never below 28px, never above 56px, and in between grow with the viewport".',
     'The same trick works for padding, gaps and margins, so a section breathes a little more on every extra pixel of width rather than in three sudden steps.',
   ],
-  why: 'Stepped sizes only look right at the widths someone checked. One pixel below a breakpoint, the headline is at its smallest for the widest screen in the range, then it snaps to a new size and the layout shifts. Fluid values are right everywhere, and they mean fewer breakpoints to maintain. Most modern design systems define their biggest type sizes this way.',
+  why: 'Stepped sizes only look right at the widths someone checked: one pixel below a breakpoint the headline is at its smallest, then it snaps and the layout jumps. Fluid values are right at every width, with fewer breakpoints.',
   rules: [
     'Always set a minimum and a maximum: `clamp(min, preferred, max)`.',
     'Mix `rem` into the middle value so the size still follows the user’s font settings.',
@@ -66,7 +66,8 @@ export default term({
       <style>
         h3, p, figure { margin: 0; }
         .wrap { display: grid; gap: var(--space-5); }
-        @container (min-width: 760px) { .wrap { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.3fr); align-items: start; } }
+        /* Narrow: the page you are resizing comes first. Wide: chart on the left, page on the right. */
+        @container (min-width: 760px) { .wrap { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.3fr); align-items: start; } .chart { order: -1; } }
         .chart { display: grid; gap: var(--space-3); align-content: start; }
         .chart svg { inline-size: 100%; block-size: auto; overflow: visible; }
         .axis { fill: none; stroke: var(--line-strong); stroke-width: 1; }
@@ -84,7 +85,7 @@ export default term({
         .stats { display: flex; flex-wrap: wrap; gap: var(--space-2); }
         .stats span { padding: 3px 10px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font: var(--text-label); color: var(--ink-muted); }
         .stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 3em; }
+        .note { text-align: start; text-wrap: pretty; min-block-size: 3em; }
 
         .fit { min-inline-size: 0; }
         .win { margin-inline: auto; border-radius: var(--radius-3); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-2); overflow: clip; }
@@ -95,7 +96,7 @@ export default term({
         .screen { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; background: var(--surface); }
         .hero { display: grid; gap: calc(var(--pad) * .4); padding: var(--pad); line-height: 1.5; font-size: var(--body);
                 background: linear-gradient(180deg, var(--accent-tint), var(--surface)); }
-        .hero small { font: 700 13px / 1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); }
+        .hero small { font: 650 15px / 1 var(--font-ui); color: var(--accent-ink); }
         .hero h3 { font: 650 var(--head) / 1.04 var(--font-display); letter-spacing: -.02em; max-inline-size: 16ch; text-wrap: balance; }
         .hero p { max-inline-size: 46ch; color: var(--ink-muted); }
         .hero u { justify-self: start; text-decoration: none; padding: .6em 1.2em; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 650; }
@@ -103,6 +104,17 @@ export default term({
         .hero { transition: padding var(--dur-2) var(--ease-out), gap var(--dur-2) var(--ease-out); }
       </style>
       <div class="wrap">
+        <div class="fit">
+          <div class="win">
+            <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span class="px"></span></div>
+            <div class="vp" aria-hidden="true" data-overflow-ok>
+              <div class="screen">
+                <section class="hero"><small>Spring issue</small><h3>Small screens, big ideas</h3>
+                  <p>Twelve essays on designing for the phone in your pocket and the monitor on your desk, at the same time.</p><u>Read the issue</u></section>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="chart">
           <svg viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="Headline size plotted against window width">
             <g class="grid">${[28, 40, 56].map((v) => `<line x1="${G.l}" x2="${G.r}" y1="${gy(v)}" y2="${gy(v)}"/><text class="lbl" x="${G.l - 6}" y="${gy(v) + 4}" text-anchor="end">${v}</text>`).join('')}</g>
@@ -115,18 +127,7 @@ export default term({
           </svg>
           <code class="code"></code>
           <div class="stats" aria-live="polite"><span>Headline <b class="s-head"></b></span><span>Padding <b class="s-pad"></b></span><span>Body <b class="s-body"></b></span></div>
-          <p class="note"></p>
-        </div>
-        <div class="fit">
-          <div class="win">
-            <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span class="px"></span></div>
-            <div class="vp" aria-hidden="true" data-overflow-ok>
-              <div class="screen">
-                <section class="hero"><small>Spring issue</small><h3>Small screens, big ideas</h3>
-                  <p>Twelve essays on designing for the phone in your pocket and the monitor on your desk, at the same time.</p><u>Read the issue</u></section>
-              </div>
-            </div>
-          </div>
+          <p class="note caption"></p>
         </div>
       </div>`;
     const $ = (s) => stage.querySelector(s);

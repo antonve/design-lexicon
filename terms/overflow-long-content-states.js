@@ -23,9 +23,9 @@ export default term({
   hook: 'Design for “Ana”, then test with “Maximiliane Wolfeschlegelsteinhausen”',
   explain: [
     'Overflow states are what a component does when its content is longer, bigger or stranger than the mockup: a 60-character name, an email with no spaces, a count of 12 million, a German job title.',
-    'Every text slot needs a plan: wrap it, clamp it to 2 lines, truncate with an ellipsis, or abbreviate. And the controls that matter — buttons, icons — must never be the thing that gets pushed out.',
+    'Every text slot needs a plan: wrap it, clamp it to 2 lines, truncate with an ellipsis, or abbreviate. And the controls that matter (buttons, icons) must never be the thing that gets pushed out.',
   ],
-  why: 'Mockups are filled with short, friendly sample data; real users are not. A card that looks perfect with “Ana Ruiz” breaks the day someone signs up with their full legal name, and the Remove button slides out of reach. Translations add 30–40% length on top.',
+  why: 'Mockups use short, friendly sample data; real users do not. A card that looks perfect with “Ana Ruiz” breaks the day someone signs up with their full legal name, and the Remove button slides out of reach.',
   rules: [
     'Test every slot with the longest realistic value, an unbroken string and an empty one.',
     'Give flex and grid children `min-width: 0` so they are allowed to shrink.',
@@ -52,14 +52,22 @@ export default term({
   controls: {
     data: choice({ label: 'Content', options: { typical: 'Mockup', long: 'Long', unbroken: 'No spaces' }, value: 'long' }),
     handled: toggle({ label: 'Plan for overflow', value: false }),
-    width: range({ label: 'Card width', min: 260, max: 600, step: 10, value: 600, unit: 'px' }),
+    width: range({ label: 'Card width', min: 40, max: 100, step: 5, value: 100, unit: '%' }),
+  },
+
+  spot: {
+    scene: 'A team members card, filled with real customer data',
+    broken: { data: 'long', handled: false },
+    fixed: { data: 'long', handled: true },
+    answer: 'Long names and emails refuse to shrink, so the text runs off the card and pushes the ⋯ action out of reach. Let text clamp or truncate and pin the action so it never moves.',
   },
 
   demo(stage) {
     stage.innerHTML = `
       <style>
         h3, h4, p { margin: 0; }
-        .card { inline-size: min(100%, var(--w)); margin-inline: auto; transition: inline-size var(--dur-3) var(--ease-out); }
+        /* Width is a share of the space actually available (capped at 600px), so the whole slider is live on a phone too. */
+        .card { inline-size: calc(min(100%, 600px) * var(--w) / 100); margin-inline: auto; transition: inline-size var(--dur-3) var(--ease-out); }
         .card h3 { font: 650 var(--step-1) / 1.2 var(--font-display); padding: var(--space-4) var(--space-4) var(--space-2); }
         .mem { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--line); flex-wrap: nowrap; }
         .avatar { display: grid; place-items: center; font: 700 var(--step--2) / 1 var(--font-ui); color: var(--accent-ink); }
@@ -90,7 +98,7 @@ export default term({
     const caption = stage.querySelector('.caption');
 
     return (s) => {
-      card.style.setProperty('--w', `${s.width}px`);
+      card.style.setProperty('--w', s.width);
       card.classList.toggle('ok', s.handled);
       rows.innerHTML = DATA[s.data].map((p) => `
         <div class="mem">
@@ -101,9 +109,9 @@ export default term({
           <button class="more" aria-label="Actions for ${p.name}">⋯</button>
         </div>`).join('');
       caption.textContent = s.data === 'typical'
-        ? (s.handled ? 'Looks the same with short names — the plan only shows when it’s needed. Try Long.' : 'Built and reviewed with the mockup data. Looks perfect. Now try Long.')
+        ? (s.handled ? 'Looks the same with short names: the plan only shows when it’s needed. Try Long.' : 'Built and reviewed with the mockup data. Looks perfect. Now try Long.')
         : s.handled
-          ? 'Names clamp to 2 lines, emails truncate, 12,480,331 becomes 12.5M, and ⋯ stays put. Squeeze the card.'
+          ? `Names clamp to 2 lines, emails truncate, ${s.data === 'long' ? '1,284 becomes 1.3k' : '12,480,331 becomes 12.5M'}, and ⋯ stays put. Squeeze the card: on a narrow card the role drops out first.`
           : 'Real data: the text refuses to shrink, and the ⋯ action is pushed clean out of the card.';
     };
   },

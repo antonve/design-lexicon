@@ -15,7 +15,7 @@ export default term({
     'Back behaviour is what happens when someone presses the back button or swipes back. The expectation is simple and strong: return to the previous screen exactly as it was. Same scroll position, same filters, same open tab, same item highlighted.',
     'Browsers do this for plain pages. Single-page apps and native apps have to do it on purpose: keep the list mounted or save its state, restore the scroll, and make every real navigation an entry in the history so Back has somewhere sensible to go.',
   ],
-  why: 'Browsing is a loop: scan a list, open one, come back, open the next. When Back drops you at the top with your filters cleared, the loop breaks and every item costs a fresh scroll. People feel it instantly; it is one of the most common complaints about infinite feeds and web shops that lose your place after you check a product.',
+  why: 'Shops that lose your place after you check a product are a top complaint. Browsing is a loop: scan, open, come back, open the next. When Back clears your filters and scroll, every item costs a fresh hunt.',
   rules: [
     'Return to the same scroll position, filters and selection, every time.',
     'Give every real navigation a history entry; tiny tweaks use replaceState.',
@@ -79,14 +79,14 @@ export default term({
         .body h3 { font: 650 var(--step-1) / 1.1 var(--font-display); }
         .body p { font-size: var(--step--1); color: var(--ink-muted); }
         .side { display: grid; gap: var(--space-3); align-content: center; }
-        .side h3 { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+        .side h3 { font: var(--text-label); color: var(--ink-muted); }
         .stackv { list-style: none; padding: 0; display: grid; gap: 6px; }
         .stackv li { padding: var(--space-2) var(--space-3); border-radius: var(--radius-2); border: 1px solid var(--line); background: var(--surface);
                      font-size: var(--step--1); display: grid; gap: 2px; animation: in var(--dur-3) var(--ease-out); }
         .stackv li.top { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
         .stackv span { color: var(--ink-muted); font-size: var(--step--2); font-family: var(--font-mono); }
         .stackv span.lost { color: var(--danger); }
-        .say { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; }
+        .say { margin: 0; text-align: start; }
         .say b { color: var(--ink); font-variant-numeric: tabular-nums; }
         .say b.bad { color: var(--danger); }
         @keyframes was { 0%, 40% { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); } }
@@ -107,7 +107,7 @@ export default term({
         <div class="side">
           <h3>History stack</h3>
           <ol class="stackv" reversed></ol>
-          <p class="say" aria-live="polite">Scroll, open any tent, then press Back.</p>
+          <p class="say caption" aria-live="polite">Scroll, open any tent, then press Back.</p>
         </div>
       </div>`;
     const $ = (q) => stage.querySelector(q);
@@ -177,7 +177,10 @@ export default term({
     $('.chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { filter = b.dataset.f; list(); scroller.scrollTop = 0; showStack(); } });
     $('.backbtn').addEventListener('click', goBack);
 
+    let playing = false; // a second press while a run is going would queue overlapping timers
     function play() {
+      if (playing) return;
+      playing = true;
       if (saved) goBack();
       filter = 'cheap';
       list();
@@ -185,7 +188,7 @@ export default term({
       const target = [...ol.querySelectorAll('.res')][13];
       kit.after(300, () => scroller.scrollTo({ top: target.parentElement.offsetTop - scroller.offsetTop - 40, behavior: kit.reducedMotion ? 'auto' : 'smooth' }));
       kit.after(1300, () => openItem(Number(target.dataset.i)));
-      kit.after(2900, goBack);
+      kit.after(2900, () => { goBack(); playing = false; });
     }
 
     list();

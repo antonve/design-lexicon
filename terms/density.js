@@ -20,7 +20,7 @@ export default term({
     'Density is how much information fits in a given area: row heights, padding, font size and gaps all move together. Comfortable layouts show less but feel calm; compact layouts show more but demand focus.',
     'Neither is right on its own. A trading desk or a log viewer wants compact; a phone app for occasional use wants comfortable. Many tools let users choose.',
   ],
-  why: 'Pick the wrong density and either experts scroll endlessly through padding, or casual users squint at a wall of data and mis-tap rows. Email clients, spreadsheets and admin tables offer a "compact / comfortable" switch because both audiences are real.',
+  why: 'Pick the wrong density and experts scroll through padding, or casual users squint at a wall of data and mis-tap rows. That is why email clients and admin tables offer a compact / comfortable switch.',
   rules: [
     'Change density as a set: row height, padding, type size and icon size together.',
     'Keep touch rows at 44px or more; go compact only where a mouse is likely.',
@@ -51,7 +51,7 @@ export default term({
     stage.innerHTML = `
       <style>
         .layout { display: grid; gap: var(--space-5); align-items: center; grid-template-columns: minmax(0, 1fr); }
-        @container (min-width: 640px) { .layout { grid-template-columns: minmax(0, 1fr) 180px; } }
+        @container (min-width: 640px) { .layout { grid-template-columns: minmax(0, 720px) 180px; justify-content: center; } }
         .table { --row: 56px; --fs: 15px; --av: 32px; block-size: 280px; overflow: auto; overscroll-behavior: contain; padding: 0; }
         .head, .r { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) 76px 44px; align-items: center; gap: var(--space-3); padding-inline: var(--space-4); }
         @container (max-width: 520px) { .head, .r { grid-template-columns: minmax(0, 1fr) 76px 40px; } .dept { display: none; } }
@@ -67,7 +67,7 @@ export default term({
         .st::before { content: ''; inline-size: 7px; block-size: 7px; border-radius: 99px; background: var(--ink-faint); }
         .st[data-s="Active"]::before { background: var(--success); } .st[data-s="Away"]::before { background: var(--warning); }
         .stat { display: grid; gap: var(--space-2); justify-items: start; }
-        .big { font: 650 var(--step-5) / .9 var(--font-display); letter-spacing: -0.04em; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+        .big { font: 650 var(--step-5) / .9 var(--font-ui); letter-spacing: -0.03em; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
         .rowpx { font: 600 var(--step--1) / 1.2 var(--font-mono); }
         .rowpx.bad { color: var(--danger); } .rowpx.ok { color: var(--success); }
         @container (max-width: 639px) { .stat { grid-auto-flow: column; align-items: baseline; justify-content: start; gap: var(--space-3); } .big { font-size: var(--step-4); } }

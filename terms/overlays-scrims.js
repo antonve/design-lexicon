@@ -15,7 +15,7 @@ export default term({
     'A scrim is a translucent layer, usually dark, placed between a busy image and the text on top of it. It lowers the brightest parts of the image so light text stays readable everywhere, not only where the photo happens to be dark.',
     'A flat scrim dims the whole image. A gradient scrim fades in only where the text sits, keeping the rest of the photo bright. The same idea dims the page behind a modal to push it back and pull the dialog forward.',
   ],
-  why: 'Photos change: the editor swaps the hero image, the user uploads a snowy selfie, and white text that was fine yesterday sits on white today. A scrim makes contrast a property of the design instead of luck. It is why every streaming service fades the bottom of its posters to black behind the title.',
+  why: 'Photos change: someone swaps the hero image, and white text that was fine yesterday sits on white snow today. That is why streaming services fade the bottom of every poster to black behind the title.',
   rules: [
     'Measure contrast against the brightest pixel behind the text, not the average.',
     'Aim for 4.5:1 for body text and 3:1 for large titles over the image.',
@@ -62,7 +62,7 @@ export default term({
         .rock2 { background: oklch(50% 0.035 250); clip-path: polygon(78% 46%, 82% 49.5%, 78.5% 51%, 75.5% 48%); }
         .scrim { z-index: -1; transition: background var(--dur-3) var(--ease-out); }
         .txt { padding: var(--space-6) var(--space-5) var(--space-5); color: oklch(99% 0 0); display: grid; gap: var(--space-2); }
-        .txt .over { font: 650 var(--step--2) / 1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; }
+        .txt .over { font: 650 var(--step--1) / 1 var(--font-ui); }
         .txt h4 { margin: 0; font: 650 var(--step-3) / 1.05 var(--font-display); letter-spacing: -0.02em; max-inline-size: 16ch; }
         .txt p { margin: 0; font-size: var(--step--1); }
         .meter { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: var(--space-2) var(--space-4); margin-block-start: var(--space-4); }

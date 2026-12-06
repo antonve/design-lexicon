@@ -7,7 +7,7 @@ const MAIL = [
   ['Dev Patel', 'Your order shipped', 'Arrives Tuesday between 9 and 12'],
   ['Eun-ji Park', 'Slides for Monday', 'Can you check the last three before I send them?'],
 ];
-const initials = (n) => n.split(/[\s-]+/).map((w) => w[0]).join('').slice(0, 2);
+const initials = (n) => n.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
 const ARCHIVE = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>`;
 
 export default term({
@@ -49,10 +49,16 @@ export default term({
     undo: toggle({ label: 'Undo action', value: true }),
   },
 
+  spot: {
+    scene: 'An inbox, right after you archive a conversation by mistake',
+    broken: { secs: 2, undo: false },
+    answer: 'The confirmation is gone in 2 seconds and offers no way back. A toast should stay 4+ seconds, pause on hover and carry an Undo.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
-        .app { position: relative; max-inline-size: 520px; margin-inline: auto; overflow: clip; padding-block-end: 76px; }
+        .app { position: relative; max-inline-size: 520px; margin-inline: auto; overflow: clip; }
         .bar { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--line); }
         .bar strong { font-size: var(--step-1); font-family: var(--font-display); font-weight: 600; }
         ul { list-style: none; margin: 0; padding: 0; }
@@ -74,8 +80,8 @@ export default term({
                  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
                  background: var(--ink); color: var(--surface); border-radius: var(--radius-2); box-shadow: var(--shadow-3); overflow: hidden;
                  translate: 0 calc(100% + var(--space-4)); opacity: 0;
-                 transition: translate var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out); }
-        .toast.show { translate: 0 0; opacity: 1; }
+                 transition: translate var(--dur-2) cubic-bezier(.4, 0, 1, 1), opacity var(--dur-2) cubic-bezier(.4, 0, 1, 1); }
+        .toast.show { translate: 0 0; opacity: 1; transition: translate var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out); }
         .msg { flex: 1; font-size: var(--step--1); padding-block: var(--space-3); }
         .undo { min-block-size: 40px; padding-inline: var(--space-3); border: 0; border-radius: var(--radius-1); background: none;
                 color: var(--act); font-weight: 700; letter-spacing: .03em; cursor: pointer; }
@@ -122,6 +128,7 @@ export default term({
       const secs = Math.ceil(left / 1000);
       caption.textContent = paused
         ? 'Paused while you hover or focus it, so nobody gets rushed.'
+        : s.secs < 4 ? `${s.secs} s: gone before you can read it${s.undo ? ', and the only Undo goes with it' : ''}.`
         : s.undo ? `Undo available for ${secs} more second${secs === 1 ? '' : 's'}. Hover the toast to hold it.`
           : `Leaving in ${secs} s. No undo: this toast is a receipt, not a safety net.`;
     };

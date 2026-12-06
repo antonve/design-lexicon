@@ -25,7 +25,7 @@ export default term({
     'Icons in a set are drawn on a shared grid, usually 24 × 24 units with 2 units of padding, and with one stroke width for every line, often 1.5 or 2. Keyline shapes (a circle, a square, upright and wide rectangles) tell the designer how big each basic shape should be so that a round icon and a square one look the same size.',
     'Stroke weight should also match the text beside it: thin strokes next to regular text, heavier strokes next to bold labels. Mix sources and you get the "ransom note" effect, where every icon seems to shout at a different volume.',
   ],
-  why: 'Tab bars and toolbars put icons shoulder to shoulder, so differences that are invisible alone become obvious in a row. That is why sets like Material Symbols, SF Symbols and Lucide publish a strict grid and stroke spec, and why pulling one icon from somewhere else always shows.',
+  why: 'Tab bars put icons shoulder to shoulder, so differences invisible alone become obvious in a row. That is why Material Symbols, SF Symbols and Lucide publish strict grid and stroke specs, and a borrowed icon always shows.',
   rules: [
     'Draw on a 24 × 24 grid with 2px padding; keep the live area at 20 × 20.',
     'Use one stroke width per set (1.5 or 2px at 24px) with the same caps and joins.',
@@ -50,6 +50,13 @@ export default term({
     same: toggle({ label: 'One consistent set', value: true }),
     stroke: range({ label: 'Stroke', min: 1, max: 3, step: 0.25, value: 2, unit: ' px' }),
     grid: toggle({ label: 'Show grid', value: true }),
+  },
+
+  spot: {
+    scene: 'The tab bar of a new mobile app',
+    broken: { same: false, grid: false },
+    fixed: { same: true, grid: false },
+    answer: 'The six icons come from six sources: strokes from 1 to 3px and sizes from 70% to 112%. One grid, one stroke width and shared caps make them read as one family.',
   },
 
   demo(stage) {
@@ -126,7 +133,7 @@ export default term({
       const name = ICONS[sel][0];
       caption.textContent = s.same
         ? `${s.stroke} px stroke, round caps, 20 × 20 live area, for all six. The labels follow at weight ${lw}, so icon and word share one voice.${s.stroke >= 2.75 ? ' Heavy: icons start to blot at small sizes.' : s.stroke <= 1.25 ? ' Hairline: elegant big, fragile at 16 px.' : ''}`
-        : `${name}: ${MIXED[sel].w} px stroke at ${Math.round(MIXED[sel].k * 100)}% size. Strokes from 1 to 3 px, sizes from 70% to 112%: six icons, six different families.`;
+        : `${name}: ${MIXED[sel].w} px stroke at ${Math.round(MIXED[sel].k * 100)}% size. Strokes from 1 to 3 px, sizes from 70% to 112%: six icons, six different families. The Stroke slider is ignored: each icon keeps its source\'s weight.`;
     };
     btns.forEach((b, i) => b.addEventListener('click', () => { sel = i; paint(); }));
 

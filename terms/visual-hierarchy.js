@@ -12,7 +12,7 @@ export default term({
     'Visual hierarchy is the order in which the eye visits things on a screen. You set that order with contrast: size, weight, colour, position and space around an element.',
     'A good hierarchy has one clear first stop, a short second tier and a quiet background. Emphasis is relative: making one thing louder works only if the things around it stay quiet.',
   ],
-  why: 'People scan before they read. If the first glance lands on the right thing (the headline, the price, the next step), they decide in a second; if it lands on noise, they leave. Squint at a product page from any big store: the photo, the price and the buy button survive the blur, and the rest dissolves.',
+  why: 'People scan before they read. Squint at any big store\'s product page: the photo, the price and the buy button survive the blur. When the first glance lands on noise instead, people leave.',
   rules: [
     'Pick one primary element per view and make it unmistakably the loudest.',
     'Use 3 tiers at most: primary, secondary, everything else.',
@@ -38,6 +38,13 @@ export default term({
   controls: {
     mode: choice({ label: 'Emphasis', options: { flat: 'All equal', loud: 'All loud', ranked: 'Ranked' }, value: 'ranked' }),
     squint: toggle({ label: 'Squint', value: false }),
+  },
+
+  spot: {
+    scene: 'A workshop listing card in a booking app',
+    broken: { mode: 'flat', squint: false },
+    fixed: { mode: 'ranked', squint: false },
+    answer: 'Title, date, price and button all share one size and weight, so the eye has no first stop. Make the title and price big and quiet the details.',
   },
 
   demo(stage) {
@@ -66,7 +73,7 @@ export default term({
         .flat .cta { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; }
 
         /* All loud: every element competes. */
-        .loud .el { font-weight: 800; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .02em; }
+        .loud .el { font-weight: 800; color: var(--accent-ink); }
         .loud .title { font-size: var(--step-2); }
         .loud .price { font-size: var(--step-2); color: var(--danger); }
         .loud .when, .loud .where { font-size: var(--step-1); }
@@ -83,7 +90,7 @@ export default term({
         .ranked .cta { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
         .squint .card { filter: blur(5px); }
-        .note { max-inline-size: 52ch; text-align: center; text-wrap: balance; font-size: var(--step--1); color: var(--ink-muted); }
+        .note { max-inline-size: 52ch; margin: 0; }
       </style>
       <div class="wrap ranked">
         <article class="card raised" aria-label="Workshop listing">
@@ -97,7 +104,7 @@ export default term({
             <button class="el cta" type="button">Book a seat</button>
           </div>
         </article>
-        <p class="note" aria-live="polite"></p>
+        <p class="note caption" aria-live="polite"></p>
       </div>`;
     const wrap = stage.querySelector('.wrap');
     const note = stage.querySelector('.note');

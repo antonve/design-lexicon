@@ -1,4 +1,4 @@
-import { term, range } from '../kit/term.js';
+import { term, range, choice } from '../kit/term.js';
 
 const POOL = ['Copy', 'Rename', 'Delete', 'Share', 'Archive', 'Duplicate', 'Move', 'Export', 'Print', 'Pin', 'Lock', 'Tag',
   'Merge', 'Split', 'Rotate', 'Crop', 'Resize', 'Undo', 'Redo', 'Sort', 'Filter', 'Group', 'Align', 'Flip',
@@ -9,12 +9,12 @@ const W = 320, H = 150, PAD = { l: 34, r: 10, t: 12, b: 26 };
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export default term({
-  hook: 'Every extra option is a tax on deciding, but doubling the menu adds the same small toll',
+  hook: 'Every doubling of the menu adds one more beat before people choose',
   explain: [
-    'Hick\'s law says the time to choose grows with the number of options, but logarithmically: about `log2(n + 1)`. Going from 2 to 4 choices costs as much extra time as going from 16 to 32.',
+    'Hick\'s law says the time to choose grows with the number of options, but logarithmically: about `log2(n + 1)`. Going from 2 to 4 choices costs about as much as going from 16 to 32.',
     'It holds when options are equally likely and the person has to consider them. A long but well-ordered list (alphabetical countries, grouped menus) lets people skip most of it, so structure matters as much as count.',
   ],
-  why: 'Each option makes people pause, and many pauses add up to "this app is hard". Too many choices on a landing page, in a toolbar or on a pricing page leads to slower decisions or none at all. That is why good pricing pages show three plans, not seven, and why remote controls hide rarely used buttons behind a flap.',
+  why: 'Good pricing pages show three plans, not seven, and remote controls hide rare buttons behind a flap. Every option is a pause, and enough pauses add up to "this app is hard", or to no decision at all.',
   rules: [
     'Cut options before you design around them; every one must earn its place.',
     'Highlight one recommended choice when people are unsure.',
@@ -45,6 +45,7 @@ export default term({
 
   controls: {
     n: range({ label: 'Options', min: 2, max: 32, step: 1, value: 16 }),
+    order: choice({ label: 'Order', options: { az: 'A–Z', shuffled: 'Shuffled' }, value: 'az' }),
   },
 
   demo(stage, kit) {
@@ -75,11 +76,11 @@ export default term({
         .chart { max-inline-size: 440px; }
         .chart .axis { stroke: var(--line-strong); fill: none; }
         .chart .curve { stroke: var(--accent); stroke-width: 2.5; fill: none; }
-        .chart .now { stroke: var(--ink-faint); stroke-dasharray: 3 4; transition: transform var(--dur-3) var(--ease-out); }
+        .chart .now { stroke: var(--ink-faint); stroke-dasharray: 3 4; }
         .chart .pt { fill: var(--ink); }
         .chart .pt.last { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
         .chart text { fill: var(--ink-muted); font: 500 10px var(--font-ui); }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; }
+        .note { margin: 0; text-align: start; }
       </style>
       <div class="wrap">
         <div>
@@ -96,7 +97,7 @@ export default term({
             <path class="curve"/><line class="now" y1="${PAD.t}" y2="${H - PAD.b}"/>
             <g class="pts"></g><g class="ticks"></g>
           </svg>
-          <p class="note" aria-live="polite"></p>
+          <p class="note caption" aria-live="polite"></p>
         </div>
       </div>`;
     const menu = stage.querySelector('.menu');
@@ -108,6 +109,7 @@ export default term({
     const pts = stage.querySelector('.pts');
     const ticks = stage.querySelector('.ticks');
     let n = 16;
+    let order = 'az';
     let goal = '';
     let t0 = 0;
     let wrong = 0;
@@ -123,12 +125,15 @@ export default term({
       const tickMs = yMax > 2400 ? 1000 : 500;
       let t = '';
       for (const k of [2, 8, 16, 32]) t += `<text x="${x(k)}" y="${H - 8}" text-anchor="middle">${k}</text>`;
+      t += `<text x="${x(24)}" y="${H - 8}" text-anchor="middle">options</text>`;
       for (let ms = tickMs; ms < yMax; ms += tickMs) t += `<text x="${PAD.l - 6}" y="${y(ms) + 3}" text-anchor="end">${ms / 1000}s</text>`;
       ticks.innerHTML = t;
     };
 
     const round = () => {
-      const words = shuffle(POOL.slice(0, n));
+      // A–Z keeps every word in the same place round after round, so the reader chooses among options they know.
+      // Shuffled turns each round into a visual search, which grows in a straight line, not a logarithm.
+      const words = order === 'az' ? POOL.slice(0, n).sort() : shuffle(POOL.slice(0, n));
       goal = words[Math.floor(Math.random() * n)];
       t0 = 0; wrong = 0;
       menu.classList.add('idle');
@@ -154,7 +159,11 @@ export default term({
       runs.push({ n, ms });
       if (runs.length > 12) runs.shift();
       mine.textContent = `${ms} ms`;
-      note.textContent = `${ms} ms among ${n} options${wrong ? `, after ${wrong} wrong pick${wrong > 1 ? 's' : ''}` : ''}. Try 4 options, then 32: the gap is smaller than you expect.`;
+      const fmt = (v) => v.toLocaleString('en-GB');
+      const miss = wrong ? ` after ${wrong} wrong pick${wrong > 1 ? 's' : ''}` : '';
+      note.textContent = order === 'az'
+        ? `You: ${fmt(ms)} ms${miss}. Hick predicts ${fmt(predict(n))} ms for a menu you know. Play a few rounds; you get closer as the layout sticks.`
+        : `You: ${fmt(ms)} ms${miss}. Hick predicts ${fmt(predict(n))} ms, but a shuffled menu is a search, and search time grows in a straight line.`;
       plot();
       t0 = 0;
       kit.after(700, round);
@@ -162,6 +171,7 @@ export default term({
 
     return (s) => {
       n = s.n;
+      order = s.order;
       pred.textContent = `${predict(n)} ms`;
       note.textContent = `${n} options. Press Go, then find the word. Each doubling of the menu adds about 150 ms.`;
       plot();

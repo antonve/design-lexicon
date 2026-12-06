@@ -8,7 +8,7 @@ export default term({
     'Gutters are the gaps between columns (and rows) of a grid. Margins are the space between the outermost content and the edge of the screen or container.',
     'They do different jobs, so they get different values. Gutters separate siblings; margins frame the whole group. A margin narrower than the gutter makes content look like it is sliding off the edge.',
   ],
-  why: 'Too-small gutters fuse cards into one slab, and too-small margins let content crash into the screen edge, where it is hard to read and easy to mis-tap. Shopping grids and photo galleries live or die by these two numbers, and most design systems tie both to the spacing scale and the breakpoint.',
+  why: 'Tiny gutters fuse cards into one slab; tiny margins let content crash into the screen edge, where it is hard to read and easy to mis-tap. Shopping grids and photo galleries live or die by these two numbers.',
   rules: [
     'Make the outer margin at least as wide as the gutter.',
     'Take both from your spacing scale: 16px gutters on phones, 24–32px on desktop.',
@@ -34,17 +34,24 @@ export default term({
     show: toggle({ label: 'Show spacing', value: true }),
   },
 
+  spot: {
+    scene: 'A product grid in a shop app',
+    broken: { gutter: 40, margin: 8, show: false },
+    fixed: { gutter: 16, margin: 32, show: true },
+    answer: 'The cards sit further from each other than from the frame, so the grid looks like it is sliding off the page. An outer margin at least as wide as the gutter holds the group inside the frame.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
-        .page { --g: 24px; --m: 32px; --cols: 3; position: relative; padding: var(--m); border-radius: var(--radius-3); border: 1px solid var(--line);
+        .page { --g: 24px; --m: 32px; --cols: 3; position: relative; max-inline-size: 600px; margin-inline: auto; padding: var(--m); border-radius: var(--radius-3); border: 1px solid var(--line);
                 background: var(--surface); transition: padding var(--dur-3) var(--ease-out); }
         @container (max-width: 520px) { .page { --cols: 2; } }
         .grid { position: relative; display: grid; gap: var(--g); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); transition: gap var(--dur-3) var(--ease-out); }
         .card { display: grid; gap: var(--space-2); padding-block-end: var(--space-3); background: var(--surface-raised); border-radius: var(--radius-2); overflow: hidden; box-shadow: var(--shadow-1); }
-        .img { aspect-ratio: 4 / 3; background: var(--block); }
-        .card:nth-child(3n + 2) .img { background: color-mix(in oklch, var(--block) 82%, var(--ink)); }
-        .card:nth-child(3n + 3) .img { background: color-mix(in oklch, var(--block) 92%, var(--ink)); }
+        .img { aspect-ratio: 3 / 2; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font: 600 var(--step-2) / 1 var(--font-display); }
+        .card:nth-child(3n + 2) .img { background: color-mix(in oklch, var(--accent-soft) 70%, var(--block)); }
+        .card:nth-child(3n + 3) .img { background: color-mix(in oklch, var(--accent-soft) 40%, var(--block)); }
         .card b, .card span { padding-inline: var(--space-3); font-size: var(--step--1); line-height: 1.2; }
         .card span { color: var(--ink-muted); font-family: var(--font-mono); font-size: var(--step--2); }
         .show.page { background: repeating-linear-gradient(-45deg, color-mix(in oklch, var(--accent) 40%, transparent) 0 1px, transparent 1px 7px), var(--accent-tint); }
@@ -52,7 +59,8 @@ export default term({
         .tag { position: absolute; z-index: 1; font: 600 10px/1 var(--font-mono); padding: 3px 6px; border-radius: 99px; white-space: nowrap; translate: -50% -50%;
                background: var(--accent); color: var(--on-accent); opacity: 0; transition: opacity var(--dur-2), inset-inline-start var(--dur-3) var(--ease-out); }
         .show .tag { opacity: 1; }
-        .tag.m { inset-block-start: 50%; inset-inline-start: max(var(--m) / 2, 34px); background: var(--ink); color: var(--surface); }
+        /* The margin tag rides on the page's top edge, in the margin band, so it never covers a card. */
+        .tag.m { inset-block-start: 0; inset-inline-start: var(--space-2); translate: 0 -50%; background: var(--ink); color: var(--surface); }
         .tag.g { inset-block-start: 0; inset-inline-start: calc((100% - (var(--cols) - 1) * var(--g)) / var(--cols) + var(--g) / 2); }
         .tight .tag.m { background: var(--danger); }
         .caption { margin-block-start: var(--space-4); }
@@ -61,7 +69,7 @@ export default term({
         <span class="tag m" aria-hidden="true"></span>
         <div class="grid">
           <span class="tag g" aria-hidden="true"></span>
-          ${ITEMS.map(([n, p]) => `<div class="card"><div class="img"></div><b>${n}</b><span>${p}</span></div>`).join('')}
+          ${ITEMS.map(([n, p]) => `<div class="card"><div class="img" aria-hidden="true">${n[0]}</div><b>${n}</b><span>${p}</span></div>`).join('')}
         </div>
       </div>
       <p class="caption"></p>`;

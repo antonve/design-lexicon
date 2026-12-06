@@ -36,7 +36,14 @@ export default term({
 
   controls: {
     reserve: toggle({ label: 'Reserve banner space', value: false }),
-    replay: action({ label: 'Replay' }),
+    replay: action({ label: 'Play it for me' }),
+  },
+
+  spot: {
+    scene: 'A writing app on a phone, as a promo banner loads',
+    broken: { reserve: false },
+    fixed: { reserve: true },
+    answer: 'The banner loads late with no space reserved, shoving the buttons down mid-tap, so Publish becomes Delete draft. Reserving the banner’s height up front keeps everything still.',
   },
 
   demo(stage, kit) {
@@ -60,10 +67,12 @@ export default term({
         h3 { font: 650 var(--step-1) / 1.2 var(--font-display); margin-block-start: var(--space-1); }
         .meta { font-size: var(--step--1); color: var(--ink-muted); margin-block-end: var(--space-2); }
         .acts { display: grid; gap: var(--space-2); }
-        .acts > div { block-size: 44px; border-radius: var(--radius-2); display: grid; place-items: center; font-weight: 600; font-size: var(--step--1); }
+        .acts > button { block-size: 44px; border: 0; border-radius: var(--radius-2); display: grid; place-items: center; font-weight: 600; font-size: var(--step--1);
+                         background: transparent; color: var(--ink); cursor: pointer; touch-action: manipulation; }
         .del { color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--danger) 45%, transparent); }
         .save { box-shadow: inset 0 0 0 1px var(--line-strong); }
-        .pub { background: var(--accent); color: var(--on-accent); }
+        .acts > .pub { background: var(--accent); color: var(--on-accent); }
+        .acts > .del { color: var(--danger); }
         .finger { position: absolute; inset: 0 auto auto 0; inline-size: 36px; block-size: 36px; margin: -18px 0 0 -18px; border-radius: 50%;
                   background: color-mix(in oklch, var(--ink) 18%, transparent); box-shadow: 0 0 0 2px var(--ink); opacity: 0;
                   translate: 200px 480px; transition: translate 700ms var(--ease-out), opacity var(--dur-2); pointer-events: none; }
@@ -86,26 +95,27 @@ export default term({
         .ticks { position: relative; block-size: 1.4em; margin-block-start: 6px; font: var(--text-label); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
         .ticks span { position: absolute; inset-inline-start: var(--at); translate: -50% 0; }
         .ticks span:first-child { translate: 0; }
-        .cap { color: var(--ink-muted); text-wrap: pretty; }
+        .cap { color: var(--ink-muted); text-wrap: pretty; text-align: start; font-size: var(--step-0); }
         .cap strong { color: var(--ink); }
+        [hidden] { display: none; } /* beats this sheet's own display rules, which would otherwise un-hide */
       </style>
       <div class="layout">
-        <div class="phone" inert>
+        <div class="phone">
           <div class="top"><i></i>Drafts</div>
           <div class="feed">
             <div class="slot"><div class="banner"><b>Spring sale</b><span>20% off every plan this week</span></div></div>
             <h3>Launch notes, v2</h3>
             <p class="meta">Edited 2 min ago · 418 words</p>
-            <div class="acts"><div class="del">Delete draft</div><div class="save">Save copy</div><div class="pub">Publish</div></div>
+            <div class="acts"><button type="button" class="del">Delete draft</button><button type="button" class="save">Save copy</button><button type="button" class="pub">Publish</button></div>
           </div>
           <div class="finger" aria-hidden="true"></div>
           <div class="toast"></div>
         </div>
-        <div class="side">
+        <div class="side"${kit.quiz ? ' hidden' : ''}>
           <span class="label">Layout shift score</span>
           <div class="score"><b>0.00</b><span class="verdict good">Good</span></div>
           <div><div class="meter"><i></i></div><div class="ticks"><span style="--at: 0%">0</span><span style="--at: 20%">0.1</span><span style="--at: 50%">0.25</span></div></div>
-          <p class="cap" aria-live="polite">Watch the finger.</p>
+          <p class="cap caption" aria-live="polite"></p>
         </div>
       </div>`;
     const q = (s) => stage.querySelector(s);
@@ -127,14 +137,67 @@ export default term({
       meter.style.setProperty('--v', Math.min(score / 0.5, 1));
     };
 
-    const play = () => {
-      const id = ++run;
-      const live = (fn) => () => { if (id === run) fn(); };
+    const INTRO = 'Tap Publish, the way you would on your phone. No pointer? Press “Play it for me”.';
+    const arm = () => {
+      run++;
       phone.classList.toggle('reserve', reserve);
       slot.classList.remove('loaded');
       finger.className = 'finger';
       finger.style.translate = '';
       toast.className = 'toast';
+      armed = true;
+    };
+    // The banner lands, and the score is measured from the real shift.
+    const land = () => {
+      const before = rel(pub), h0 = rel(head).top;
+      slot.classList.add('loaded');
+      const d = rel(pub).top - before.top;
+      shift = Math.round(d);
+      const V = phone.clientHeight;
+      const impact = (Math.min(V, before.bottom + d) - h0) / V;
+      show(d > 0 ? impact * (d / V) : 0);
+    };
+    const result = (hit, who) => {
+      toast.textContent = hit === del ? 'Draft deleted' : hit === pub ? 'Published ✓' : 'Copy saved';
+      toast.classList.add('on');
+      cap.innerHTML = shift > 0 && hit !== pub
+        ? `<strong>The banner arrived as ${who} pressed and pushed everything down ${shift}px.</strong> The tap aimed at Publish landed on ${hit.textContent}.`
+        : hit === pub
+          ? `<strong>The slot held its 96px from the first frame.</strong> The banner filled it in place, nothing below moved, and Publish got the tap.`
+          : 'Nothing moved, so the tap landed where it was aimed.';
+      kit.announce(toast.textContent);
+      const id = run;
+      // Spot the problem plays the tap for the reader a few times, so the moment can't be missed.
+      if (kit.quiz && loops++ < 3) { kit.after(2200, () => { if (id === run) play(); }); return; }
+      kit.after(2600, () => { if (id === run) { arm(); cap.textContent = reserve ? INTRO : 'Try again, or turn on Reserve banner space.'; } });
+    };
+    let armed = true;
+    let shift = 0;
+    let loops = 0;
+
+    // The reader's own tap: the banner arrives on pointerdown, so the release lands on whatever slid under it.
+    pub.addEventListener('pointerdown', () => { if (armed) land(); });
+    phone.addEventListener('pointerup', (e) => {
+      if (!armed || !slot.classList.contains('loaded')) return;
+      armed = false;
+      const under = stage.getRootNode().elementFromPoint(e.clientX, e.clientY)?.closest('.acts > button');
+      if (under) result(under, 'you');
+      else armed = true;
+    });
+    // Keyboard presses go to the focused button, so a shift can't steal them; say so instead of faking it.
+    for (const b of phone.querySelectorAll('.acts > button')) b.addEventListener('click', (e) => {
+      if (e.detail !== 0) return;
+      toast.textContent = b.textContent === 'Publish' ? 'Published ✓' : b.textContent === 'Delete draft' ? 'Draft deleted' : 'Copy saved';
+      toast.classList.add('on');
+      cap.textContent = 'A key press goes to the focused button, so moving layout can’t steal it. Press “Play it for me” to watch a tap get stolen.';
+      kit.announce(toast.textContent);
+    });
+
+    const play = () => {
+      arm();
+      armed = false;
+      const id = run;
+      const live = (fn) => () => { if (id === run) fn(); };
       show(0);
       cap.textContent = 'Aiming for Publish…';
       kit.after(80, live(() => {
@@ -142,31 +205,21 @@ export default term({
         finger.style.translate = `${p.x}px ${p.y}px`;
         finger.classList.add('on');
       }));
-      kit.after(1100, live(() => {
-        const before = rel(pub), h0 = rel(head).top;
-        slot.classList.add('loaded');
-        const d = rel(pub).top - before.top;
-        const V = phone.clientHeight;
-        const impact = (Math.min(V, before.bottom + d) - h0) / V;
-        show(d > 0 ? impact * (d / V) : 0);
-      }));
+      kit.after(1100, live(land));
       kit.after(1500, live(() => {
         const y = Number.parseFloat(finger.style.translate.split(' ')[1]);
         const hit = [del, q('.save'), pub].find((el) => { const r = rel(el); return y >= r.top && y <= r.bottom; }) ?? pub;
         finger.classList.add('tap');
-        const bad = hit === del;
-        toast.textContent = bad ? 'Draft deleted' : hit === pub ? 'Published ✓' : 'Copy saved';
-        toast.classList.add('on');
-        cap.innerHTML = bad
-          ? '<strong>The banner arrived 1.1 s late and pushed everything down 104px.</strong> The tap aimed at Publish landed on Delete draft.'
-          : '<strong>The slot held its 96px from the first frame.</strong> The banner filled it in place, nothing below moved, and Publish got the tap.';
-        kit.announce(toast.textContent);
+        result(hit, 'the finger');
       }));
     };
 
     return (s, changed) => {
       reserve = s.reserve;
-      if (changed === null || changed === 'replay' || changed === 'reserve') play();
+      if (changed === 'replay' || kit.quiz) { loops = 0; play(); return; }
+      arm();
+      show(0);
+      cap.textContent = INTRO;
     };
   },
 });

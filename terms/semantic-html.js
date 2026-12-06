@@ -8,7 +8,7 @@ const page = (sem) => {
   return `
     <${t('header')} class="x site-head">
       <span class="logo"><i></i>Field notes</span>
-      <${t('nav')} class="x nav">
+      <${t('nav')} class="x nav"${sem ? ' aria-label="Field notes sections"' : ''}>
         <${a} class="x lnk">Trains</${aEnd}><${a} class="x lnk">Ferries</${aEnd}><${a} class="x lnk">Maps</${aEnd}>
       </${t('nav')}>
     </${t('header')}>
@@ -29,7 +29,7 @@ export default term({
     'Semantic HTML means picking the element that says what a thing is: `<button>` for buttons, `<nav>` for navigation, `<h1>` for the page title, `<main>` for the main content. A styled `<div>` can look identical, but it means nothing.',
     'Browsers turn those tags into an accessibility tree. Screen readers use it to list headings, jump between landmarks and find buttons; keyboards use it to know what can take focus.',
   ],
-  why: 'Screen reader users navigate by structure: in WebAIM’s survey about 70% of them start by skimming the headings. A page made of divs gives them nothing to scan. A real `<button>` also brings focus, Enter and Space for free; a clickable `<div>` brings none of it.',
+  why: 'In WebAIM’s survey about 70% of screen reader users start by skimming headings; a page of divs gives them nothing to scan. A real `<button>` brings focus, Enter and Space for free; a clickable `<div>` brings none.',
   rules: [
     'Reach for the native element first: `<button>`, `<a href>`, `<input>`, `<select>`.',
     'Use one `<h1>` per page and never skip heading levels for looks.',
@@ -61,6 +61,13 @@ export default term({
     xray: toggle({ label: 'Show tags', value: true }),
   },
 
+  spot: {
+    scene: 'A travel blog article, with its tag names showing',
+    broken: { markup: 'divs', xray: true },
+    fixed: { markup: 'semantic', xray: true },
+    answer: 'Every region, even the button, is a plain div, so assistive tech finds no landmarks, headings or tab stops. Using header, nav, main, h1 and button gives all three for free.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -87,9 +94,13 @@ export default term({
         .xray .x[data-tag="div"], .xray .x[data-tag="span"] { outline-color: var(--line-strong); }
         .xray .x[data-tag="div"]::before, .xray .x[data-tag="span"]::before { background: var(--block); color: var(--ink-muted); }
         .xray .lnk::before { inset-block-start: auto; inset-block-end: -13px; }
+        /* Room for the tag chips, so they sit in the gaps instead of on the text. */
+        .xray .site-head { row-gap: var(--space-5); padding-block-end: var(--space-4); }
+        .xray .body { gap: var(--space-4); padding-block-start: var(--space-5); }
+        .xray.page { gap: var(--space-5); }
 
         .tree { padding: var(--space-4); display: grid; gap: var(--space-4); background: var(--surface-2); border-radius: var(--radius-3); }
-        .tree h3 { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+        .tree h3 { font: var(--text-label); color: var(--ink-muted); }
         .tree section { display: grid; gap: var(--space-2); }
         .tree .hd { display: flex; justify-content: space-between; align-items: baseline; }
         .tree .n { font: 650 var(--step-1) / 1 var(--font-display); font-variant-numeric: tabular-nums; }
@@ -101,9 +112,9 @@ export default term({
         .caption { margin-block-start: var(--space-4); }
       </style>
       <div class="wrap">
-        <div class="page surface"></div>
+        <div class="page surface" aria-hidden="true" inert></div>
         <aside class="tree" aria-label="What assistive technology finds">
-          <h3>What a screen reader finds</h3>
+          <h3>What a screen reader finds on this mock page</h3>
           <section data-k="landmarks"><div class="hd"><span>Landmarks</span><span class="n"></span></div><ul></ul></section>
           <section data-k="headings"><div class="hd"><span>Headings</span><span class="n"></span></div><ul></ul></section>
           <section data-k="controls"><div class="hd"><span>Tab stops</span><span class="n"></span></div><ul></ul></section>
@@ -113,12 +124,8 @@ export default term({
     const pageEl = stage.querySelector('.page');
     const caption = stage.querySelector('.caption');
     const sec = (k) => stage.querySelector(`[data-k="${k}"]`);
-    // Links in a demo must not change the app's URL.
-    pageEl.addEventListener('click', (e) => {
-      if (e.target.closest('a')) e.preventDefault();
-      const cta = e.target.closest('.cta');
-      if (cta) cta.textContent = cta.textContent === 'Subscribe' ? 'Subscribed ✓' : 'Subscribe';
-    });
+    // The mock is aria-hidden and inert: a real <main> and <h1> in it would otherwise join the app's own landmarks and
+    // headings. The aside lists what a screen reader would find on it, read from the real DOM.
 
     const fill = (k, items) => {
       const s = sec(k);

@@ -6,11 +6,11 @@ export default term({
   hook: '45 to 75 characters a line: long enough to flow, short enough to find your way back',
   explain: [
     'Measure is the length of a line of text, counted in characters. The comfortable range for body copy is about 45–75 characters, with 66 often quoted as the ideal.',
-    'In CSS the `ch` unit (the width of a "0") makes this easy: `max-inline-size: 65ch` on the text container keeps lines readable however wide the screen gets.',
+    'In CSS, cap the text container with the `ch` unit, but mind what it measures: the width of a "0", which is wider than an average letter. In a typical sans `65ch` holds about 90 characters; `max-inline-size: 48ch` gives about 65.',
   ],
-  why: 'The hard part of reading a long line is the return sweep back to the start of the next one. Past about 80 characters readers lose their place and re-read lines; below about 40 they hop so often that the text feels choppy. This is why news and documentation sites leave wide margins on a big monitor instead of filling the screen.',
+  why: 'Past about 80 characters readers lose their place on the sweep back and re-read lines; below about 40 the text feels choppy. That is why news sites leave wide margins on a big monitor instead of filling it.',
   rules: [
-    'Cap body text at 45–75 characters per line; `max-inline-size: 65ch` is a good default.',
+    'Cap body text at 45–75 characters; in a proportional face `max-inline-size: 48ch` gives about 65.',
     'Let the container stay narrow on wide screens; use the margins for whitespace.',
     'Captions and sidebars can go down to about 30–40 characters.',
     'Longer lines need a little more line height to help the return sweep.',
@@ -35,16 +35,24 @@ export default term({
     width: range({ label: 'Characters', min: 20, max: 120, value: 100 }),
   },
 
+  spot: {
+    scene: 'An article page on a laptop',
+    broken: { width: 115 },
+    fixed: { width: 65 },
+    answer: 'Each line runs well past 100 characters, so the eye\'s trip back to the left edge is long and lands on the wrong row. Capping the column at 45–75 characters makes the return sweep easy.',
+  },
+
   demo(stage, kit) {
     const LO = 20, HI = 120;
     const pct = (v) => `${((Math.min(HI, Math.max(LO, v)) - LO) / (HI - LO)) * 100}%`;
     stage.innerHTML = `
       <style>
-        .col { inline-size: min(100%, var(--w)); transition: inline-size var(--dur-3) var(--ease-out); padding: var(--space-4) var(--space-5);
+        .col { inline-size: var(--w); padding: var(--space-4) var(--space-5);
                box-shadow: inset -3px 0 0 var(--accent); }
         .col p { margin: 0; font-size: 17px; line-height: 1.6; }
         .probe { position: absolute; visibility: hidden; white-space: nowrap; font-size: 17px; }
-        .read { display: grid; gap: var(--space-3); margin-block-start: var(--space-5); max-inline-size: 40rem; }
+        .read { display: grid; gap: var(--space-3); margin-block-start: var(--space-5); max-inline-size: 40rem; margin-inline: auto; }
+        :host([data-quiz]) .read { visibility: hidden; } /* the count, verdict and meter all give the answer */
         .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
         .num { font: 650 var(--step-2)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
         .num b { color: var(--accent-ink); font-weight: inherit; }
@@ -58,6 +66,7 @@ export default term({
         .chip.bad { background: color-mix(in oklch, var(--danger) 16%, transparent); color: var(--danger); }
         .chip.good { background: color-mix(in oklch, var(--success) 16%, transparent); color: var(--success); }
         .why { margin: 0; }
+        .head { justify-content: center; }
       </style>
       <div class="col surface"><p>${TEXT}</p></div>
       <span class="probe" aria-hidden="true" data-overflow-ok>${TEXT}</span>
@@ -66,7 +75,7 @@ export default term({
         <div class="meter" aria-hidden="true"><i class="zone"></i>
           ${[20, 45, 75, 120].map((v) => `<span class="tick${v === 45 || v === 75 ? ' z' : ''}" style="inset-inline-start:${pct(v)}">${v}</span>`).join('')}
           <i class="needle"></i></div>
-        <p class="why muted" aria-live="polite"></p>
+        <p class="why caption" aria-live="polite"></p>
       </div>`;
     const col = stage.querySelector('.col');
     const p = col.querySelector('p');
@@ -76,12 +85,13 @@ export default term({
     const chip = stage.querySelector('.chip');
     const why = stage.querySelector('.why');
     let want = 100;
+    let zoom = 1;
 
     // Characters per line = the text column's real width ÷ the font's real average character width.
     const read = () => {
       const avg = probe.getBoundingClientRect().width / TEXT.length;
       if (!avg) return;
-      const cpl = Math.round(p.getBoundingClientRect().width / avg);
+      const cpl = Math.round(p.getBoundingClientRect().width / zoom / avg); // the column is zoomed; the probe is not
       needle.style.insetInlineStart = pct(cpl);
       const [k, word, line] = cpl < 45 ? ['bad', 'Choppy', 'Your eye jumps back every few words, and the rag gets ragged.']
         : cpl <= 75 ? ['good', 'Comfortable', 'Long enough to get into a rhythm, short enough to find the next line.']
@@ -89,17 +99,24 @@ export default term({
       num.innerHTML = `<b>${cpl}</b> characters per line`;
       chip.className = `chip ${k}`;
       chip.textContent = `${k === 'good' ? '✓' : '✕'} ${word}`;
-      why.textContent = `${line}${cpl + 3 < want ? ` This screen is too narrow to show ${want}.` : ''}`;
+      why.textContent = line;
     };
-    const ro = new ResizeObserver(read);
-    ro.observe(col); ro.observe(probe);
+    const size = () => {
+      // Convert characters to pixels with the font's measured average character width (`ch` is only the width of "0").
+      const avg = probe.getBoundingClientRect().width / TEXT.length || 8;
+      const need = want * avg + 48; // text + the column's padding (2 × --space-5)
+      col.style.setProperty('--w', `${need}px`);
+      // Narrow screen: shrink the whole column rather than wrap it, so every line length stays reachable.
+      zoom = Math.min(1, (stage.clientWidth - 48) / need) || 1;
+      col.style.zoom = zoom;
+    };
+    const ro = new ResizeObserver(() => { size(); read(); });
+    ro.observe(stage); ro.observe(probe);
     kit.signal.addEventListener('abort', () => ro.disconnect());
 
     return (s) => {
       want = s.width;
-      // Convert characters to pixels with the font's measured average character width (`ch` is only the width of "0").
-      const avg = probe.getBoundingClientRect().width / TEXT.length || 8;
-      col.style.setProperty('--w', `calc(${s.width * avg}px + 2 * var(--space-5))`);
+      size();
       read();
     };
   },

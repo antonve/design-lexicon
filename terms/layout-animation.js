@@ -13,7 +13,7 @@ export default term({
     'Layout animation smooths the jump when items are added, removed, filtered or reordered. Instead of snapping to their new positions, the survivors glide there while newcomers fade in and leavers fade out.',
     'The trick is FLIP: record where each item is, change the layout, then use a `transform` to start every item back where it was and animate the transform to zero. The layout changes once; only cheap transforms move.',
   ],
-  why: 'When a filter is applied and nine cards silently rearrange, the eye has no idea which card went where, so people re-scan the whole grid. Motion carries identity: you can watch your card slide two slots over. Kanban boards, photo grids and to-do lists that reorder on completion all rely on it to stay legible.',
+  why: 'When a filter applies and nine cards silently rearrange, nobody can tell which card went where, so they re-scan the grid. Motion carries identity: Kanban boards and photo grids let you watch your card slide over.',
   rules: [
     'Animate transforms, never top/left/width, so it stays at 60fps.',
     'Move survivors, fade newcomers in and leavers out.',
@@ -41,6 +41,12 @@ export default term({
     animate: toggle({ label: 'Animate layout', value: true }),
     filter: choice({ label: 'Show', options: { all: 'All', warm: 'Warm', cool: 'Cool' }, value: 'all' }),
     shuffle: action({ label: 'Shuffle' }),
+  },
+
+  spot: {
+    scene: 'A colour palette being reshuffled',
+    broken: { animate: false },
+    answer: 'The cards teleport to new slots, so nobody can tell which went where and the whole grid must be re-read. Gliding each card from its old slot to its new one (FLIP) keeps every card trackable.',
   },
 
   demo(stage, kit) {
@@ -105,12 +111,15 @@ export default term({
     return (s, changed) => {
       animate = s.animate;
       let moved = 0;
+      const shuffle = () => flip(() => {
+        const list = cards();
+        for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+        grid.append(...list);
+      });
+      // Spot the problem hides the Shuffle button, so shuffle twice for the reader.
+      if (kit.quiz && (changed === null || changed === 'animate')) { kit.after(900, shuffle); kit.after(2700, shuffle); }
       if (changed === 'shuffle') {
-        moved = flip(() => {
-          const list = cards();
-          for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-          grid.append(...list);
-        });
+        moved = shuffle();
       } else if (changed === 'filter' || changed === null) {
         moved = flip(() => cards().forEach((c) => { c.hidden = s.filter !== 'all' && c.dataset.t !== s.filter; }));
       }

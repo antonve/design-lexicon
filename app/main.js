@@ -26,12 +26,15 @@ export function parse(hash) {
 let current = null;
 /** @type {Map<string, number>} scroll position per hash, so Back lands where you left (back behaviour). */
 const scrolls = new Map();
-let lastHash = location.hash;
+/** Set by the "/" shortcut on another page: focus search once the index has rendered. */
+let focusSearch = false;
 
-async function render() {
-  scrolls.set(lastHash, scrollY);
-  const prevHash = lastHash;
-  lastHash = location.hash;
+/** @param {HashChangeEvent} [e] */
+async function render(e) {
+  // oldURL, not a remembered hash: views rewrite their own hash with replaceState (index search/filter), and the
+  // scroll position must be saved under the URL the reader will come Back to.
+  const prevHash = e ? new URL(e.oldURL).hash : '';
+  if (e) scrolls.set(prevHash, scrollY);
   const route = parse(location.hash);
   current?.abort();
   const ctl = (current = new AbortController());
@@ -53,7 +56,16 @@ async function render() {
     a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${location.hash.split('/')[1]?.split('?')[0] ?? ''}`);
   }
   if (!sameView && prevHash !== '' && route.view !== 'index') h1?.focus({ preventScroll: true });
+  if (focusSearch && route.view === 'index') document.getElementById('search')?.focus();
+  focusSearch = false;
 }
+
+/** One icon per state, so the toggle gives feedback even where its text label is hidden (narrow screens). */
+const ICONS = {
+  system: '<circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/>',
+  light: '<circle cx="10" cy="10" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2v2.2M10 15.8V18M2 10h2.2M15.8 10H18M4.3 4.3l1.6 1.6M14.1 14.1l1.6 1.6M4.3 15.7l1.6-1.6M14.1 5.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  dark: '<path d="M16.2 12.6A6.8 6.8 0 0 1 7.4 3.8a6.8 6.8 0 1 0 8.8 8.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+};
 
 /** Theme: system by default; the header toggle cycles system -> light -> dark, stored in localStorage. */
 function initTheme() {
@@ -65,6 +77,7 @@ function initTheme() {
   const apply = () => {
     if (scheme === 'system') delete document.documentElement.dataset.scheme;
     else document.documentElement.dataset.scheme = scheme;
+    btn.querySelector('svg').innerHTML = ICONS[scheme];
     btn.querySelector('span').textContent = label[scheme];
     btn.setAttribute('aria-label', `Colour theme: ${label[scheme]}. Change theme`);
   };
@@ -81,11 +94,11 @@ function initShortcuts() {
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     const t = /** @type {HTMLElement} */ (e.target);
-    if (t.closest('input, textarea, select, [contenteditable], .demo')) return;
+    if (t.closest('input, textarea, select, [contenteditable], .demo') || document.querySelector('dialog[open]')) return;
     if (e.key === '/') {
       e.preventDefault();
-      if (parse(location.hash).view !== 'index') location.hash = '#/';
-      requestAnimationFrame(() => document.getElementById('search')?.focus());
+      if (parse(location.hash).view === 'index') document.getElementById('search')?.focus();
+      else { focusSearch = true; location.hash = '#/'; }
     } else if (e.key === 'r') {
       location.hash = `#/term/${randomTerm().slug}`;
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {

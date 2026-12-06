@@ -3,7 +3,7 @@ import { term, choice, toggle } from '../kit/term.js';
 const CASES = {
   happy: { label: 'Happy path', short: 'Happy', name: 'Ana Duarte', mail: 'ana@studio.co', ticket: null },
   long: { label: 'Long name', short: 'Long', name: 'Maximiliana Oyelaran-Whitfield de Castellanos', mail: 'maximiliana.oyelaran-whitfield@studio.co',
-    ticket: ['QA-14', 'Long names push the Remove button off the card.', 'Truncate with an ellipsis; show the full name on hover.'] },
+    ticket: ['QA-14', 'Long names push the Remove button off the card.', 'Wrap the name to a second line; the full name also shows in the member’s detail view.'] },
   nophoto: { label: 'No photo', short: 'No photo', name: 'Kofi Mensah', mail: 'kofi@studio.co', photo: false,
     ticket: ['QA-15', 'Missing photo shows a broken image and its file name.', 'Fall back to initials on a tinted circle.'] },
   error: { label: 'Invite failed', short: 'Error', name: 'Lena Park', mail: 'lena@studio.co',
@@ -20,17 +20,17 @@ const row = (c, key, fixed) => {
     ? (fixed ? '<span class="err">Invite not delivered. <u>Retry</u></span>' : '<span class="err raw">Error 500</span>')
     : `<span class="mail">${c.mail}</span>`;
   return `<div class="member test ${key} ${fixed ? 'fixed' : 'bug'}" ${key === 'long' && !fixed ? 'data-overflow-ok' : ''}>
-      ${av}<div class="info${broken ? ' shove' : ''}"><b title="${c.name}">${c.name}</b>${sub}</div>
+      ${av}<div class="info${broken ? ' shove' : ''}"><b>${c.name}</b>${sub}</div>
       <span class="role">Editor ▾</span><span class="rm">Remove</span></div>`;
 };
 
 export default term({
-  hook: 'Before it ships, try to break it: long names, no photo, slow network, errors',
+  hook: 'Before it ships, try to break it: long names, no photo, failed requests',
   explain: [
     'Design QA is the review where the designer checks the real, built feature before release: not only "does it match the mock" but "does it hold up" across every state, edge case, theme and screen size the mock never showed.',
     'The mock has the happy path: a short name, a nice photo, a fast network. Real data has 45-character names, missing photos, failed requests and empty lists. A QA pass feeds those in on purpose and files a ticket for each break, with what was expected.',
   ],
-  why: 'Users meet the edge cases on day one, and those are the moments that make a product feel flimsy. A one-hour QA pass with a checklist catches the overflowing name or the raw "Error 500" while it is still a two-line fix rather than a support ticket.',
+  why: 'Users meet the edge cases on day one, and those moments make a product feel flimsy. A one-hour QA pass with a checklist catches the overflowing name or raw “Error 500” while it’s still a two-line fix.',
   rules: [
     'Test every component with long, short, missing and localised content.',
     'Check loading, empty, error and success states, not only the happy path.',
@@ -82,6 +82,7 @@ export default term({
         .info b, .mail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
         .long.bug .info b, .long.bug .mail { overflow: visible; }
         .long.bug .info { flex: none; white-space: nowrap; }
+        .long.fixed .info b { white-space: normal; overflow-wrap: anywhere; }
         .mail { color: var(--ink-muted); }
         .err { color: var(--danger); }
         .err u { font-weight: 600; text-underline-offset: 2px; }
@@ -129,7 +130,7 @@ export default term({
       const t = c.ticket;
       ticket.classList.toggle('ok', !t || s.fixed);
       ticket.innerHTML = !t
-        ? '<h4><span class="id">PASS</span>Happy path</h4><p>Short name, real photo, fast network. It matches the mock, which is exactly why it proves little. Try the other cases.</p>'
+        ? '<h4><span class="id">PASS</span>Happy path</h4><p>Short name, real photo, no errors. It matches the mock, which is exactly why it proves little. Try the other cases.</p>'
         : s.fixed
           ? `<h4><span class="id">${t[0]} ✓</span>Verified</h4><p class="exp"><b>Now:</b> ${t[2]}</p>`
           : `<h4><span class="id">${t[0]}</span>Bug</h4><p>${t[1]}</p><p class="exp"><b>Expected:</b> ${t[2]}</p>`;

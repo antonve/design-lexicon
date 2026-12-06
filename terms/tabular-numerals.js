@@ -15,7 +15,7 @@ export default term({
     'Most fonts draw digits at their natural width: a 1 is skinny, an 8 is wide. That looks nice inside a sentence, but in a column the decimal points stagger, and in a ticking timer the whole number shuffles sideways every time a digit changes.',
     'Tabular numerals are alternate digits that all share one width, like a monospace font for numbers only. Turn them on with `font-variant-numeric: tabular-nums`.',
   ],
-  why: 'Tables, prices, timers, scores and dashboards are read by comparing digits vertically and watching them change. Proportional figures make a column of amounts look ragged and make a countdown jitter like it is broken. Every good banking app, stopwatch and stock ticker uses tabular figures.',
+  why: 'Proportional figures make a column of amounts look ragged and a countdown jitter like it is broken. That is why banking apps, stopwatches and stock tickers all use tabular figures.',
   rules: [
     'Use `tabular-nums` in tables, prices, timers, counters and anything that updates live.',
     'Right-align numeric columns so the decimal points line up.',
@@ -42,13 +42,20 @@ export default term({
     tick: action({ label: 'Update numbers' }),
   },
 
+  spot: {
+    scene: 'A spending summary and a lap timer in a finance app',
+    broken: { figs: 'proportional' },
+    fixed: { figs: 'tabular' },
+    answer: 'Each digit has its own width, so the decimal points zig-zag down the column and the timer shuffles sideways as it counts. Tabular figures give every digit the same width, so columns align and the timer holds still.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
-        .wrap { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start; }
+        .wrap { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: stretch; }
         .wrap.p * { font-variant-numeric: proportional-nums; }
         .wrap.t * { font-variant-numeric: tabular-nums; }
-        .watch { padding: var(--space-5) var(--space-4); display: grid; gap: var(--space-3); justify-items: center; }
+        .watch { padding: var(--space-5) var(--space-4); display: grid; gap: var(--space-3); justify-items: center; align-content: center; }
         .clock { font: 300 clamp(44px, 13cqi, 64px)/1 var(--font-ui); letter-spacing: -.02em; }
         .watch .label { display: flex; gap: var(--space-2); align-items: center; }
         .dot { inline-size: 8px; block-size: 8px; border-radius: 99px; background: var(--danger); }
@@ -74,7 +81,7 @@ export default term({
             <tr class="total"><th scope="row">Total</th><td></td></tr></tbody>
         </table>
       </div>
-      <p class="say muted" aria-live="polite"></p>`;
+      <p class="say caption" aria-live="polite"></p>`;
     const wrap = stage.querySelector('.wrap');
     const out = stage.querySelector('.clock');
     const tds = [...stage.querySelectorAll('td')];

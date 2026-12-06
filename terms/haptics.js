@@ -5,7 +5,7 @@ const FEEL = {
   tick: { name: 'Selection tick', when: 'a detent, a toggle', pattern: [8], amp: [0.35] },
   light: { name: 'Light impact', when: 'a switch snapping on', pattern: [14], amp: [0.55] },
   success: { name: 'Success', when: 'payment went through', pattern: [16, 70, 28], amp: [0.5, 0.9] },
-  error: { name: 'Error', when: 'wrong passcode', pattern: [30, 45, 30, 45, 60], amp: [0.9, 0.9, 1] },
+  error: { name: 'Error', when: 'wrong passcode', pattern: [30, 45, 30, 45, 45], amp: [0.9, 0.9, 1] },
 };
 
 export default term({
@@ -14,7 +14,7 @@ export default term({
     'Haptics are small vibrations that confirm what happened on screen. A crisp tick when a picker snaps to the next value, a soft double tap when a payment succeeds, a heavier triple buzz when a passcode is wrong.',
     'Like sound design, the patterns form a vocabulary: short and light for routine moments, longer or repeated for outcomes that matter. On the web, `navigator.vibrate()` works on Android; native platforms offer richer, named feedback types.',
   ],
-  why: 'Haptics let people feel an outcome without looking, which matters on a phone held at arm\'s length or in a pocket. Apple Pay\'s double tap and the detent clicks of an iOS time picker make software feel like hardware. Overused, they become noise and drain the battery, so reserve them for moments the user would want to feel.',
+  why: 'Haptics let people feel an outcome without looking, phone at arm\'s length or in a pocket. Apple Pay\'s double tap and the iOS time picker\'s detents make software feel like hardware; overused, they are noise.',
   rules: [
     'Match strength to meaning: light ticks for selection, distinct patterns for success and error.',
     'Fire on the moment of change (snap, commit), never continuously while dragging.',
@@ -55,7 +55,7 @@ export default term({
         .sw::after { content: ''; position: absolute; top: 3px; left: 3px; inline-size: 24px; block-size: 24px; border-radius: 99px; background: var(--surface-raised); box-shadow: var(--shadow-1); transition: translate var(--dur-2) var(--ease-spring); }
         .sw[aria-checked="true"] { background: var(--accent); }
         .sw[aria-checked="true"]::after { translate: 20px 0; }
-        .timer { display: grid; gap: 6px; }
+        .timer { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 6px; }
         .timer output { font: 650 var(--step-1)/1 var(--font-display); font-variant-numeric: tabular-nums; }
         .timer input { inline-size: 100%; accent-color: var(--accent); }
         .pay { inline-size: 100%; }

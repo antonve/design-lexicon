@@ -8,7 +8,7 @@ export default term({
     'Drag and drop needs signals at every stage. Before: a grip handle and a grab cursor say "this moves". During: the item lifts with a shadow and follows your pointer, and its neighbours slide apart to open a gap. After: it settles into the gap instead of teleporting.',
     'Without those cues, people do not know they can drag, cannot tell whether they picked anything up, and only learn where it went after they let go.',
   ],
-  why: 'Drag and drop is invisible by default: nothing on a plain list says you can reorder it. Affordances turn a hidden gesture into an obvious one and make the outcome predictable before release, which prevents the drop-it-in-the-wrong-place-and-try-again loop. Trello, Notion and every mail client with draggable rows use the same lift, gap and settle.',
+  why: 'Nothing on a plain list says you can reorder it. Affordances make the hidden gesture obvious and the landing spot predictable before release, which is why Trello, Notion and mail clients share one lift, gap and settle.',
   rules: [
     'Show a grip handle (⋮⋮) and a grab cursor on draggable items.',
     'Lift the dragged item: stronger shadow, scale about 1.03, follow the pointer 1:1.',
@@ -41,15 +41,14 @@ export default term({
         p, h3, h4, pre { margin: 0; }
         .card { padding: var(--space-4); max-inline-size: 460px; margin-inline: auto; }
         .card h3 { font: 650 var(--step-1)/1.1 var(--font-display); margin-block-end: var(--space-3); }
-        .list { display: grid; gap: 8px; touch-action: none; }
+        .list { display: grid; gap: 8px; }
         .item { display: flex; align-items: center; gap: var(--space-3); min-block-size: 52px; padding-inline: 6px var(--space-3); border-radius: var(--radius-2);
                 background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--line); user-select: none; position: relative; }
         .item b { flex: 1; font-weight: 550; font-size: var(--step--1); }
         .item .chip { font-size: var(--step--2); }
         .tick { inline-size: 18px; block-size: 18px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--line-strong); flex: none; }
-        .handle { inline-size: 32px; block-size: 40px; border: 0; border-radius: var(--radius-1); background: none; color: var(--ink-faint); display: grid; place-items: center; cursor: grab; flex: none; }
+        .handle { inline-size: 32px; block-size: 40px; border: 0; border-radius: var(--radius-1); background: none; color: var(--ink-faint); display: grid; place-items: center; cursor: grab; flex: none; touch-action: none; }
         .handle svg { inline-size: 12px; }
-        .on .item { cursor: grab; }
         .on .item:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
         .on .item:hover .handle { color: var(--ink); }
         .off .handle { opacity: 0; }
@@ -117,7 +116,7 @@ export default term({
     };
 
     list.addEventListener('pointerdown', (e) => {
-      const row = e.target.closest('.item');
+      const row = e.target.closest('.handle')?.closest('.item'); // drag by the grip; the rest of the row scrolls the page on touch
       if (!row || scripted || kb) return;
       row.setPointerCapture(e.pointerId);
       begin(row, e.clientY);

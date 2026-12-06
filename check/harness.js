@@ -7,6 +7,7 @@
 
 import { load, mountThumb, mountDemo } from '../app/host.js';
 import { bySlug } from '../app/catalog.js';
+import { giveaway } from './giveaway.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const params = new URLSearchParams(location.search);
@@ -32,6 +33,24 @@ function hasName(el, root) {
   if (!el.matches('input, select, textarea') && el.textContent.trim()) return true;
   if (el.matches('input, textarea') && el.getAttribute('placeholder')) return 'placeholder';
   return false;
+}
+
+/** Text a reader can see in the stage: rendered text nodes and form values, minus .caption (hidden in quiz mode). */
+function visibleText(stage) {
+  if (!stage) return '';
+  const out = [];
+  const walker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!el || !n.textContent.trim() || el.closest('.caption, style, script, title, desc')) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    out.push(n.textContent.trim());
+  }
+  for (const el of stage.querySelectorAll('input, textarea')) {
+    if (el.closest('.caption') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (!['checkbox', 'radio', 'range', 'hidden'].includes(el.type)) out.push(el.value || el.placeholder || '');
+  }
+  return out.join(' ').replace(/\s+/g, ' ');
 }
 
 async function testOne(slug) {
@@ -117,6 +136,24 @@ async function testOne(slug) {
   // teardown
   ctl.abort();
   host.remove();
+
+  // Spot the problem: mounted as the quiz shows it (broken state, controls and .caption hidden), the stage must not
+  // print the answer. Rule in check/giveaway.js.
+  const spot = loaded.term.spot;
+  if (spot) {
+    const qHost = Object.assign(document.createElement('div'), { className: 'demo-frame' });
+    sheetEl.append(qHost);
+    const qCtl = new AbortController();
+    mountDemo(qHost, loaded.term, { signal: qCtl.signal, onError: (e) => add('error', `quiz mount threw: ${e?.message ?? e}`), quiz: true, initial: spot.broken });
+    await sleep(400);
+    const text = visibleText(qHost.querySelector('.demo-stage')?.shadowRoot?.querySelector('.stage'));
+    const hit = giveaway(slug, text);
+    const at = hit ? Math.max(0, text.toLowerCase().search(hit.split(' ')[0])) : 0;
+    if (hit) add('spot-leak', `in quiz mode the broken stage shows "${hit}", which names the answer. Hide it when kit.quiz is true or move it into class="caption". Seen in: "…${text.slice(Math.max(0, at - 60), at + 80)}…"`);
+    if (!qHost.querySelector('.demo-controls')?.hidden) add('spot-leak', 'controls panel is visible in quiz mode');
+    qCtl.abort();
+    qHost.remove();
+  }
   await sleep(150);
   const after = window.__leaks.snapshot();
   for (const k of ['timers', 'frames', 'listeners']) {

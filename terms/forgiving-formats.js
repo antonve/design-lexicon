@@ -12,7 +12,7 @@ export default term({
     'A forgiving format accepts input in any reasonable shape and normalises it behind the scenes. A phone number with spaces, dots, brackets or a country code is still the same phone number.',
     'The work moves from the person to the code: strip what does not matter (spaces, dashes, a leading `+1`), then show the cleaned value back so people can see you understood.',
   ],
-  why: 'Strict formats reject correct answers for cosmetic reasons, and every rejection feels like the user’s fault. Forgiving fields finish faster and fail less. That is why good checkouts take card numbers with or without spaces and dates as “3/7”, “03/07” or “March 7”.',
+  why: 'Good checkouts take card numbers with or without spaces. Strict formats reject correct answers over punctuation, and every rejection feels like the user’s fault; forgiving fields finish faster and fail less.',
   rules: [
     'Strip spaces, dashes, dots and brackets before you validate.',
     'Echo the normalised value back so people can confirm it.',
@@ -42,6 +42,13 @@ export default term({
     field: choice({ label: 'The field is', options: { strict: 'Strict', forgiving: 'Forgiving' }, value: 'strict' }),
   },
 
+  spot: {
+    scene: 'A phone number field on a sign-up form',
+    broken: { field: 'strict' },
+    fixed: { field: 'forgiving' },
+    answer: 'The field rejects a correct number because of brackets and spaces, and accepts only one of six common ways to write it. Strip the punctuation in code and show the tidy number back.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -68,7 +75,7 @@ export default term({
         .way.yes .mark { color: var(--success); }
         .way.no { background: color-mix(in oklch, var(--danger) 8%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--danger) 40%, transparent); }
         .way.no .mark { color: var(--danger); }
-        .note { text-align: center; font-size: var(--step--1); color: var(--ink-muted); text-wrap: balance; }
+        .note { margin: 0; }
       </style>
       <div class="wrap">
         <div class="card raised">
@@ -80,7 +87,7 @@ export default term({
           <div class="ways-top"><span class="label">Six ways people write one number</span><span class="score"></span></div>
           <div class="chips">${WAYS.map((w) => `<button class="way" type="button" data-v="${w}" aria-label="Try ${w}"><span class="mark" aria-hidden="true"></span>${w}</button>`).join('')}</div>
         </div>
-        <p class="note"></p>
+        <p class="note caption"></p>
       </div>`;
     const input = stage.querySelector('input'), msg = stage.querySelector('.msg'), score = stage.querySelector('.score'), note = stage.querySelector('.note');
     const chips = [...stage.querySelectorAll('.way')];
@@ -94,7 +101,7 @@ export default term({
       if (!v.trim()) { cls = 'wait'; text = 'Type a number, or tap one of the ways below.'; }
       else if (ok(v)) { cls = 'yes'; text = mode === 'strict' ? '✓ Accepted.' : `✓ Got it: <b>${pretty(d)}</b>`; }
       else if (mode === 'forgiving' && d.length < 10 && !/[^\d\s().+-]/.test(v)) { cls = 'wait'; text = `Keep going: ${d.length} of 10 digits.`; }
-      else { cls = 'no'; text = mode === 'strict' ? '✕ Invalid format. Use <b class="nw">XXX-XXX-XXXX</b>.' : '✕ That doesn’t look like a phone number.'; }
+      else { cls = 'no'; text = mode === 'strict' ? '✕ Invalid phone number. Use <b class="nw">XXX-XXX-XXXX</b>.' : '✕ That doesn’t look like a phone number.'; }
       input.className = cls === 'wait' ? '' : cls;
       input.setAttribute('aria-invalid', String(cls === 'no'));
       msg.className = `msg ${cls}`;

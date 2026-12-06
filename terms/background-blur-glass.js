@@ -15,7 +15,7 @@ export default term({
     'Background blur (`backdrop-filter: blur()`) blurs whatever sits behind an element, usually a header, tab bar or sheet, and lays a semi-transparent tint over it.',
     'Two dials do all the work. Blur turns busy content into soft colour so text on top stays legible. Tint sets how much of the surface colour you lay over it, which keeps contrast steady no matter what scrolls past.',
   ],
-  why: 'Glass keeps context: as you scroll, you can still sense the photo or message sliding under the toolbar, so the bar feels like part of the page rather than a wall. It is the signature of modern phone and desktop UIs. Get it wrong and you get either an unreadable smear or a plain grey bar that cost GPU for nothing.',
+  why: 'Glass keeps context: you still sense the feed sliding under the toolbar, so the bar feels part of the page, not a wall. Get it wrong and you get an unreadable smear, or a grey bar that cost GPU for nothing.',
   rules: [
     'Pair blur 12–30px with a 50–80% surface tint; never blur without tint.',
     'Use glass only for things that float over moving content: bars, sheets, menus.',
@@ -28,7 +28,7 @@ export default term({
     <circle class="fill-accent" cx="46" cy="46" r="30"/>
     <circle class="fill-ink" cx="108" cy="64" r="24" opacity=".6"/>
     <circle class="fill-accent-soft" cx="124" cy="24" r="16"/>
-    <g style="filter: blur(5px); clip-path: inset(48px 0 0 0)">
+    <g style="filter: blur(5px); clip-path: inset(32px 0 0 0)">
       <circle class="fill-accent" cx="46" cy="46" r="30"/>
       <circle class="fill-ink" cx="108" cy="64" r="24" opacity=".6"/>
     </g>
@@ -44,7 +44,13 @@ export default term({
     tint: range({ label: 'Tint', min: 0, max: 100, step: 5, value: 60, unit: '%' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A photo feed with a see-through header and player bar',
+    broken: { blur: 0, tint: 15 },
+    answer: 'The bars are see-through but not frosted, so every photo edge fights the title letter for letter. Blur 12–30px plus a 50–80% tint turns the detail into soft colour.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         .phone { --b: 20px; --t: 60%; position: relative; block-size: 330px; max-inline-size: 560px; margin-inline: auto; border-radius: var(--radius-4);
@@ -58,10 +64,10 @@ export default term({
         .search { margin-inline-start: auto; block-size: 34px; min-inline-size: 0; flex: 0 1 160px; border-radius: 99px; padding-inline: var(--space-3);
           display: flex; align-items: center; font-size: var(--step--1); color: var(--ink-muted);
           background: color-mix(in oklch, var(--ink) 8%, transparent); }
-        .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); padding: var(--space-2); }
-        .tile { aspect-ratio: 4 / 5; border-radius: var(--radius-2); display: flex; align-items: flex-end; padding: var(--space-3);
+        .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 150px; gap: var(--space-2); padding: var(--space-2); }
+        .tile { border-radius: var(--radius-2); display: flex; align-items: flex-end; padding: var(--space-3);
           color: oklch(99% 0 0); font: 600 var(--step--1)/1.2 var(--font-ui); text-shadow: 0 1px 6px oklch(0% 0 0 / .5); }
-        .tile:nth-child(3n + 1) { aspect-ratio: 4 / 3; grid-column: span 2; }
+        .tile:nth-child(3n + 1) { grid-column: span 2; }
         .dock { position: sticky; inset-block-end: var(--space-3); margin: var(--space-3); margin-block-start: -80px; display: flex; align-items: center; gap: var(--space-3);
           padding: var(--space-2) var(--space-3); border-radius: 99px; backdrop-filter: blur(var(--b)) saturate(160%);
           background: color-mix(in oklch, var(--surface) var(--t), transparent);
@@ -88,6 +94,8 @@ export default term({
     const num = stage.querySelector('.num');
     const verdict = stage.querySelector('.verdict');
     const note = stage.querySelector('.note');
+    // Quiz mode: the verdict names the state.
+    if (kit.quiz) stage.querySelector('.read').style.display = 'none';
 
     return (s) => {
       phone.style.setProperty('--b', `${s.blur}px`);
@@ -103,7 +111,7 @@ export default term({
               ? ['Too clear', 'Blur without tint: pretty, but contrast swings with every photo that slides past.']
               : ['Glass', 'Detail turns to soft colour, the text stays crisp, and you can still feel the feed moving underneath.'];
       verdict.textContent = v;
-      note.textContent = `${n} Scroll the feed to test it.`;
+      note.textContent = s.blur === 20 && s.tint === 60 ? `${n} Scroll the feed to test it.` : n;
     };
   },
 });

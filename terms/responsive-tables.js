@@ -24,12 +24,13 @@ export default term({
     'Data tables are wide by nature, and a phone is 320–430px across. There are three honest answers: let the table scroll sideways with the key column pinned, turn each row into a labelled card, or show only the most important columns and reveal the rest on demand.',
     'The same HTML `<table>` can do all three with CSS alone: an `overflow-x: auto` wrapper with a `position: sticky` first cell, or `display: block` rows with `content: attr(data-label)` for the card version.',
   ],
-  why: 'The default, letting the browser squeeze every column to fit, gives you 50px columns where names break mid-word and numbers wrap onto two lines. People pinch, zoom and give up. Your bank’s transactions screen is a sighting: on a phone it shows date, payee and amount, and every other column waits behind a tap.',
+  why: 'Squeezing every column to fit gives 50px columns where names break mid-word and totals wrap, so people pinch, zoom and give up. Your bank’s app does this: date, payee and amount, and the rest one tap away.',
   rules: [
     'Never let a column get narrower than its longest word or number.',
     'Scroll when people compare down columns; pin the first column so rows keep their names.',
     'Stack into cards when people read one record at a time.',
     'Pick at most 3 columns for a phone and put the rest one tap away.',
+    'If CSS changes a table’s `display`, restore its table roles with ARIA.',
   ],
   related: ['data-tables', 'tabular-numerals', 'progressive-disclosure', 'truncation-line-clamp', 'breakpoints'],
 
@@ -57,10 +58,17 @@ export default term({
   thumbAlt: 'A grid of rows and columns with an arrow pointing to the same rows rebuilt as two stacked cards of label and value pairs',
 
   controls: {
-    mode: choice({ label: 'On a phone', options: { squash: 'Squash', scroll: 'Scroll', stack: 'Stack', priority: 'Prioritize' }, value: 'squash' }),
+    mode: choice({ label: 'On a phone', options: { squash: 'Squash', scroll: 'Scroll', stack: 'Stack', priority: 'Prioritise' }, value: 'squash' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'The orders screen of a shop’s admin app, on a phone',
+    broken: { mode: 'squash' },
+    fixed: { mode: 'priority' },
+    answer: 'Six columns forced into 320px: names break mid-word and totals wrap. Keep the columns people scan for and put the rest one tap away (or scroll sideways, or stack into cards).',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, h4, p, ul, figure { margin: 0; }
@@ -74,12 +82,13 @@ export default term({
         .area { position: relative; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
         .scroller { overflow-x: clip; }
         table { border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 1.3; }
-        th { font: 700 11px / 1.2 var(--font-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-muted); text-align: start; background: var(--surface-2); }
+        th { font: 650 12px / 1.2 var(--font-ui); color: var(--ink-muted); text-align: start; background: var(--surface-2); }
+        .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         th, td { padding: 10px 8px; border-block-end: 1px solid var(--line); vertical-align: top; }
         .num { text-align: end; font-variant-numeric: tabular-nums; }
         td.c-order { font-weight: 700; }
         .st { display: inline-block; padding: 2px 8px; border-radius: 99px; font: 650 11px / 1.4 var(--font-ui); background: var(--accent-soft); color: var(--accent-ink); }
-        .st.Pending { background: color-mix(in oklab, var(--warning) 20%, transparent); color: var(--warning); }
+        .st.Pending { background: color-mix(in oklab, var(--warning) 20%, transparent); color: color-mix(in oklab, var(--warning) 55%, var(--ink)); }
         .st.Delivered { background: color-mix(in oklab, var(--success) 16%, transparent); color: var(--success); }
         .st.Refunded { background: var(--surface-2); color: var(--ink-muted); }
         .c-more, .detail { display: none; }
@@ -87,7 +96,7 @@ export default term({
         /* 1. squash: every column forced to fit */
         .m-squash table { inline-size: 100%; table-layout: fixed; }
         .m-squash th, .m-squash td { padding: 8px 4px; overflow-wrap: anywhere; }
-        .m-squash th { font-size: 9px; letter-spacing: 0; }
+        .m-squash th { font-size: 10px; }
         .m-squash .st { padding: 0; background: none; border-radius: 0; }
 
         /* 2. scroll: real width, pinned first column, edge fade */
@@ -101,6 +110,7 @@ export default term({
         .m-scroll .fade { opacity: 1; }
         .hint { display: none; padding: 10px 16px; font: 600 12px / 1 var(--font-ui); color: var(--accent-ink); }
         .m-scroll .hint { display: block; }
+        @media (pointer: fine) { .m-scroll .hint { display: none; } }
 
         /* 3. stack: each row is a card, each cell labels itself */
         .m-stack table, .m-stack tbody, .m-stack tr { display: block; }
@@ -108,7 +118,7 @@ export default term({
         .m-stack tbody { display: grid; gap: 10px; padding: 12px; }
         .m-stack tr.rec { display: grid; grid-template-columns: auto 1fr; padding: 4px 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
         .m-stack td { display: contents; }
-        .m-stack td::before { content: attr(data-label); text-align: start; padding: 7px 0; font: 600 11px / 1.6 var(--font-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-muted); border-block-end: 1px solid var(--line); }
+        .m-stack td::before { content: attr(data-label); text-align: start; padding: 7px 0; font: 600 12px / 1.6 var(--font-ui); color: var(--ink-muted); border-block-end: 1px solid var(--line); }
         .m-stack td > span { padding: 7px 0 7px 12px; text-align: end; border-block-end: 1px solid var(--line); }
         .m-stack td:nth-last-child(2) > span, .m-stack td:nth-last-child(2)::before { border-block-end: 0; }
         .m-stack td.c-more { display: none; }
@@ -121,7 +131,7 @@ export default term({
         .m-priority tr.detail.open { display: table-row; }
         .detail td { padding: 0 12px 12px; background: var(--surface-2); color: var(--ink-muted); font-size: 12.5px; }
         .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; padding-block-start: 10px; }
-        .detail dt { font: 600 11px / 1.5 var(--font-ui); text-transform: uppercase; letter-spacing: .05em; }
+        .detail dt { font: 600 12px / 1.5 var(--font-ui); }
         .detail dd { margin: 0; color: var(--ink); }
         .more { display: grid; place-items: center; inline-size: 40px; block-size: 40px; border: 0; padding: 0; border-radius: 99px; background: none; color: var(--ink-muted); cursor: pointer; }
         .more:hover { background: var(--surface-2); }
@@ -144,12 +154,13 @@ export default term({
             <div class="area">
               <p class="hint" aria-hidden="true">Swipe sideways for more →</p>
               <div class="scroller" data-overflow-ok>
-                <table>
-                  <thead><tr>${COLS.map(([k, n, c]) => `<th class="c-${k} ${c}" scope="col">${n}</th>`).join('')}<th class="c-more"><span hidden>Details</span></th></tr></thead>
-                  <tbody>${ROWS.map((r, i) => `
-                    <tr class="rec">${COLS.map(([k, n, c]) => `<td class="c-${k} ${c}" data-label="${n}"><span>${k === 'status' ? `<span class="st ${r[k]}">${r[k]}</span>` : r[k]}</span></td>`).join('')}
-                      <td class="c-more"><button class="more" aria-expanded="false" aria-controls="d${i}" aria-label="Details for order ${r.order}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></td></tr>
-                    <tr class="detail" id="d${i}"><td colspan="4"><dl><dt>Customer</dt><dd>${r.customer}</dd><dt>Date</dt><dd>${r.date}</dd><dt>Items</dt><dd>${r.items}</dd></dl></td></tr>`).join('')}
+                <!-- Explicit roles: the stacked view changes display, which strips the native table semantics. -->
+                <table role="table" aria-label="Orders this week">
+                  <thead role="rowgroup"><tr role="row">${COLS.map(([k, n, c]) => `<th class="c-${k} ${c}" scope="col" role="columnheader">${n}</th>`).join('')}<th class="c-more" role="columnheader"><span class="sr">Details</span></th></tr></thead>
+                  <tbody role="rowgroup">${ROWS.map((r, i) => `
+                    <tr class="rec" role="row">${COLS.map(([k, n, c]) => `<td class="c-${k} ${c}" data-label="${n}" role="cell"><span>${k === 'status' ? `<span class="st ${r[k]}">${r[k]}</span>` : r[k]}</span></td>`).join('')}
+                      <td class="c-more" role="cell"><button class="more" aria-expanded="false" aria-controls="d${i}" aria-label="Details for order ${r.order}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></td></tr>
+                    <tr class="detail" id="d${i}" role="row"><td colspan="4" role="cell"><dl><dt>Customer</dt><dd>${r.customer}</dd><dt>Date</dt><dd>${r.date}</dd><dt>Items</dt><dd>${r.items}</dd></dl></td></tr>`).join('')}
                   </tbody>
                 </table>
               </div>
@@ -166,6 +177,7 @@ export default term({
     const $ = (s) => stage.querySelector(s);
     const screen = $('.screen'), scroller = $('.scroller'), fade = $('.fade');
     const verdict = $('.verdict'), stat = $('.stat'), note = $('.note');
+    if (kit.quiz) $('.read').style.display = 'none'; // the verdict panel would name the fault
     stage.querySelectorAll('.more').forEach((b) => b.addEventListener('click', () => {
       const open = b.getAttribute('aria-expanded') !== 'true';
       b.setAttribute('aria-expanded', String(open));

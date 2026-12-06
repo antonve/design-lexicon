@@ -6,7 +6,7 @@ export default term({
     'Whitespace (or negative space) is the empty area between and around elements. It does not have to be white; it is any space with nothing in it.',
     'It does real work: it separates groups, frames the important thing, and slows the reader down enough to take it in. The same content can feel cramped and cheap or calm and expensive with nothing changed but the space.',
   ],
-  why: 'When everything is packed tight, every element competes and nothing wins, so people skim past all of it. Luxury brands and premium product pages lean on huge margins for exactly this reason: space signals that what is left is worth attention.',
+  why: 'Pack everything tight and every element competes, so people skim past all of it. Premium product pages lean on huge margins for exactly this reason: space signals that what is left is worth attention.',
   rules: [
     'Give the most important element the most space around it.',
     'Add space before you add a divider, box or background.',
@@ -34,18 +34,25 @@ export default term({
     reveal: toggle({ label: 'Reveal empty space', value: false }),
   },
 
+  spot: {
+    scene: 'A feature announcement card on a product page',
+    broken: { room: 0, reveal: false },
+    fixed: { room: 60, reveal: false },
+    answer: 'Headline, copy and button are jammed against each other and the card edge, so nothing leads. Generous padding and gaps let the headline breathe and the button stand out.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h2, h3, h4, p, blockquote, figure { margin: 0; }
         .frame { display: grid; place-items: center; min-block-size: 300px; }
-        .panel { --k: 0; inline-size: min(100%, 560px); display: grid; justify-items: start; position: relative;
+        .panel { --k: 0; inline-size: fit-content; max-inline-size: 100%; display: grid; gap: 0; justify-items: start; position: relative;
                  padding: calc(6px + var(--k) * 42px) calc(8px + var(--k) * 48px);
                  transition: padding var(--dur-3) var(--ease-out), background-color var(--dur-2); }
         .panel > * { margin: 0; transition: margin var(--dur-3) var(--ease-out), background-color var(--dur-2), box-shadow var(--dur-2); }
         .over { margin-block-end: calc(2px + var(--k) * 14px); }
         h3 { font: 650 var(--step-3) / 1.05 var(--font-display); letter-spacing: -0.025em; margin-block-end: calc(2px + var(--k) * 14px); inline-size: fit-content; }
-        p { font-size: var(--step--1); max-inline-size: 40ch; line-height: calc(1.25 + var(--k) * .35); margin-block-end: calc(4px + var(--k) * 28px); }
+        .panel p { font-size: var(--step--1); max-inline-size: 40ch; line-height: calc(1.25 + var(--k) * .35); margin-block-end: calc(4px + var(--k) * 28px); }
         .cta { display: flex; flex-wrap: wrap; align-items: center; gap: calc(4px + var(--k) * 16px); }
         .fake { display: inline-flex; align-items: center; min-block-size: 40px; font-size: var(--step--1); }
         .price { font: 500 var(--step--1) / 1.2 var(--font-ui); color: var(--ink-muted); }
@@ -79,15 +86,17 @@ export default term({
     const measure = () => {
       const r = panel.getBoundingClientRect();
       if (!r.width) return;
-      // Inked area = the text/button boxes themselves; everything else in the panel is empty space.
-      const inked = kids.flatMap((c) => (c.classList.contains('cta') ? [...c.children] : [c]))
-        .reduce((sum, el) => { const b = el.getBoundingClientRect(); return sum + b.width * b.height; }, 0);
+      // Count only padding and gaps as empty: each content row is treated as solid across the content width,
+      // so the number tracks the breathing room you add, not the ragged ends of lines.
+      const cs = getComputedStyle(panel);
+      const w = panel.clientWidth - parseFloat(cs.paddingInlineStart) - parseFloat(cs.paddingInlineEnd);
+      const inked = kids.reduce((sum, el) => sum + el.getBoundingClientRect().height * w, 0);
       const empty = Math.round(100 - (inked / (r.width * r.height)) * 100);
-      meter.textContent = `${empty}% empty`;
+      meter.textContent = `${empty}% space`;
       const mood = k < 0.3 ? 'Cramped: every element fights for attention, so none of them wins.'
         : k < 0.7 ? 'Balanced: the headline leads, the button is easy to find, nothing feels squeezed.'
         : 'Generous: calm and expensive-looking. The space itself says "this matters".';
-      caption.textContent = `${empty}% of the panel is empty space. ${mood}`;
+      caption.textContent = `${empty}% of the card is padding and gaps. ${mood}`;
     };
     const ro = new ResizeObserver(measure);
     ro.observe(panel);

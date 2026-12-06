@@ -22,12 +22,12 @@ const ICONS = [
 ];
 
 export default term({
-  hook: 'Design the button for German, not for English: translations grow by a third',
+  hook: 'Design the button for German, not for English: translations grow by a third or more',
   explain: [
     'Translated text is rarely the same length as the English. German and Finnish run 30–40% longer on average, and short labels grow the most: “Save changes” becomes “Änderungen speichern”, almost twice as long. Chinese and Japanese are shorter in characters but taller and denser.',
     'Fixed-width buttons, tabs and table columns that fit the English perfectly will truncate, overlap or wrap mid-word. Developers catch this early with pseudo-localisation: a fake language that accents every letter and pads every string, so overflow shows up before a single word is translated.',
   ],
-  why: 'Truncated labels aren’t cosmetic. “Änderungen spei…” and “Benachrichtig…” are guesses for the reader, and a cut-off “Löschen” next to “Abbrechen” is how people delete things by accident. Every app shipped in more than one language meets this, usually in the bottom tab bar first.',
+  why: 'Truncated labels aren’t cosmetic: “Änderungen s…” is a guess, and a cut-off “Abbrec…” beside “Löschen” is how people delete things by accident. Every app shipped in more than one language meets this.',
   rules: [
     'Leave room for 30–40% growth, and up to 200% for labels under 10 characters.',
     'Size buttons and tabs to their content, with a minimum, never a fixed width.',
@@ -55,7 +55,14 @@ export default term({
     flex: toggle({ label: 'Flexible layout', value: false }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A file manager, freshly translated into German',
+    broken: { lang: 'de', flex: false },
+    fixed: { lang: 'de', flex: true },
+    answer: 'The buttons and tabs were sized for English, so the longer German labels end in “…”, even Cancel in a delete dialog. Sizing to content and letting rows wrap leaves room to grow.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, p { margin: 0; }
@@ -104,6 +111,7 @@ export default term({
         .cmp i { block-size: 8px; border-radius: 99px; background: var(--block); transition: inline-size var(--dur-3) var(--ease-out); }
         .cmp .now i { background: var(--accent); }
         .caption { text-align: start; }
+        [hidden] { display: none; } /* beats this sheet's own display rules, which would otherwise un-hide */
       </style>
       <div class="wrap">
         <div class="app surface fixed" aria-hidden="true">
@@ -116,7 +124,7 @@ export default term({
           </div>
           <div class="tabs">${ICONS.map((d, i) => `<span class="tab"><svg viewBox="0 0 24 24">${d}</svg><span data-k="tab${i}"></span></span>`).join('')}</div>
         </div>
-        <div class="side">
+        <div class="side"${kit.quiz ? ' hidden' : ''}>
           <div class="stat"><b class="grow-n"></b><span class="grow-l"></span></div>
           <div class="stat cut-s"><b class="cut-n"></b><span>labels cut off</span></div>
           <div class="cmp">
@@ -136,7 +144,31 @@ export default term({
     const [barEn, barX] = ['.en', '.xx'].map((c) => stage.querySelector(c));
     const caption = stage.querySelector('.caption');
 
+    let last = null;
+    // Measured, not assumed: re-run when the width changes or the web fonts arrive, so the count matches what is cut.
+    const measure = () => {
+      if (!last) return;
+      const s = last;
+      const cut = slots.filter((el) => el.scrollWidth > el.clientWidth + 1);
+      for (const el of slots) el.classList.toggle('cut', cut.includes(el));
+      cutN.textContent = String(cut.length);
+      cutS.classList.toggle('bad', cut.length > 0);
+      cutS.classList.toggle('good', cut.length === 0);
+      caption.textContent = cut.length
+        ? `${NAME[s.lang]} in a layout sized for English: ${cut.length} ${cut.length === 1 ? 'label ends' : 'labels end'} in “…”${cut.some((el) => ['cancel', 'del'].includes(el.dataset.k)) ? ', including a button in the delete dialog' : ''}.`
+        : s.flex
+          ? `${NAME[s.lang]} fits: buttons and tabs size to their words, and rows wrap before anything is cut.`
+          : s.lang === 'ja'
+            ? 'Japanese is shorter in characters, so it fits, this time. The other languages don’t.'
+            : 'English fits perfectly, because it’s the language the layout was designed in. Try German.';
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(app);
+    kit.signal.addEventListener('abort', () => ro.disconnect());
+    stage.ownerDocument.fonts?.ready.then(() => { if (!kit.signal.aborted) measure(); });
+
     return (s) => {
+      last = s;
       const str = STR[s.lang];
       app.lang = LANG[s.lang];
       app.classList.toggle('fixed', !s.flex);
@@ -145,25 +177,14 @@ export default term({
         const k = el.dataset.k;
         el.textContent = k.startsWith('tab') ? str.tabs[Number(k.slice(3))] : str[k];
       }
-      const cut = slots.filter((el) => el.scrollWidth > el.clientWidth + 1);
-      for (const el of slots) el.classList.toggle('cut', cut.includes(el));
       const pct = Math.round((chars(str) / chars(STR.en) - 1) * 100);
       const max = Math.max(chars(str), chars(STR.en));
       growN.textContent = s.lang === 'en' ? '±0%' : `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`;
       growL.textContent = s.lang === 'en' ? 'the length every layout was designed for' : `characters compared with English`;
-      cutN.textContent = String(cut.length);
-      cutS.classList.toggle('bad', cut.length > 0);
-      cutS.classList.toggle('good', cut.length === 0);
       nm.textContent = s.lang === 'pseudo' ? 'Pseudo' : NAME[s.lang];
       barEn.style.inlineSize = `${(chars(STR.en) / max) * 100}%`;
       barX.style.inlineSize = `${(chars(str) / max) * 100}%`;
-      caption.textContent = cut.length
-        ? `${NAME[s.lang]} in a layout sized for English: ${cut.length} ${cut.length === 1 ? 'label ends' : 'labels end'} in “…”${cut.some((el) => ['cancel', 'del'].includes(el.dataset.k)) ? ', including a button in the delete dialog' : ''}.`
-        : s.flex
-          ? `${NAME[s.lang]} fits: buttons and tabs size to their words, and rows wrap before anything is cut.`
-          : s.lang === 'ja'
-            ? 'Japanese is shorter in characters, so it fits, this time. The other languages don’t.'
-            : 'English fits perfectly, because it’s the language the layout was designed in. Try German.';
+      measure();
     };
   },
 });

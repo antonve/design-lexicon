@@ -21,7 +21,7 @@ export default term({
     'A spring animation does not run for a fixed time along a fixed curve. It simulates a weight on a spring: stiffness pulls the element toward its target, damping bleeds off speed, and the frame-by-frame result is the motion.',
     'Low damping overshoots and wobbles; high damping glides in with no bounce. Because the simulation keeps velocity, a spring can be grabbed mid-flight and thrown again without a jump.',
   ],
-  why: 'Springs feel physical because they are: things settle the way real objects do, and they respond to how hard you flicked them. That is why iOS sheets, map pins and drag-to-dismiss cards are built on springs. A little bounce reads as playful; too much reads as a toy, so most product UI sits near critical damping.',
+  why: 'iOS sheets, map pins and drag-to-dismiss cards run on springs because they settle like real objects and answer how hard you flicked. A little bounce reads as playful; too much reads as a toy.',
   rules: [
     'Start near critical damping (ratio 0.7–1) and add bounce only for playful moments.',
     'Carry the release velocity of a drag or flick into the spring.',
@@ -48,22 +48,28 @@ export default term({
 
   controls: {
     stiffness: range({ label: 'Stiffness', min: 40, max: 400, step: 10, value: 180 }),
-    damping: range({ label: 'Damping', min: 2, max: 40, step: 1, value: 9 }),
+    damping: range({ label: 'Damping', min: 2, max: 40, step: 1, value: 14 }),
     pull: action({ label: 'Pull and release' }),
+  },
+
+  spot: {
+    scene: 'A card you drag to dismiss in a banking app',
+    broken: { stiffness: 180, damping: 2 },
+    answer: 'The tile swings past its rest point a dozen times before settling, which feels like a toy. Raise damping toward a ratio of 0.5–1 so it lands with at most one small overshoot.',
   },
 
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
         p, h3, h4, pre { margin: 0; }
-        .field { position: relative; block-size: 210px; border-radius: var(--radius-3); overflow: clip; touch-action: none;
+        .field { position: relative; block-size: 210px; border-radius: var(--radius-3); overflow: clip;
                  background: radial-gradient(circle at center, var(--surface) 0 30%, transparent 70%); }
         .home { position: absolute; left: 50%; top: 50%; inline-size: 72px; block-size: 72px; translate: -50% -50%;
                 border-radius: 22px; border: 2px dashed var(--line-strong); }
         .coil { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; overflow: visible; }
         .coil path { stroke: var(--ink-muted); stroke-width: 2; fill: none; stroke-linejoin: round; }
         .knob { position: absolute; left: calc(50% - 36px); top: calc(50% - 36px); inline-size: 72px; block-size: 72px;
-                border: 0; border-radius: 22px; background: var(--accent); color: var(--on-accent); cursor: grab;
+                border: 0; border-radius: 22px; background: var(--accent); color: var(--on-accent); cursor: grab; touch-action: none;
                 box-shadow: var(--shadow-2), inset 0 1px 0 oklch(100% 0 0 / .25); display: grid; place-items: center; }
         .knob:active { cursor: grabbing; }
         .knob svg { inline-size: 30px; }
@@ -91,7 +97,7 @@ export default term({
           <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path class="rest" d="M0 60H300"/><path class="resp"/></svg>
         </div>
         <div class="stats" aria-live="off">
-          <div><b class="zeta"></b><span>damping ratio</span></div>
+          <div class="z"><b class="zeta"></b><span>damping ratio</span></div>
           <div><b class="over"></b><span>overshoots</span></div>
           <div><b class="settle"></b><span>until it rests</span></div>
         </div>
@@ -99,7 +105,8 @@ export default term({
       </div>`;
     const q = (s) => stage.querySelector(s);
     const field = q('.field'), knob = q('.knob'), coil = q('.coil path');
-    let k = 180, c = 9, x = 0, y = 0, vx = 0, vy = 0, drag = null, running = false, moved = false;
+    q('.z').hidden = kit.quiz; // the parameter name would give the answer away
+    let k = 180, c = 14, x = 0, y = 0, vx = 0, vy = 0, drag = null, running = false, moved = false;
 
     const place = () => {
       knob.style.translate = `${x}px ${y}px`;
@@ -146,7 +153,8 @@ export default term({
       if (Math.hypot(x, y) > 4) moved = true;
       place();
     });
-    const up = () => { if (!drag) return; drag = null; release(); };
+    // Held still before letting go? Then there is no throw: a stale velocity would fling the tile anyway.
+    const up = (e) => { if (!drag) return; if (e.timeStamp - drag.t > 80) vx = vy = 0; drag = null; release(); };
     knob.addEventListener('pointerup', up);
     knob.addEventListener('pointercancel', up);
     const pull = () => { x = -Math.min(110, field.clientWidth / 2 - 40); y = -50; vx = vy = 0; place(); release(); };

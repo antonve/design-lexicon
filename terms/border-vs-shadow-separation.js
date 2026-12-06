@@ -26,7 +26,7 @@ export default term({
     'There are two ways to tell the eye "this box ends here". A border draws a line around it: flat, precise, and on the same plane as everything else. A shadow darkens the page beneath it: soft, and it suggests the box is closer to you.',
     'They mean different things. Use borders to divide content that belongs to the page (table cells, inputs, list rows), and shadows for things that sit above it (cards you can drag, menus, dialogs). On dark backgrounds shadows fade, so a hairline border often has to carry the edge.',
   ],
-  why: 'Picking the wrong one sends the wrong signal: shadowed table rows look draggable, and a menu with only a border looks glued to the page. Shadow-only cards also vanish in dark mode, which is why so many design systems pair a faint border with a soft shadow.',
+  why: 'The wrong one sends the wrong signal: shadowed table rows look draggable, a bordered menu looks glued down. Shadow-only cards vanish in dark mode, which is why most design systems pair a faint border with a soft shadow.',
   rules: [
     'Borders for structure on the same plane; shadows for things that float.',
     'Never rely on a shadow alone in dark mode; add a 1px border or a lighter surface.',
@@ -39,8 +39,8 @@ export default term({
     <rect class="fill-surface stroke-ink" x="14" y="24" width="56" height="52" rx="6" stroke-width="2" style="fill: var(--surface)"/>
     <rect class="fill-muted" x="22" y="34" width="32" height="5" rx="2.5"/>
     <rect class="fill-muted" x="22" y="45" width="40" height="5" rx="2.5"/>
-    <rect class="fill-ink" x="92" y="30" width="56" height="52" rx="9" opacity=".08"/>
-    <rect class="fill-ink" x="91" y="26" width="58" height="52" rx="7" opacity=".1"/>
+    <rect x="92" y="30" width="56" height="52" rx="9" style="fill:oklch(0% 0 0 / .1)"/>
+    <rect x="91" y="26" width="58" height="52" rx="7" style="fill:oklch(0% 0 0 / .13)"/>
     <rect class="fill-surface" x="90" y="18" width="56" height="52" rx="6"/>
     <rect class="fill-accent" x="98" y="28" width="32" height="5" rx="2.5"/>
     <rect class="fill-muted" x="98" y="39" width="40" height="5" rx="2.5"/>
@@ -49,8 +49,15 @@ export default term({
   thumbAlt: 'Two identical cards side by side: the left one outlined with a dark line, the right one floating over a soft dark pool',
 
   controls: {
-    mode: choice({ label: 'Separate with', options: { border: 'Border', shadow: 'Shadow', both: 'Both' }, value: 'border' }),
+    mode: choice({ label: 'Separate with', options: { border: 'Border', shadow: 'Shadow', both: 'Both' }, value: 'shadow' }),
     backdrop: choice({ label: 'Backdrop', options: { light: 'Light', dark: 'Dark' }, value: 'light' }),
+  },
+
+  spot: {
+    scene: 'A grid of project cards on a dark dashboard',
+    broken: { mode: 'shadow', backdrop: 'dark' },
+    fixed: { mode: 'both', backdrop: 'dark' },
+    answer: 'The cards rely on shadow alone, and on a dark page there is nothing left to darken, so their edges dissolve. A faint 1px border keeps the shape while the shadow adds lift.',
   },
 
   demo(stage) {

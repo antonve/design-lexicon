@@ -1,10 +1,11 @@
 import { term, choice } from '../kit/term.js';
 
 const LEVELS = {
-  raw: { stars: 2.1, note: 'Default fonts, cramped boxes, nothing lines up. It works, but it looks like it might not, so people expect trouble.' },
-  tidy: { stars: 3.3, note: 'Same fields, same steps. An 8px rhythm and one typeface already make it look easier, before anything works differently.' },
-  polished: { stars: 4.5, note: 'Still the same three choices and one button. People will now call it easy and forgive the odd hiccup.' },
+  raw: { name: 'None', note: 'Default fonts, cramped boxes, nothing lines up. It works, but it looks like it might not.' },
+  tidy: { name: 'Tidy', note: 'Same fields, same steps. An 8px rhythm and one typeface, and nothing works differently.' },
+  polished: { name: 'Polished', note: 'Still the same three choices and one button, now with depth, colour and a photo.' },
 };
+const ORDER = ['raw', 'tidy', 'polished'];
 const TIMES = ['18:30', '19:00', '19:30', '20:00'];
 
 export default term({
@@ -13,7 +14,7 @@ export default term({
     'The aesthetic-usability effect: people perceive attractive interfaces as more usable than plain ones, even when both do the same thing in the same number of steps.',
     'Good looks buy patience. Users are more forgiving of small problems in a design they find pleasant, and more suspicious of one that looks neglected. That goodwill is real, but it is a loan, not a fix.',
   ],
-  why: 'In 1995, Kurosu and Kashimura showed people 26 cash machine layouts; how easy each looked tracked its beauty more than how it actually worked. A polished product earns trust in its first second. It can also hide real usability problems in testing, because people blame themselves instead of the pretty UI.',
+  why: 'In 1995, Kurosu and Kashimura showed people 26 cash machine layouts; how easy each looked tracked its beauty more than how it worked. Polish earns trust in a second, and can hide real problems in testing.',
   rules: [
     'Polish the screens people see first; that is where trust is decided.',
     'Get spacing, alignment and one typeface consistent before adding decoration.',
@@ -112,11 +113,14 @@ export default term({
         .stat .label { font-size: var(--step--2); }
         .same { font-weight: 600; }
         .same i { font-style: normal; color: var(--success); }
-        .stars { display: flex; align-items: center; gap: 2px; }
-        .stars svg { inline-size: 26px; block-size: 26px; }
+        .stars { display: flex; align-items: center; gap: 0; }
+        .stars button { display: grid; place-items: center; inline-size: 40px; block-size: 40px; padding: 0; border: 0; border-radius: var(--radius-2);
+                        background: none; cursor: pointer; }
+        .stars button:hover { background: var(--surface-2); }
+        .stars svg { inline-size: 28px; block-size: 28px; }
         .stars path { fill: var(--block); transition: fill var(--dur-3); }
         .stars path.on { fill: var(--accent); }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; }
+        .note { margin: 0; text-align: start; }
       </style>
       <div class="wrap">
         <article class="card raw" aria-label="Table booking card">
@@ -134,22 +138,37 @@ export default term({
         </article>
         <div class="score">
           <div class="stat"><span class="label">What it can do</span><span class="same"><i>✓</i> Identical: 3 choices, 1 button</span></div>
-          <div class="stat"><span class="label">How easy people say it feels</span><span class="stars" role="img"></span></div>
-          <p class="note"></p>
+          <div class="stat"><span class="label" id="rate-q">How easy does it look? Rate it before you try it</span><span class="stars" role="group" aria-labelledby="rate-q"></span></div>
+          <p class="note caption" aria-live="polite"></p>
         </div>
       </div>`;
     const card = stage.querySelector('.card'), stars = stage.querySelector('.stars'), note = stage.querySelector('.note');
     const times = [...stage.querySelectorAll('.time')];
     times.forEach((b) => b.addEventListener('click', () => times.forEach((t) => t.setAttribute('aria-pressed', String(t === b)))));
-    stars.innerHTML = `${'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>'.repeat(5)}`;
-    const paths = [...stars.querySelectorAll('path')];
+    stars.innerHTML = [1, 2, 3, 4, 5].map((n) => `<button type="button" aria-pressed="false" aria-label="${n} star${n > 1 ? 's' : ''}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></button>`).join('');
+    const btns = [...stars.querySelectorAll('button')];
+    // The stars are the reader's own ratings, one per level. Nothing is invented: the effect shows up in their numbers.
+    const ratings = {};
+    let level = 'raw';
+
+    const paint = () => {
+      const r = ratings[level] ?? 0;
+      btns.forEach((b, i) => { b.setAttribute('aria-pressed', String(i + 1 === r)); b.querySelector('path').classList.toggle('on', i < r); });
+      const rated = ORDER.filter((k) => ratings[k]);
+      const plural = (n) => `${n} star${n > 1 ? 's' : ''}`;
+      note.textContent = rated.length >= 2
+        ? `You gave the same three choices ${rated.map((k, i) => (i ? `${ratings[k]} (${LEVELS[k].name})` : `${plural(ratings[k])} (${LEVELS[k].name})`)).join(', then ')}. Nothing about how it works changed.`
+        : ratings[level]
+          ? `${LEVELS[level].note} Now change the polish and rate it again.`
+          : `${LEVELS[level].note} How easy does it look?`;
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => { ratings[level] = i + 1; paint(); }));
 
     return (s) => {
-      const lvl = LEVELS[s.polish];
+      level = s.polish;
       card.className = `card ${s.polish}`;
-      paths.forEach((p, i) => p.classList.toggle('on', i < Math.round(lvl.stars)));
-      stars.setAttribute('aria-label', `${Math.round(lvl.stars)} out of 5 stars`);
-      note.textContent = lvl.note;
+      paint();
     };
   },
 });

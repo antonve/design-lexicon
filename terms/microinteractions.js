@@ -10,12 +10,12 @@ const STORY = {
 const PARTS = ['Trigger', 'Rules', 'Feedback', 'Loops and modes'];
 
 export default term({
-  hook: 'One tap, one tiny story: trigger, rules, feedback, loop. Products are made of thousands',
+  hook: 'Every tap is a tiny story: trigger, rules, feedback, loop',
   explain: [
     'A microinteraction is a small, single-purpose moment: liking a post, copying a link, toggling a setting. Each has four parts: a trigger (the tap), rules (what it does), feedback (what you see and feel) and loops or modes (what happens over time, like a "Copied" label resetting).',
     'The function is usually one line of code. The feedback is where the care goes: a heart that pops, a number that rolls, a label that confirms and then gets out of the way.',
   ],
-  why: 'People judge a product by how it feels in their hands, and that feeling is mostly made of these tiny moments repeated hundreds of times a day. Without feedback, a tap leaves you unsure whether anything happened, so you tap again. With it, the interface feels alive and trustworthy. Twitter\'s heart burst and Slack\'s emoji reactions became signatures this way.',
+  why: 'People judge a product by how it feels in the hand, and that feel is made of tiny moments repeated all day. Without feedback a tap leaves you unsure, so you tap again. Twitter\'s heart burst became a signature this way.',
   rules: [
     'Give every trigger visible feedback within 100ms.',
     'Keep it short: 150–400ms, then get out of the way.',
@@ -74,7 +74,7 @@ export default term({
         .anat { display: grid; gap: var(--space-2); }
         .step { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-2);
                 background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow var(--dur-2), background var(--dur-2); }
-        .step b { font: var(--text-label); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-muted); }
+        .step b { font: var(--text-label); color: var(--ink-muted); }
         .step span { font-size: var(--step--1); }
         .step.lit { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
         .step.lit b { color: var(--accent-ink); }
@@ -128,7 +128,7 @@ export default term({
       if (!up) num.innerHTML = `<span>${to}</span><span>${from}</span>`;
       const kids = [...num.children];
       kids.forEach((k) => k.animate(frames, { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }));
-      kit.after(280, () => { if (num.children.length === 2) num.innerHTML = `<span>${to}</span>`; });
+      kit.after(280, () => { if (num.children.length === 2) num.innerHTML = `<span>${count}</span>`; }); // count, not `to`: a second tap may have landed
     };
 
     like.addEventListener('click', () => {
@@ -138,10 +138,10 @@ export default term({
       roll(from, count);
       tell(on ? 'like' : 'unlike');
       if (!on || calm()) return;
-      like.querySelector('svg').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(.92)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+      like.querySelector('svg').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(.92)' }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
       like.querySelectorAll('.spark').forEach((s, i) => {
         const a = (i / 6) * Math.PI * 2 - Math.PI / 2, d = 20;
-        s.animate([{ opacity: 1, transform: 'translate(0,0) scale(1)' }, { opacity: 0, transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.4)` }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        s.animate([{ opacity: 1, transform: 'translate(0,0) scale(1)' }, { opacity: 0, transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.4)` }], { duration: 400, easing: 'cubic-bezier(.2,.8,.2,1)' });
       });
     });
     copy.addEventListener('click', () => {

@@ -11,7 +11,7 @@ export default term({
     'A type scale is a short list of font sizes made by starting from your body size and multiplying by the same ratio, again and again: 16, 20, 25, 31, 39px with a ratio of 1.25.',
     'Small ratios (1.125–1.2) suit dense apps with many levels. Large ratios (1.333–1.5) suit marketing pages where the headline should feel like a poster.',
   ],
-  why: 'Sizes picked one at a time drift into near-duplicates, and 17px next to 18px reads as a mistake, not a level. A scale keeps every step clearly different, so hierarchy survives and nobody has to argue about a font size again. Most design systems ship six to eight steps as tokens.',
+  why: 'Sizes picked one at a time drift into near-duplicates, and 17px next to 18px reads as a mistake, not a level. That is why design systems ship six to eight size steps as tokens.',
   rules: [
     'Start from the body size (16px on the web) and multiply by one ratio.',
     'Use 1.125–1.2 for dense product UI, 1.25–1.333 for most sites, 1.5+ for editorial.',
@@ -41,11 +41,19 @@ export default term({
     base: range({ label: 'Body size', min: 14, max: 20, value: 16, unit: 'px' }),
   },
 
+  spot: {
+    scene: 'A magazine article and the font sizes it uses',
+    broken: { ratio: 'adhoc', base: 16 },
+    fixed: { ratio: '1.25', base: 16 },
+    answer: 'The sizes were picked one at a time (16, 17, 18, then 26), so the summary, subheading and body blur together. Multiplying one ratio (1.25) gives clearly different steps, and the hierarchy reads at a glance.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
         .wrap { display: grid; gap: var(--space-5); }
-        @container (min-width: 720px) { .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; } }
+        @container (min-width: 720px) { .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; } }
+        @container (max-width: 719px) { .wrap { max-inline-size: 34rem; margin-inline: auto; } }
         .ladder { display: grid; gap: 2px; padding: var(--space-4); }
         .rung { display: grid; grid-template-columns: 2.5em 3.2em minmax(0, 1fr); align-items: baseline; gap: var(--space-3);
                 padding-block: 4px; border-block-end: 1px dashed var(--line); }
@@ -57,7 +65,7 @@ export default term({
         .rung.base .aa { color: var(--accent); }
         article { padding: var(--space-5); display: grid; gap: .6em; align-content: start; overflow-wrap: anywhere; }
         article > * { margin: 0; transition: font-size var(--dur-3) var(--ease-out); }
-        .ov { font-size: var(--s-1); font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); }
+        .ov { font-size: var(--s-1); font-weight: 650; color: var(--accent-ink); }
         h3 { font: 600 var(--s3)/1.08 var(--font-display); letter-spacing: -.02em; text-wrap: balance; }
         .dek { font-size: var(--s1); line-height: 1.35; color: var(--ink-muted); }
         h4 { font: 600 var(--s2)/1.2 var(--font-display); margin-block-start: .4em; }
@@ -77,7 +85,7 @@ export default term({
           <p class="cap">Photo: the house at 7am, blinds open.</p>
         </article>
       </div>
-      <p class="note muted" aria-live="polite"></p>`;
+      <p class="note caption" aria-live="polite"></p>`;
     const ladder = stage.querySelector('.ladder');
     const article = stage.querySelector('article');
     const note = stage.querySelector('.note');

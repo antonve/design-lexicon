@@ -8,7 +8,7 @@ export default term({
     'When a rounded thing sits inside another rounded thing, like an image in a card or a button in a toolbar, the inner corner needs a smaller radius than the outer one: exactly the outer radius minus the padding between them.',
     'Then both arcs are drawn around the same centre point, and the gap between them stays the same width all the way around the bend. Copy the outer radius onto the inner element instead and the gap swells at every corner.',
   ],
-  why: 'Mismatched nested corners are one of those flaws people feel without naming: the card looks slightly blobby and homemade. Hardware designers have obsessed over this for decades (look at how a phone screen\'s corners follow its case), and it is just as visible on a widget or an album card.',
+  why: 'Mismatched nested corners are a flaw people feel without naming: the card looks blobby and homemade. Look at how a phone screen\'s corners follow its case; the same care shows on a widget or an album card.',
   rules: [
     'Inner radius = outer radius − padding; clamp at 0.',
     'If the padding is larger than the outer radius, use a square inner corner.',
@@ -38,7 +38,14 @@ export default term({
     guides: toggle({ label: 'Show arc centres', value: true }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'An album card with artwork inset from its rounded edge',
+    broken: { inner: 'same', guides: false },
+    fixed: { inner: 'fit', guides: true },
+    answer: 'The artwork copies the card\'s 40px radius, so the frame around it fattens at every corner. Use outer radius minus padding (40 − 16 = 24) and both curves share one centre.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         .scene { display: grid; place-items: center; padding-block: var(--space-4); }
@@ -77,6 +84,8 @@ export default term({
     const card = stage.querySelector('.card');
     const math = stage.querySelector('.math');
     const note = stage.querySelector('.note');
+    // Quiz mode: the formula row would give the answer away.
+    if (kit.quiz) math.style.display = 'none';
 
     return (s) => {
       const R = s.outer, P = s.pad;

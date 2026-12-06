@@ -1,11 +1,15 @@
 import { term, range } from '../kit/term.js';
 
-// Which participant first ran into each problem. Shaped like the classic curve: share found = 1 − (1 − 0.31)^n.
+// Which participant first ran into each problem: 20 problems, first found 6, 4, 3, 2, 2, 1, 0, 1, 0, 0, 0, 1 per person,
+// so the running share is 30, 50, 65, 75, 85, 90 … 100%, tracking the classic curve 1 − (1 − 0.31)^n.
 const ISSUES = [
   ['Missed the Save button', 1], ['Read “Archive” as delete', 1], ['Couldn’t find pricing', 1], ['Ignored the error text', 1],
-  ['Thought the trial costs money', 1], ['Typed the date wrong', 2], ['Expected logo to go home', 2], ['Tapped icon, not label', 2],
-  ['Lost in Settings', 3], ['Scrolled past the button', 3], ['Couldn’t undo a delete', 4], ['“Workspace” meant nothing', 4],
-  ['Missed the filter', 5], ['Password rules unclear', 6], ['Gave up at step 3', 8], ['Export hidden in a menu', 12],
+  ['Thought the trial costs money', 1], ['Missed the search box', 1],
+  ['Typed the date wrong', 2], ['Expected logo to go home', 2], ['Tapped icon, not label', 2], ['Unsure if it saved', 2],
+  ['Lost in Settings', 3], ['Scrolled past the button', 3], ['Read yearly price as monthly', 3],
+  ['Couldn’t undo a delete', 4], ['“Workspace” meant nothing', 4],
+  ['Missed the filter', 5], ['Hunted for a back button', 5],
+  ['Password rules unclear', 6], ['Gave up at step 3', 8], ['Export hidden in a menu', 12],
 ];
 const MAX = 15;
 const L = 0.31;
@@ -17,9 +21,9 @@ export default term({
   hook: 'Watch five people try. Each new person mostly trips on the same holes',
   explain: [
     'In a usability test you give real people realistic tasks ("change your plan to monthly") and watch them try, quietly, while they think aloud. You learn where they hesitate, misread and give up, which no amount of asking "do you like it?" will tell you.',
-    'Problems are found fast and then repeat. Research by Jakob Nielsen and Tom Landauer found that each person reveals about 31% of the problems, so five people show roughly 85% of them. After that you mostly re-watch the same stumbles.',
+    'Problems are found fast and then repeat. Research by Jakob Nielsen and Tom Landauer found that each person reveals about 31% of the problems, so five people show roughly 85% of the problems in the tasks you tested. That is an average; on large, complex sites later studies found far less.',
   ],
-  why: 'Designers and developers know too much to see their own product fresh. Twenty minutes watching someone hunt for a button you think is obvious changes priorities faster than any debate, which is why good teams test small and often instead of big and rarely.',
+  why: 'Designers and developers know too much to see their product fresh. Twenty minutes watching someone hunt for an “obvious” button changes priorities faster than any debate; that’s why good teams test small and often.',
   rules: [
     'Test with 5 people per round, fix what you saw, then run another round.',
     'Give tasks and goals, not instructions: “Cancel your order,” not “Click Orders”.',
@@ -70,12 +74,12 @@ export default term({
         .chart .gl { stroke: var(--line); } .chart .ln { stroke: var(--accent); } .chart .guide { stroke: var(--ink-faint); }
         .chart .dot { fill: var(--accent); stroke: var(--surface); transition: cx var(--dur-3) var(--ease-out), cy var(--dur-3) var(--ease-out); }
         .chart text { font: 500 10px var(--font-ui); fill: var(--ink-muted); }
-        .cap { color: var(--ink-muted); max-inline-size: 56ch; min-block-size: 3lh; }
+        .cap { color: var(--ink-muted); max-inline-size: 56ch; min-block-size: 3lh; text-align: start; font-size: var(--step-0); }
         .cap strong { color: var(--ink); }
       </style>
       <div class="wrap">
         <div class="col">
-          <span class="label">Participants · new problems each one found</span>
+          <span class="label">Participants</span>
           <div class="people" aria-hidden="true">${Array.from({ length: MAX }, (_, i) => `<div class="p"><i></i><span></span></div>`).join('')}</div>
           <span class="label">Problems in the product</span>
           <ul class="board">${ISSUES.map(([t]) => `<li>${t}</li>`).join('')}</ul>
@@ -90,7 +94,7 @@ export default term({
             <path class="guide" stroke-dasharray="3 3" fill="none"/>
             <circle class="dot" r="6" stroke-width="2.5"/>
           </svg>
-          <p class="cap" aria-live="polite"></p>
+          <p class="cap caption" aria-live="polite"></p>
         </div>
       </div>`;
     const people = [...stage.querySelectorAll('.p')];
@@ -119,7 +123,7 @@ export default term({
       guide.setAttribute('d', `M${X(n)} 112 V${Y(curve(n))} H28`);
       const later = ISSUES.filter(([, f]) => f > 5 && f <= n).length;
       cap.innerHTML = n < 5
-        ? `<strong>${n} ${n === 1 ? 'person' : 'people'}, ${found} problems.</strong> Each new person still turns up fresh ones. Keep watching.`
+        ? `<strong>${n} ${n === 1 ? 'person' : 'people'}, ${found} problems.</strong> Each new person still turns up fresh ones: the +n under each person counts the problems they hit first. Keep watching.`
         : n === 5
           ? `<strong>Five people found ${found} of ${ISSUES.length} problems.</strong> This is the sweet spot: fix these, then test again with five new people.`
           : `<strong>${n - 5} more ${n - 5 === 1 ? 'person' : 'people'} found ${later} new ${later === 1 ? 'problem' : 'problems'}.</strong> Mostly they re-trip on known ones. That time is better spent on a second round after fixes.`;

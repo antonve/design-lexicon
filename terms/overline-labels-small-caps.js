@@ -12,11 +12,12 @@ export default term({
     'An overline (also called an eyebrow or kicker) is a short label set above a heading, usually small, uppercase, widely tracked and sometimes in the accent colour: "CASE STUDY", "STEP 2 OF 3", "PRICING".',
     'Small caps are capital letters drawn at about the height of lowercase letters. Use `font-variant-caps: all-small-caps` for acronyms like NASA or HTML inside running text, so they sit in the line instead of shouting out of it.',
   ],
-  why: 'Uppercase at full size is the loudest thing in typography, and a paragraph full of acronyms looks like it is yelling. Shrinking caps and spacing them out keeps the clarity of capitals at a fraction of the volume. Look at any magazine site or SaaS landing page: there is a tiny tracked label above nearly every section heading.',
+  why: 'Full-size caps are the loudest thing in typography, and acronyms in a paragraph look like yelling. That is why magazine and SaaS sites put a tiny tracked label above section headings: clarity at a fraction of the volume.',
   rules: [
     'Overlines: 11–13px, weight 600, uppercase, letter-spacing +0.08em to +0.15em.',
     'Keep the overline to one to three words, and never let it outweigh the heading.',
     'Set acronyms in running text with `all-small-caps` and a touch of tracking.',
+    'Use one overline per section at most; if every card has one, none of them help.',
   ],
   related: ['tracking-letter-spacing', 'type-scale', 'visual-hierarchy', 'weight-contrast'],
 
@@ -37,6 +38,13 @@ export default term({
   controls: {
     label: choice({ label: 'Label', options: { none: 'None', shout: 'Bold caps', overline: 'Overline' }, value: 'shout' }),
     smcp: toggle({ label: 'Small caps acronyms', value: false }),
+  },
+
+  spot: {
+    scene: 'A feature article on a travel magazine site',
+    broken: { label: 'shout', smcp: false },
+    fixed: { label: 'overline', smcp: true },
+    answer: 'A big bold all-caps label outshouts the headline, and full-size acronyms poke out of the paragraph. A small tracked overline and small-caps acronyms keep the capitals but drop the volume.',
   },
 
   demo(stage) {
@@ -62,7 +70,7 @@ export default term({
         <p class="body">Sleeper lines that the <abbr>EU</abbr> wrote off in the 2000s are running full again. <abbr>SNCF</abbr>, <abbr>ÖBB</abbr> and <abbr>DB</abbr> have ordered new carriages, and <abbr>UNESCO</abbr> now lists one route as a cultural journey.</p>
       </article>
       <div class="spec" aria-label="Current styles"></div>
-      <p class="say muted" aria-live="polite"></p>`;
+      <p class="say caption" aria-live="polite"></p>`;
     const art = stage.querySelector('article');
     const spec = stage.querySelector('.spec');
     const say = stage.querySelector('.say');

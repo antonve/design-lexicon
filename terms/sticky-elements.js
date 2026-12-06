@@ -16,7 +16,7 @@ export default term({
     'A sticky element behaves normally until scrolling would push it out of view, then it pins to an edge of its scroll container. In CSS that is `position: sticky; top: 0`, and it only sticks while its parent is on screen.',
     'Use it for the things people need while moving through long content: the app bar with search, the current section label, a table header, a "Buy" bar on a product page.',
   ],
-  why: 'Without it, people scroll to the bottom of a long list and then have to scroll all the way back to search or filter, or lose track of which section they are in. Contact lists, spreadsheets and checkout pages pin exactly those elements; the cost is screen space, so pin only what earns it.',
+  why: 'Without it, people scroll to the bottom of a long list and then all the way back to search, or lose track of which section they are in. Contact lists and spreadsheets pin exactly those things.',
   rules: [
     'Pin only what people need mid-scroll: navigation, search, headers, the primary action.',
     'Keep pinned bars short; together they should take under ~20% of the viewport.',

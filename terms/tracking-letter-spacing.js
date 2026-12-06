@@ -15,7 +15,7 @@ export default term({
     'Tracking adjusts the space between every letter in a run of text by the same amount. In CSS it is `letter-spacing`, best written in `em` so it scales with the font size.',
     'Fonts are spaced for reading sizes. Blown up to headline size those same gaps look loose, so headlines get a little negative tracking. Shrunk down and set in capitals, letters crowd together, so small uppercase labels get positive tracking.',
   ],
-  why: 'Untracked headlines look like body text that was merely zoomed in, and untracked caps labels turn into a dense, hard-to-read smudge. Nearly every polished landing page tightens its hero headline by 1–3% and opens up its small uppercase labels by 5–15%; that one tweak is a big part of why they look expensive.',
+  why: 'Untracked headlines look like zoomed-in body text, and untracked caps labels smudge together. Polished landing pages tighten the hero headline by 1–3% and open small caps labels by 5–15%.',
   rules: [
     'Display sizes (40px+): −0.01em to −0.04em.',
     'Body text: leave it at 0; the type designer already spaced it.',

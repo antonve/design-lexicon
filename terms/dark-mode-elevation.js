@@ -8,7 +8,7 @@ const L = {
 };
 const CAPTIONS = {
   light: 'Light mode: every layer is white, and shadows of growing size tell you what sits on top.',
-  shadow: 'Dark, shadows only. The same shadows on a dark page: black on near-black. The menu melts into the card behind it.',
+  shadow: 'Shadows only: black on near-black barely shows, so the menu melts into the card behind it.',
   tone: 'Dark, tonal: higher means lighter, about +5% lightness per level. The menu floats again without any visible shadow.',
 };
 
@@ -18,10 +18,10 @@ export default term({
     'In light mode, elevation is shown with shadows: a menu casts a bigger shadow than the card under it. On a dark background a shadow has almost nothing to darken, so that signal vanishes.',
     'Dark themes show elevation with tone instead. Each level up gets a slightly lighter surface, as if it were nearer a light source: page, then card, then menu, then dialog.',
   ],
-  why: 'Without it, dark interfaces flatten into one black slab: menus look painted onto the content, dialogs blur into the page, and people misread what is clickable. Material Design’s dark theme and Apple’s elevated system backgrounds both lighten surfaces as they rise for exactly this reason.',
+  why: 'Without it, a dark UI flattens into one black slab: menus look painted on and dialogs blur into the page. Material’s dark theme and Apple’s elevated backgrounds both lighten surfaces as they rise.',
   rules: [
     'Step surface lightness up about 3–6% per elevation level in dark mode.',
-    'Keep 3–5 levels: page, card, menu, dialog.',
+    'Keep 4–6 levels: page, card, menu, dialog, and a toast or two on top.',
     'Never use pure black for the page; start around 12–18% so shadows still have room.',
     'Keep the shadows too; they still help at the edges, they just cannot do the job alone.',
   ],
@@ -43,10 +43,16 @@ export default term({
   thumbAlt: 'Three charcoal panels stacked on a near-black page, each one nearer the front a little lighter',
 
   controls: {
-    mode: choice({ label: 'Theme', options: { light: 'Light', shadow: 'Dark', tone: 'Dark, tonal' }, value: 'tone' }),
+    mode: choice({ label: 'Theme', options: { light: 'Light', shadow: 'Dark, shadow', tone: 'Dark, tonal' }, value: 'tone' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A project list with an open menu and a toast, in a dark theme',
+    broken: { mode: 'shadow' },
+    answer: 'Every layer is the same near-black and leans on shadows that cannot show on a dark page, so the menu melts into the card. Lighten each surface a few percent per level instead.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         .app { --t: background-color var(--dur-4) var(--ease-out), color var(--dur-4) var(--ease-out), box-shadow var(--dur-4) var(--ease-out);
@@ -59,7 +65,7 @@ export default term({
         .top { display: flex; justify-content: space-between; align-items: baseline; margin-block-end: var(--space-4); gap: var(--space-3); }
         .top b { font: 650 var(--step-1) var(--font-display); }
         .lvl { font: 500 var(--step--2) var(--font-mono); color: var(--fg2); white-space: nowrap; }
-        .card { background: var(--l1); border-radius: var(--radius-3); padding: var(--space-2); max-inline-size: 440px; position: relative; }
+        .card { background: var(--l1); border-radius: var(--radius-3); padding: var(--space-2); max-inline-size: 560px; position: relative; }
         .card .lvl { position: absolute; inset-block-end: 8px; inset-inline-start: 14px; }
         .row { display: grid; grid-template-columns: auto 1fr auto; gap: 0 var(--space-3); align-items: center; padding: var(--space-3); border-radius: var(--radius-2); }
         .row + .row { box-shadow: inset 0 1px 0 var(--line-c); }
@@ -69,7 +75,7 @@ export default term({
         .more { grid-row: span 2; inline-size: 30px; block-size: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--fg2); font-weight: 700; letter-spacing: 1px; }
         .row:first-child .more { background: var(--chip); color: var(--fg); }
         .pad { block-size: 28px; }
-        .menu { position: absolute; inset-block-start: 126px; inset-inline-end: max(var(--space-5), calc(100% - 470px)); inline-size: min(176px, 54%); background: var(--l2);
+        .menu { position: absolute; inset-block-start: 126px; inset-inline-end: max(var(--space-5), calc(100% - 590px)); inline-size: min(176px, 54%); background: var(--l2);
                 border-radius: var(--radius-3); padding: 6px; display: grid; }
         .menu span { padding: 8px 10px; font-size: var(--step--1); border-radius: var(--radius-2); }
         .menu span:first-child { background: var(--chip); }
@@ -77,6 +83,8 @@ export default term({
         .toast { position: absolute; inset-block-end: var(--space-4); inset-inline: var(--space-4); margin-inline: auto; max-inline-size: 340px; background: var(--l3);
                  border-radius: var(--radius-3); padding: 12px 14px; display: flex; gap: var(--space-3); align-items: center; font-size: var(--step--1); }
         .toast b { color: var(--acc); margin-inline-start: auto; }
+        .lvl .s { display: none; }
+        @container (max-width: 420px) { .lvl .l { display: none; } .lvl .s { display: inline; } }
         .caption { margin-block-start: var(--space-4); }
       </style>
       <div class="app" role="img" aria-label="A project list with an open menu and a toast, at three elevation levels">
@@ -104,7 +112,8 @@ export default term({
       app.style.setProperty('--line-c', dark ? 'oklch(100% 0 0 / .06)' : 'oklch(0% 0 0 / .07)');
       app.style.setProperty('--chip', dark ? 'oklch(100% 0 0 / .07)' : 'oklch(94% 0.01 275)');
       app.style.setProperty('--acc', dark ? 'oklch(76% 0.13 355)' : 'oklch(54% 0.19 355)');
-      tags.forEach((t, i) => { t.textContent = `level ${i} · L ${ls[i]}%`; });
+      // Quiz mode: identical L values on every level would give the answer away.
+      tags.forEach((t, i) => { t.innerHTML = kit.quiz ? '' : `<span class="l">level ${i} · L ${ls[i]}%</span><span class="s">L${i} · ${ls[i]}%</span>`; });
       caption.textContent = CAPTIONS[s.mode];
     };
   },

@@ -14,7 +14,7 @@ export default term({
     'A scroll-linked animation is driven by scroll position instead of time. A reading progress bar fills as you move down the page, a big header shrinks into a compact one, a hero image drifts slower than the text.',
     'Because scroll is the clock, the user controls speed and direction. CSS can do it natively with `animation-timeline: scroll()`; older code maps `scrollTop` to a 0–1 progress value and derives every property from it.',
   ],
-  why: 'Linked to scroll, motion stops being something that happens to you and becomes feedback for what you are doing: you see how far you have read and where you are. Collapsing headers on iOS and news sites reclaim space as soon as you commit to reading. Used for spectacle instead, scroll-jacking and heavy parallax make people seasick, so keep it subtle.',
+  why: 'Linked to scroll, motion becomes feedback: how far you have read, where you are. Collapsing headers on iOS and news sites reclaim space once you commit to reading; scroll-jacking and heavy parallax make people seasick.',
   rules: [
     'Map scroll to transform and opacity only, so it stays smooth.',
     'Use it for orientation (progress, collapsing headers), not decoration.',
@@ -46,12 +46,15 @@ export default term({
         .wrap { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
         @container (min-width: 640px) { .wrap { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; } }
         .frame { position: relative; block-size: 340px; overflow: clip; border-radius: var(--radius-4); }
+        /* The header collapses 64 → 44px with transforms only: its backdrop scales, its contents and the bar slide up. */
         .head { position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding-inline: var(--space-4);
-                block-size: calc(64px - 20px * var(--k)); background: color-mix(in oklch, var(--surface) calc(70% + 30% * var(--k)), transparent);
-                border-block-end: 1px solid color-mix(in oklch, var(--line) calc(100% * var(--k)), transparent); }
-        .head b { font: 650 var(--step-2)/1 var(--font-display); transform-origin: left center; scale: calc(1 - .32 * var(--k)); white-space: nowrap; }
-        .head .avatar { inline-size: 28px; block-size: 28px; margin-inline-start: auto; }
-        .prog { position: absolute; left: 0; bottom: -1px; block-size: 3px; inline-size: 100%; background: var(--accent); transform-origin: left; scale: var(--p) 1; }
+                block-size: 64px; pointer-events: none; }
+        .head::before { content: ''; position: absolute; inset: 0; z-index: -1; transform-origin: top; scale: 1 calc(1 - 20 / 64 * var(--k));
+                        background: color-mix(in oklch, var(--surface) calc(70% + 30% * var(--k)), transparent);
+                        box-shadow: 0 1px 0 color-mix(in oklch, var(--line) calc(100% * var(--k)), transparent); }
+        .head b { font: 650 var(--step-2)/1 var(--font-display); transform-origin: left center; scale: calc(1 - .32 * var(--k)); translate: 0 calc(-10px * var(--k)); white-space: nowrap; }
+        .head .avatar { inline-size: 28px; block-size: 28px; margin-inline-start: auto; translate: 0 calc(-10px * var(--k)); }
+        .prog { position: absolute; left: 0; bottom: -1px; block-size: 3px; inline-size: 100%; background: var(--accent); transform-origin: left; scale: var(--p) 1; translate: 0 calc(-20px * var(--k)); }
         .scroller { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
         .hero { block-size: 190px; margin-block-start: 64px; position: relative; overflow: clip; }
         .hero i { position: absolute; inset: -40px 0 0; translate: 0 var(--para); opacity: var(--fade);

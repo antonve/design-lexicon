@@ -14,7 +14,7 @@ export default term({
     'An error message is the moment the product admits something went wrong. A useful one says what happened in plain words, why it happened if that helps, and exactly what to do next, ideally with a button that does it.',
     'Codes like `Error 413` mean something to the server log, not to the person. Keep the code for support, small and at the end, if at all. And describe the problem, not the person: “the file is too big”, not “you uploaded an invalid file”.',
   ],
-  why: 'An error is where people decide whether to try again or give up. A vague one sends them guessing or to support; a blaming one makes them feel stupid. That’s why good upload tools tell you the limit and offer to compress the file instead of just saying “Upload failed”.',
+  why: 'An error is where people decide to retry or give up. A vague one sends them to support; a blaming one makes them feel stupid. That’s why good upload tools name the limit and offer to compress the file, not just “Upload failed”.',
   rules: [
     'Say what happened, in the reader’s words, in the first sentence.',
     'Give the fix as an action, and offer a button that does it when you can.',
@@ -43,13 +43,20 @@ export default term({
   thumbAlt: 'A red-tinted notice with a warning icon, a bold first line, two supporting lines and a small fix-it control',
 
   controls: {
-    what: toggle({ label: 'Say what happened', value: false }),
-    why: toggle({ label: 'Say why', value: false }),
-    fix: toggle({ label: 'Say how to fix it', value: false }),
-    blame: toggle({ label: 'Blame the person', value: false }),
+    what: toggle({ label: 'What', value: false }),
+    why: toggle({ label: 'Why', value: false }),
+    fix: toggle({ label: 'Fix', value: false }),
+    blame: toggle({ label: 'Blame', value: false }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A cover photo upload that just failed',
+    broken: { what: false, why: false, fix: false, blame: false },
+    fixed: { what: true, why: true, fix: true, blame: false },
+    answer: '“Upload failed. (Error 413)” answers nothing. Say what happened in plain words, why (it’s 28 MB, the limit is 10 MB), and what to do now, with a button that does it.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, p, ul { margin: 0; padding: 0; }
@@ -104,30 +111,34 @@ export default term({
         </div>
         <ul class="score">${KEYS.map((k, i) => `<li data-k="${k}">${i + 1}. ${PARTS[k].q}</li>`).join('')}</ul>
       </div>
-      <p class="note"></p>`;
+      <p class="note caption"></p>`;
     const line = stage.querySelector('.line');
     const msg = stage.querySelector('.msg');
     const btn = stage.querySelector('.fixbtn');
     const marks = [...stage.querySelectorAll('.score li')];
     const note = stage.querySelector('.note');
+    if (kit.quiz) stage.querySelector('.score').style.display = 'none'; // the three questions are the answer
 
     return (s) => {
       const b = s.blame ? 1 : 0;
       const on = KEYS.filter((k) => s[k]);
       const segs = on.map((k) => `<span class="seg ${k}-seg">${PARTS[k].kind[b]}<sup>${KEYS.indexOf(k) + 1}</sup></span>`);
-      if (!s.what) segs.unshift(`<span class="base">Upload failed.</span>`);
+      if (!s.what) segs.unshift(`<span class="base">${s.blame ? 'Invalid file.' : 'Upload failed.'}</span>`);
       if (on.length < 3) segs.push(`<span class="code">(Error 413)</span>`);
       line.innerHTML = segs.join(' ');
       btn.hidden = !(s.fix && !s.blame);
-      msg.classList.toggle('blamed', s.blame && on.length > 0);
+      msg.classList.toggle('blamed', s.blame);
       marks.forEach((m) => m.classList.toggle('yes', s[m.dataset.k]));
-      note.innerHTML = s.blame && on.length
-        ? 'Same facts, now pointed at the person. People blamed by software stop trying, or try something worse.'
+      note.innerHTML = s.blame
+        ? (on.length ? 'Same facts, now pointed at the person. People blamed by software stop trying, or try something worse.'
+                     : '“Invalid file” blames the person and still explains nothing.')
         : on.length === 3
           ? '<b>3 of 3 answered.</b> Plain words, the actual limit, and a button that fixes it.'
           : on.length === 0
             ? '<b>0 of 3 answered.</b> Something broke, and the only clue is a number for the server. Turn on the parts above.'
-            : `<b>${on.length} of 3 answered.</b> ${!s.fix ? 'They still don’t know what to do next.' : 'They know what to do, but not what went wrong.'}`;
+            : `<b>${on.length} of 3 answered.</b> ${!s.fix ? 'They still don’t know what to do next.'
+                : !s.what ? 'They know what to do, but not what went wrong.'
+                : 'They know what happened and what to do, but not why.'}`;
     };
   },
 });

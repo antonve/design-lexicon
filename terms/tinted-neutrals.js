@@ -4,12 +4,12 @@ const HUES = { brand: 355, ocean: 245, sand: 70 };
 const LEVELS = { 0: 0, 12: 0.012, 45: 0.045 };
 
 export default term({
-  hook: 'Put a drop of your brand in the grey: felt, not seen',
+  hook: 'Put a drop of your brand in the grey and the whole UI joins the family',
   explain: [
     'Tinted neutrals are greys with a tiny amount of colour mixed in, usually the hue of the brand accent. In OKLCH that means a chroma around 0.005–0.02 instead of 0.',
     'Nobody looks at the sidebar and thinks "pink". They think the interface feels warm, or calm, or of a piece. Pure grey next to a saturated accent feels cold and slightly unfinished.',
   ],
-  why: 'Pure greys come from a different world than your accent, so the two never quite belong together. A shared hue ties backgrounds, borders and secondary text to the brand without spending any of its loudness. Look closely at the greys of most polished apps and you will find blue, warm or violet greys, almost never neutral ones.',
+  why: 'Look closely at polished apps and their greys lean blue, warm or violet, almost never neutral. Pure grey beside a saturated accent feels cold; a shared hue ties the whole UI to the brand without getting louder.',
   rules: [
     'Tint toward your accent hue, or toward one deliberate warm or cool hue.',
     'Keep chroma under about 0.02; past 0.03 the grey starts to read as a colour.',
@@ -21,23 +21,28 @@ export default term({
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
       .drop { transition: transform .5s var(--ease-out); }
-      .tint { opacity: .55; transition: opacity .5s var(--ease-out); }
+      .tint { opacity: .85; transition: opacity .5s var(--ease-out); }
       :host(:hover) .drop, :host(:focus-within) .drop { transform: translateY(6px); }
       :host(:hover) .tint, :host(:focus-within) .tint { opacity: 1; }
     </style>
     <rect class="fill-muted" x="14" y="44" width="58" height="44" rx="8"/>
     <rect class="fill-accent-soft tint" x="88" y="44" width="58" height="44" rx="8"/>
     <path class="fill-accent drop" d="M117 8 C 117 8, 106 22, 106 29 a 11 11 0 0 0 22 0 C 128 22, 117 8, 117 8 Z"/>
-    <path class="stroke-muted" d="M76 66 h8" stroke-width="2" stroke-linecap="round"/>
   </svg>`,
   thumbAlt: 'A plain grey tile beside a matching tile warmed by a single falling drop of the accent colour',
 
   controls: {
-    level: choice({ label: 'Tint', options: { 0: 'None', 12: 'Tinted', 45: 'Heavy' }, value: '12' }),
+    level: choice({ label: 'Tint', options: { 0: 'None', 12: 'Tinted', 45: 'Too much' }, value: '12' }),
     hue: choice({ label: 'Toward', options: { brand: 'Raspberry', ocean: 'Ocean', sand: 'Sand' }, value: 'brand' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A music app sidebar and track list, next to a plain grey copy',
+    broken: { level: '45' },
+    answer: 'The greys carry so much hue that they have become a colour, and the accent no longer stands out. Keep tinted greys under about 0.02 chroma so they still read as grey.',
+  },
+
+  demo(stage, kit) {
     const ui = (cls) => `
       <div class="app ${cls}">
         <aside class="side">
@@ -53,7 +58,8 @@ export default term({
       </div>`;
     stage.innerHTML = `
       <style>
-        .compare { align-items: start; }
+        /* Neutral backing: the chapter tint on the stage would make the pure grey look green. */
+        .compare { align-items: start; padding: var(--space-4); border-radius: var(--radius-4); background: light-dark(oklch(97% 0 0), oklch(14% 0 0)); }
         .app { --c: 0; --t: background-color var(--dur-4) var(--ease-out), color var(--dur-4) var(--ease-out), border-color var(--dur-4) var(--ease-out);
                --n-bg: light-dark(oklch(96.5% var(--c) var(--hue)), oklch(17% var(--c) var(--hue)));
                --n-side: light-dark(oklch(92.5% var(--c) var(--hue)), oklch(21% var(--c) var(--hue)));
@@ -87,13 +93,15 @@ export default term({
         .caption { margin-block-start: var(--space-4); }
       </style>
       <div class="compare">
-        <figure class="panel"><figcaption>Pure grey</figcaption>${ui('pure')}<span class="meta">chroma 0</span></figure>
+        <figure class="panel"><figcaption class="cap1">Pure grey</figcaption>${ui('pure')}<span class="meta">chroma 0</span></figure>
         <figure class="panel"><figcaption class="cap2">Tinted</figcaption>${ui('tinted')}<span class="meta m2"></span></figure>
       </div>
       <p class="caption"></p>`;
     const apps = stage.querySelectorAll('.app');
     const tinted = stage.querySelector('.app.tinted');
     const meta = stage.querySelector('.m2');
+    const metas = stage.querySelectorAll('.meta');
+    const cap1 = stage.querySelector('.cap1');
     const cap2 = stage.querySelector('.cap2');
     const caption = stage.querySelector('.caption');
 
@@ -102,8 +110,11 @@ export default term({
       for (const a of apps) a.style.setProperty('--hue', HUES[s.hue]);
       tinted.style.setProperty('--c', c);
       meta.textContent = `chroma ${c.toFixed(3)} · hue ${HUES[s.hue]}`;
-      cap2.textContent = c === 0 ? 'Also pure grey' : c > 0.03 ? 'Over-tinted' : 'Tinted';
-      cap2.parentElement.dataset.verdict = c === 0 ? '' : c > 0.03 ? 'bad' : 'good';
+      if (kit.quiz) for (const m of metas) m.style.visibility = 'hidden';
+      // Quiz mode: neutral labels, since "tinted" or "pure grey" would name the answer.
+      cap1.textContent = kit.quiz ? 'Version A' : 'Pure grey';
+      cap2.textContent = kit.quiz ? 'Version B' : c === 0 ? 'Also pure grey' : c > 0.03 ? 'Too much' : 'Tinted';
+      cap2.parentElement.dataset.verdict = c === 0 || kit.quiz ? '' : c > 0.03 ? 'bad' : 'good';
       caption.textContent = {
         0: 'Both sides are pure grey. The accent sits on top like a sticker.',
         12: 'Chroma 0.012: still reads as grey, yet the greys and the accent now feel like one family.',

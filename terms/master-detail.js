@@ -9,12 +9,12 @@ const MAIL = [
 ];
 
 export default term({
-  hook: 'A list on the left, the chosen item on the right, both visible at once',
+  hook: 'Pick on the left, read on the right, and never lose your place in the list',
   explain: [
     'Master–detail splits a screen into a list of items (the master) and a pane that shows the selected one in full (the detail). Mail, chat, file browsers and settings screens are all built this way.',
     'On a wide screen both panes sit side by side, so you can scan the list and read without losing your place. On a phone there is only room for one, so the detail slides in on top and a back button returns to the list, scrolled exactly where you left it.',
   ],
-  why: 'It turns "open, read, go back, find my place, open the next" into "click the next one". Triage tasks like email or support tickets get several times faster. The same component has to fold gracefully into one pane on phones, which is why the iPad and iPhone versions of a mail app feel like the same product.',
+  why: 'Mail, chat and support tools turn "open, read, go back, find my place, open the next" into "click the next one", so triage gets several times faster. On phones the same pattern folds into one pane with a back button.',
   rules: [
     'Keep the selected row highlighted so the list and the detail stay visibly linked.',
     'Collapse to one pane below roughly 600px; push the detail with a back button.',
@@ -81,7 +81,13 @@ export default term({
         .who p { font-size: var(--step--1); color: var(--ink-muted); }
         .detail h3 { font: 650 var(--step-2) / 1.15 var(--font-display); }
         .body { color: var(--ink-muted); font-size: var(--step--1); line-height: 1.6; max-inline-size: 52ch; }
-        .say { font-size: var(--step--1); color: var(--ink-muted); text-align: center; text-wrap: balance; max-inline-size: 56ch; }
+        .say { margin: 0; max-inline-size: 56ch; }
+        /* A two-pane layout on a phone-width stage: give the names room instead of truncating them next to the time. */
+        @container (inline-size < 480px) {
+          .frame:not(.narrow) .row { grid-template-columns: minmax(0, 1fr); }
+          .frame:not(.narrow) .row time { display: none; }
+          .frame:not(.narrow) .row b, .frame:not(.narrow) .row span { white-space: normal; overflow-wrap: anywhere; }
+        }
         .say b { color: var(--ink); }
       </style>
       <div class="wrap">
@@ -94,7 +100,7 @@ export default term({
             <p class="body"></p>
           </article>
         </div>
-        <p class="say"></p>
+        <p class="say caption"></p>
       </div>`;
     const frame = stage.querySelector('.frame');
     const ul = stage.querySelector('ul');

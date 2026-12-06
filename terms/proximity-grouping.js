@@ -18,7 +18,7 @@ export default term({
     'Proximity is the Gestalt principle that we see nearby elements as a group and distant ones as separate. Space is the cheapest way to say "these belong together" — no border, box or colour required.',
     'The trick is having clearly different distances: small inside a group, larger between groups, larger still between sections. If every gap is the same, there is no grouping at all.',
   ],
-  why: 'A form with even spacing makes users hunt for which label belongs to which field, and a label that drifts toward the wrong input causes real data-entry mistakes. Every well-built settings page uses three or four distinct gap sizes for exactly this reason.',
+  why: 'Even spacing makes people hunt for which label owns which field, and a label that drifts toward the wrong input causes data-entry mistakes. That is why good settings pages use three or four distinct gap sizes.',
   rules: [
     'Make the space between groups at least twice the space inside them.',
     'Put a label closer to its own field than to anything else (4–8px vs 16–24px).',
@@ -52,6 +52,13 @@ export default term({
     show: toggle({ label: 'Show gaps', value: false }),
   },
 
+  spot: {
+    scene: 'A checkout form on a phone',
+    broken: { spacing: 'wrong', show: false },
+    fixed: { spacing: 'grouped', show: false },
+    answer: 'Each label sits closer to the field above it than to its own, so the eye pairs them wrongly. A tight label-to-field gap and wider gaps between fields and sections fix it.',
+  },
+
   demo(stage) {
     const field = (id, label, value, type = 'text') => `
       <label for="${id}">${label}</label><i class="gap" data-g="0"></i>
@@ -60,7 +67,7 @@ export default term({
       <style>
         h2, h3, h4, p, blockquote, figure { margin: 0; }
         .form { inline-size: min(100%, 380px); margin-inline: auto; padding: var(--space-5); display: flex; flex-direction: column; }
-        h4 { margin: 0; font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); }
+        h4 { margin: 0; font: 600 var(--step-0) / 1.2 var(--font-ui); }
         label { font: 600 var(--step--1) / 1.2 var(--font-ui); }
         input { block-size: 38px; padding-inline: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-2);
                 background: var(--surface); font-size: var(--step--1); min-inline-size: 0; }

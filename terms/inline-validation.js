@@ -10,16 +10,16 @@ const SCRIPT = [['type', 'email', 'ana@studio'], ['leave', 'email'], ['type', 'p
 const CAPTION = {
   eager: 'Every keystroke is judged. You’re told you’re wrong before you’ve had a chance to be right.',
   blur: 'Quiet while you type, honest when you leave a field, and the error clears the instant it’s fixed.',
-  submit: 'Total silence, then every problem at once — after you thought you were done.',
+  submit: 'Total silence, then every problem at once, after you thought you were done.',
 };
 
 export default term({
   hook: 'Check the answer when they finish it, not while they’re still typing it',
   explain: [
     'Inline validation checks each form field right where it is, instead of after you press Submit. The timing is the whole craft.',
-    'Validate when someone leaves a field (on blur), not on every keystroke. Once a field has shown an error, switch to live checking so the message disappears the moment it’s fixed. Positive feedback — a tick, a requirement turning green — can be live from the start.',
+    'Validate when someone leaves a field (on blur), not on every keystroke. Once a field has shown an error, switch to live checking so the message disappears the moment it’s fixed. Positive feedback (a tick, a requirement turning green) can be live from the start.',
   ],
-  why: 'Errors after Submit send people hunting back up the form; errors on every keystroke scold them mid-word. Validating on blur, then live, cuts mistakes and completion time, which is why good sign-up forms tick off password requirements as you type but only complain about your email once you move on.',
+  why: 'Errors after Submit send people hunting back up the form; errors on every keystroke scold them mid-word. That’s why good sign-up forms tick off password rules as you type but only judge your email once you move on.',
   rules: [
     'Validate on blur; never flag a field the person is still typing in for the first time.',
     'After an error is shown, re-check on every keystroke and clear it immediately.',
@@ -48,8 +48,15 @@ export default term({
   thumbAlt: 'Two form fields: the top one carries a green tick, the bottom one has a red border and a short red line beneath',
 
   controls: {
-    when: choice({ label: 'Check fields', options: { eager: 'Each keystroke', blur: 'On blur', submit: 'On submit' }, value: 'eager' }),
+    when: choice({ label: 'Check fields', options: { eager: 'Every key', blur: 'On blur', submit: 'On submit' }, value: 'eager' }),
     play: action({ label: 'Watch someone type' }),
+  },
+
+  spot: {
+    scene: 'A sign-up form, halfway through typing an email address',
+    broken: { when: 'eager' },
+    fixed: { when: 'blur' },
+    answer: 'The field is flagged as wrong while the person is still typing it. Check when they leave the field, then re-check live so the message clears the moment it is fixed.',
   },
 
   demo(stage, kit) {

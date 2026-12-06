@@ -16,7 +16,7 @@ export default term({
     'Long lists have to arrive in pieces. Pagination splits them into numbered pages you click between. Infinite scroll quietly loads the next batch as you near the bottom. "Load more" sits between them: the list grows, but only when you press the button.',
     'Each trades place for flow. Numbered pages tell you where you are and how much is left. Infinite scroll removes every stop, which suits feeds you browse, but loses your position, breaks the back button and makes the footer unreachable.',
   ],
-  why: 'Social feeds use infinite scroll because the goal is to keep you browsing; Google search and online shops lean on pages or "Load more" because people compare, return to and share results. Pick by the task: finding and comparing needs a place, idle browsing needs flow.',
+  why: 'Social feeds scroll forever because the goal is to keep you browsing; Google and online shops use pages or "Load more" because people compare, return to and share results. Finding needs a place; browsing needs flow.',
   rules: [
     'Use pages or "Load more" for search results and anything people compare or come back to.',
     'Reserve infinite scroll for feeds, and never put important links in a footer below one.',
@@ -52,6 +52,13 @@ export default term({
     mode: choice({ label: 'Loading', options: { pages: 'Pages', more: 'Load more', infinite: 'Infinite scroll' }, value: 'infinite' }),
   },
 
+  spot: {
+    scene: 'Lamp search results; you are scrolling down to the Returns link',
+    broken: { mode: 'infinite' },
+    fixed: { mode: 'pages' },
+    answer: 'Every time you near the bottom, more lamps load and the footer runs away, and nothing says where you are. Pages (or "Load more") give a place you can return to and a footer you can reach.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -62,7 +69,7 @@ export default term({
         .scroll { block-size: 300px; overflow: auto; overscroll-behavior: contain; }
         ul { list-style: none; margin: 0; padding: var(--space-2) var(--space-3); display: grid; gap: 2px; }
         li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: var(--space-3); padding: var(--space-2); border-radius: var(--radius-2); }
-        li .pic { block-size: 40px; border-radius: var(--radius-2); background: light-dark(oklch(90% 0.05 var(--ph)), oklch(36% 0.06 var(--ph))); }
+        li .pic { block-size: 40px; border-radius: var(--radius-2); background: light-dark(oklch(90% 0.05 var(--ph)), oklch(36% 0.025 var(--ph))); }
         li b { font-weight: 550; font-size: var(--step--1); } li small { display: block; color: var(--ink-faint); font-size: var(--step--2); font-variant-numeric: tabular-nums; }
         li .price { font-weight: 600; font-variant-numeric: tabular-nums; font-size: var(--step--1); }
         li.new { animation: in var(--dur-3) var(--ease-out); }
@@ -81,7 +88,7 @@ export default term({
         footer a { color: var(--ink-muted); }
         .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); max-inline-size: 560px; margin: var(--space-4) auto 0; }
         .stats div { padding: var(--space-2) var(--space-3); border-radius: var(--radius-2); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-        .stats dt { font: var(--text-label); font-size: var(--step--2); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .06em; }
+        .stats dt { font: var(--text-label); font-size: var(--step--2); color: var(--ink-muted); }
         .stats dd { margin: 2px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
         .stats .run { color: var(--danger); } .stats .ok { color: var(--success); }
         .caption { margin: var(--space-3) auto 0; max-inline-size: 62ch; }
@@ -94,7 +101,7 @@ export default term({
           <footer><a href="#about">About</a><a href="#help">Help</a><a href="#returns">Returns</a><a href="#contact">Contact</a></footer>
         </div>
       </div>
-      <dl class="stats"><div><dt>Loaded</dt><dd class="s-loaded"></dd></div><div><dt>Your place</dt><dd class="s-place"></dd></div><div><dt>Footer</dt><dd class="s-foot"></dd></div></dl>
+      <dl class="stats"><div><dt>Loaded</dt><dd class="s-loaded"></dd></div><div><dt>Place</dt><dd class="s-place"></dd></div><div><dt>Footer</dt><dd class="s-foot"></dd></div></dl>
       <p class="caption"></p>`;
     const $ = (s) => stage.querySelector(s);
     const scroll = $('.scroll'), list = $('ul'), nav = $('.nav'), foot = $('footer'), where = $('.where'), caption = $('.caption');
@@ -107,12 +114,12 @@ export default term({
     const footerSeen = () => scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - foot.offsetHeight * 0.5;
     const stats = () => {
       const shown = mode === 'pages' ? PER : count;
-      $('.s-loaded').textContent = `${shown} of ${TOTAL}`;
+      $('.s-loaded').textContent = `${shown}/${TOTAL}`;
       if (mode === 'pages') $('.s-place').textContent = `Page ${page + 1} of ${pages}`;
       else {
         const rowH = list.firstElementChild?.offsetHeight || 56;
         const at = Math.min(count, Math.floor(scroll.scrollTop / (rowH + 2)) + 1);
-        $('.s-place').textContent = `Row ${at}, no page`;
+        $('.s-place').textContent = `Row ${at}`;
       }
       const seen = footerSeen();
       const f = $('.s-foot');
@@ -171,11 +178,15 @@ export default term({
       stats();
     }, { passive: true });
 
+    // Spot the problem: nobody scrolls for you there, so head for the footer three times on our own.
+    const seek = () => scroll.scrollTo({ top: scroll.scrollHeight, behavior: kit.reducedMotion ? 'auto' : 'smooth' });
+
     return (s) => {
       mode = s.mode; gen++; loading = false; page = 0; count = PER * 2; escapes = 0;
       scroll.scrollTop = 0;
       draw();
       caption.textContent = NOTES[mode];
+      if (kit.quiz) { const g = gen; [700, 2000, 3300].forEach((ms) => kit.after(ms, () => { if (g === gen) seek(); })); }
     };
   },
 });

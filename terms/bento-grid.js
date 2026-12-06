@@ -18,7 +18,7 @@ export default term({
     'A bento grid is a grid of rounded tiles in a few different sizes, like the compartments of a Japanese lunchbox. One big tile leads, a couple of medium tiles support it, and small tiles fill the gaps.',
     'Every tile still snaps to the same underlying columns and rows, so the page feels orderly even though nothing is the same size. Size becomes hierarchy: the eye reads big to small.',
   ],
-  why: 'A row of equal cards says "these are all equally important", which is rarely true, so people skim all of them. Product launch pages and dashboards use bento layouts to show many features at once while still telling the eye where to start.',
+  why: 'A row of equal cards says "all equally important", which is rarely true, so people skim them all. Launch pages and dashboards use bento layouts to show many features while still telling the eye where to start.',
   rules: [
     'Give exactly one tile the biggest span (2×2); it is the headline.',
     'Use 2–4 tile sizes, all whole multiples of one grid cell.',
@@ -47,13 +47,13 @@ export default term({
         .bento { display: grid; gap: var(--space-3); grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 104px; grid-auto-flow: row dense; }
         @container (max-width: 560px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 88px; } }
         .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: start;
-                padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-4); background: var(--surface-raised); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line);
+                padding: var(--space-4); border: 0; border-radius: var(--radius-4); background: var(--surface-raised); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line);
                 cursor: pointer; overflow: hidden; transition: background-color var(--dur-3), color var(--dur-3), box-shadow var(--dur-2); }
         .tile:hover { box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line-strong); }
         .tile.hero { grid-column: span 2; grid-row: span 2; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-2); }
         .tile.wide { grid-column: span 2; background: var(--accent-soft); }
         .tile.tall { grid-row: span 2; }
-        .name { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
+        .name { font: var(--text-label); opacity: .75; }
         .big { font: 650 var(--step-3) / .95 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
         .sub { display: none; margin-block-start: var(--space-2); font-size: var(--step--1); line-height: 1.3; max-inline-size: 24ch; opacity: .85; }
         .hero .big { font-size: clamp(3rem, 10cqi, 5rem); }

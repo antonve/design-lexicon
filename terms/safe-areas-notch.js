@@ -6,6 +6,19 @@ const DEVICE = {
   landscape: { w: 852, h: 393, inset: { top: 0, right: 59, bottom: 21, left: 59 } },
 };
 const BEZEL = 10, RADIUS = 55, MAX_SCALE = 0.62;
+const PAD = { top: 16, left: 22 }; // the header's own padding, added on top of the inset
+
+// A 21×21 QR-style code: three finder squares in the corners, deterministic noise elsewhere.
+const QR = (() => {
+  const finder = (x, y) => (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+  const ring = (x, y) => { const a = x > 13 ? x - 14 : x, b = y > 13 ? y - 14 : y; const m = Math.max(Math.abs(a - 3), Math.abs(b - 3)); return m === 3 || m <= 1; };
+  let d = '';
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+    const on = finder(x, y) ? ring(x, y) : ((x === 7 || x === 13) && y < 8) || (y === 7 && (x < 8 || x > 12)) || (x === 7 && y > 12) || (y === 13 && x < 8) ? false : (((x * 73856093) ^ (y * 19349663)) >>> 3) % 7 < 3;
+    if (on) d += `M${x} ${y}h1v1h-1z`;
+  }
+  return `<svg viewBox="-1 -1 23 23" aria-hidden="true"><path d="${d}"/></svg>`;
+})();
 
 export default term({
   hook: 'Paint the background edge to edge; keep the words and buttons inside the lines',
@@ -13,7 +26,7 @@ export default term({
     'Modern phones are not rectangles: rounded corners, a camera cutout at the top and a home indicator at the bottom all eat into the screen. The safe area is the rectangle left over, where nothing is covered.',
     'On the web you opt in to the full screen with `viewport-fit=cover` in the viewport meta tag, then pad content with `env(safe-area-inset-top)` and friends. Backgrounds still run edge to edge; only text and controls move in.',
   ],
-  why: 'Ignore the insets and a title slides under the camera, the last list item hides behind the home indicator, and in landscape the first letters of every line disappear into the cutout. Respect them and the app feels native: the header colour fills the status bar like the phone was built around it, which is exactly what every well-made iOS and Android app does.',
+  why: 'Ignore the insets and the title slides under the camera, the button sits on the home indicator, and in landscape the cutout eats the first letters. Respect them and the header colour fills the status bar like a native app.',
   rules: [
     'Add `viewport-fit=cover`, then pad every edge with `env(safe-area-inset-*)`.',
     'Let backgrounds bleed to the edges; inset only text, icons and controls.',
@@ -46,6 +59,13 @@ export default term({
     guides: toggle({ label: 'Show insets', value: true }),
   },
 
+  spot: {
+    scene: 'A boarding pass in an airline’s web app, on a new phone',
+    broken: { respect: false, orient: 'portrait', guides: false },
+    fixed: { respect: true, orient: 'portrait', guides: true },
+    answer: 'The page ignores the camera island and home indicator, so the title sits under the clock and the button on the home bar. Padding with `env(safe-area-inset-*)` keeps content clear.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -64,22 +84,21 @@ export default term({
         .app { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; }
         .hdr { display: grid; gap: 6px; color: var(--on-accent); background: linear-gradient(160deg, var(--accent), color-mix(in oklab, var(--accent) 70%, var(--ink)));
                padding: calc(var(--t) + 16px) calc(var(--r) + 22px) 22px calc(var(--l) + 22px); transition: padding var(--dur-3) var(--ease-out); }
-        .hdr small { font: 600 14px / 1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+        .hdr small { font: 600 16px / 1 var(--font-ui); opacity: .85; }
         .hdr h3 { font: 650 46px / 1 var(--font-display); letter-spacing: -.02em; }
         .hdr span { font-size: 16px; opacity: .9; }
         .body { display: grid; align-content: start; gap: 14px; padding: 20px calc(var(--r) + 22px) 0 calc(var(--l) + 22px); transition: padding var(--dur-3) var(--ease-out); overflow: clip; }
         .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; }
         .facts div { display: grid; gap: 2px; }
-        .facts b { font: 700 13px / 1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+        .facts b { font: 600 15px / 1 var(--font-ui); color: var(--ink-muted); }
         .facts span { font: 650 26px / 1.1 var(--font-display); }
         .pax { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 14px; border-block: 1px solid var(--line); }
         .pax span { display: grid; gap: 4px; font: 650 20px / 1.1 var(--font-ui); }
-        .pax b { font: 700 13px / 1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+        .pax b { font: 600 15px / 1 var(--font-ui); color: var(--ink-muted); }
         .pax em { font: 650 14px / 1 var(--font-ui); font-style: normal; padding: 8px 12px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap; }
         .landscape .pax { display: none; }
-        .code { justify-self: center; margin-block-start: 10px; inline-size: 250px; aspect-ratio: 1; border-radius: 12px; padding: 12px; background: var(--surface-2);
-                background-image: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%); background-size: 22px 22px; background-origin: content-box; background-clip: content-box;
-                box-shadow: inset 0 0 0 12px var(--surface-2); }
+        .code { justify-self: center; margin-block-start: 10px; inline-size: 250px; aspect-ratio: 1; border-radius: 12px; padding: 10px; background: oklch(98% 0 0); }
+        .code svg { inline-size: 100%; block-size: 100%; fill: oklch(15% 0 0); }
         .foot { padding: 12px calc(var(--r) + 22px) calc(var(--b) + 12px) calc(var(--l) + 22px); transition: padding var(--dur-3) var(--ease-out); background: var(--surface); }
         .foot u { display: grid; place-items: center; block-size: 54px; border-radius: 14px; background: var(--ink); color: var(--surface); text-decoration: none; font-weight: 650; }
         .landscape .body { grid-template-columns: 1fr auto; align-items: center; padding-block-start: 14px; }
@@ -117,7 +136,7 @@ export default term({
         .box .zero { color: var(--ink-faint); }
         .verdict { font-weight: 650; text-wrap: balance; }
         .verdict.bad { color: var(--danger); } .verdict.good { color: var(--success); }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 4.5em; }
+        .note { text-align: start; text-wrap: pretty; min-block-size: 4.5em; }
         .css { padding: var(--space-2) var(--space-3); border-radius: var(--radius-2); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font: 500 12px / 1.6 var(--font-mono); color: var(--ink-muted); }
         .css b { color: var(--accent-ink); font-weight: 600; }
       </style>
@@ -131,7 +150,7 @@ export default term({
                   <div class="body">
                     <div class="facts"><div><b>Seat</b><span>14A</span></div><div><b>Group</b><span>2</span></div><div><b>Flight</b><span>TP 662</span></div></div>
                     <div class="pax"><span><b>Passenger</b>Ana Ferreira</span><em>Boarding in 25 min</em></div>
-                    <div class="code"></div>
+                    <div class="code">${QR}</div>
                   </div>
                   <div class="foot"><u>Add to wallet</u></div>
                 </div>
@@ -148,13 +167,15 @@ export default term({
           </div>
           <code class="css"></code>
           <p class="verdict" aria-live="polite"></p>
-          <p class="note"></p>
+          <p class="note caption"></p>
         </div>
       </div>`;
     const $ = (s) => stage.querySelector(s);
     const wrap = $('.wrap'), fit = $('.fit'), device = $('.device'), vp = $('.vp'), screen = $('.screen');
     const box = { top: $('.box .t'), right: $('.box .r'), bottom: $('.box .bt'), left: $('.box .l') };
     const css = $('.css'), verdict = $('.verdict'), note = $('.note');
+    // In a quiz the verdict and the "safe area" label would name the fault.
+    if (kit.quiz) { verdict.style.display = 'none'; $('.box .c').textContent = ''; }
 
     let dev = DEVICE.portrait;
     const layout = () => {
@@ -186,8 +207,8 @@ export default term({
       layout();
       const edge = s.orient === 'portrait' ? 'top' : 'left';
       css.innerHTML = s.respect
-        ? `padding-${edge}: <b>calc(env(safe-area-inset-${edge}) + 22px)</b>`
-        : `padding-${edge}: <b>22px</b>`;
+        ? `padding-${edge}: <b>calc(env(safe-area-inset-${edge}) + ${PAD[edge]}px)</b>`
+        : `padding-${edge}: <b>${PAD[edge]}px</b>`;
       verdict.className = `verdict ${s.respect ? 'good' : 'bad'}`;
       verdict.textContent = s.respect
         ? 'Everything readable sits inside the dashed line.'

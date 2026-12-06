@@ -14,7 +14,7 @@ export default term({
     'A hairline border is the thinnest, quietest line that still does its job: 1px wide (or a single device pixel, `0.5px`, on 2× screens) in a colour only a little darker than the surface.',
     'Make it a translucent ink, like `color-mix(in oklch, var(--ink) 10%, transparent)`, rather than a fixed grey. A translucent line darkens whatever is under it, so it stays right on white, on tinted rows and in dark mode.',
   ],
-  why: 'Lines are the cheapest way to add structure and the easiest way to add noise. Heavy borders turn a table into a cage where the grid shouts louder than the names in it. Look closely at a well-made settings page: the dividers are so faint you only notice them when they are gone.',
+  why: 'Heavy borders turn a table into a cage where the grid shouts louder than the names in it. Look closely at a well-made settings page: the dividers are so faint you only notice them when they are gone.',
   rules: [
     'Start at 1px and 8–15% ink; go darker only for inputs that need a 3:1 edge.',
     'Use translucent ink, not a fixed grey, so the line works on any surface.',
@@ -24,23 +24,27 @@ export default term({
   related: ['dividers-vs-spacing', 'border-vs-shadow-separation', 'pixel-snapping', 'data-tables', 'tinted-neutrals'],
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
-    <rect class="fill-surface" x="14" y="14" width="132" height="72" rx="8"/>
-    <g class="stroke-ink" stroke-width=".6" opacity=".35">
-      <path d="M14 32 H146 M14 50 H146 M14 68 H146"/>
-      <rect x="14" y="14" width="132" height="72" rx="8"/>
-    </g>
-    <g class="fill-muted"><rect x="42" y="20" width="44" height="6" rx="3"/><rect x="42" y="38" width="36" height="6" rx="3"/><rect x="42" y="56" width="48" height="6" rx="3"/><rect x="42" y="74" width="30" height="6" rx="3"/></g>
-    <g class="fill-accent-soft"><circle cx="30" cy="23" r="5"/><circle cx="30" cy="41" r="5"/><circle cx="30" cy="59" r="5"/><circle cx="30" cy="77" r="5"/></g>
-    <rect class="fill-accent" x="112" y="38" width="24" height="6" rx="3"/>
+    <rect class="fill-surface" x="8" y="16" width="64" height="68" rx="6"/>
+    <g class="fill-accent-soft"><circle cx="18" cy="24.5" r="3.5"/><circle cx="18" cy="41.5" r="3.5"/><circle cx="18" cy="58.5" r="3.5"/><circle cx="18" cy="75.5" r="3.5"/></g><g class="fill-muted"><rect x="26" y="22.0" width="34" height="5" rx="2.5"/><rect x="26" y="39.0" width="26" height="5" rx="2.5"/><rect x="26" y="56.0" width="38" height="5" rx="2.5"/><rect x="26" y="73.0" width="22" height="5" rx="2.5"/></g>
+    <g class="stroke-ink" stroke-width="2.2" opacity="1"><path d="M8 33 h64 M8 50 h64 M8 67 h64"/><rect x="8" y="16" width="64" height="68" rx="6"/></g>
+    <rect class="fill-surface" x="88" y="16" width="64" height="68" rx="6"/>
+    <g class="fill-accent-soft"><circle cx="98" cy="24.5" r="3.5"/><circle cx="98" cy="41.5" r="3.5"/><circle cx="98" cy="58.5" r="3.5"/><circle cx="98" cy="75.5" r="3.5"/></g><g class="fill-muted"><rect x="106" y="22.0" width="34" height="5" rx="2.5"/><rect x="106" y="39.0" width="26" height="5" rx="2.5"/><rect x="106" y="56.0" width="38" height="5" rx="2.5"/><rect x="106" y="73.0" width="22" height="5" rx="2.5"/></g>
+    <g class="stroke-ink" stroke-width="0.5" opacity="0.2"><path d="M88 33 h64 M88 50 h64 M88 67 h64"/><rect x="88" y="16" width="64" height="68" rx="6"/></g>
   </svg>`,
-  thumbAlt: 'A list of people separated by lines so faint and thin they almost disappear into the white card',
+  thumbAlt: 'The same four-row list twice: on the left boxed in by thick dark lines, on the right separated by lines so faint they almost disappear',
 
   controls: {
     weight: range({ label: 'Weight', min: 0.5, max: 4, step: 0.5, value: 1, unit: 'px' }),
     ink: range({ label: 'Darkness', min: 4, max: 70, step: 2, value: 12, unit: '%' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A team members table in an admin panel',
+    broken: { weight: 3, ink: 56 },
+    answer: 'Thick, dark lines box every row, so the grid is louder than the names. Drop to 1px at about 12% ink: the rows still hold together and the content leads.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         .table { --w: 1px; --c: 12%; --ln: color-mix(in oklch, var(--ink) var(--c), transparent);
@@ -57,8 +61,8 @@ export default term({
         .st { font: 600 var(--step--2)/1 var(--font-ui); padding: 4px 8px; border-radius: 99px; background: var(--surface-2); color: var(--ink-muted); }
         .st.good { color: var(--success); background: color-mix(in oklch, var(--success) 12%, transparent); }
         .st.accent { color: var(--accent-ink); background: var(--accent-soft); }
-        .read { display: flex; justify-content: center; gap: var(--space-3); flex-wrap: wrap; margin-block-start: var(--space-5); align-items: baseline; }
-        .read .num { font: 600 var(--step-2)/1 var(--font-mono); color: var(--accent-ink); }
+        .read { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin-block-start: var(--space-5); }
+        .read .num { font: 500 var(--step--1)/1 var(--font-mono); color: var(--accent-ink); }
         .verdict { font: 600 var(--step-0)/1.3 var(--font-display); }
         .note { margin-block-start: var(--space-2); }
       </style>
@@ -67,12 +71,14 @@ export default term({
         ${PEOPLE.map(([n, r, st, k], i) => `<div class="tr${i === 1 ? ' sel' : ''}"><span class="avatar">${n.split(' ').map((w) => w[0]).join('')}</span>
           <div><b>${n}</b><small>${r}</small></div><span class="st ${k}">${st}</span></div>`).join('')}
       </div>
-      <div class="read"><span class="num"></span><span class="verdict"></span></div>
+      <div class="read"><span class="verdict"></span><span class="num"></span></div>
       <p class="caption note"></p>`;
     const table = stage.querySelector('.table');
     const num = stage.querySelector('.num');
     const verdict = stage.querySelector('.verdict');
     const note = stage.querySelector('.note');
+    // Quiz mode: the verdict names the state.
+    if (kit.quiz) stage.querySelector('.read').style.display = 'none';
 
     return (s) => {
       table.style.setProperty('--w', `${s.weight}px`);

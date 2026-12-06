@@ -8,7 +8,7 @@ export default term({
     'A classic font family ships one file per style: Light, Regular, Bold, and so on. A variable font is a single file that contains the extremes of each design axis and lets you pick any point between them.',
     'Standard axes include weight (`wght`), width (`wdth`), slant and optical size (`opsz`). Fonts can add their own, like the softness (`SOFT`) and wonkiness (`WONK`) axes of Fraunces, the font on this page. In CSS you use `font-weight: 560` or `font-variation-settings`.',
   ],
-  why: 'One request replaces a handful of font files, so pages load faster with more styles available. You can fine-tune a weight to 560 for small text on dark backgrounds, animate weight on hover, or let `opsz` track the font size, none of which a static family can do.',
+  why: 'One file replaces a handful, so pages load faster with more styles. You can tune a weight to 560 for small text on dark backgrounds or animate it on hover, which a static family cannot do.',
   rules: [
     'Use the standard properties first (`font-weight`, `font-stretch`, `font-style`); reach for `font-variation-settings` only for custom axes.',
     'Subset the file to the characters and axes you actually use.',
@@ -67,7 +67,7 @@ export default term({
           <i class="knob"></i>
         </div>
       </div>
-      <p class="say muted" aria-live="polite"></p>`;
+      <p class="say caption" aria-live="polite"></p>`;
     const spec = stage.querySelector('.spec');
     const css = stage.querySelector('code.css');
     const knob = stage.querySelector('.knob');

@@ -10,7 +10,7 @@ export default term({
     'The Zeigarnik effect: people remember interrupted or unfinished tasks better than finished ones. An open loop keeps a little tension running in the background until it is closed.',
     'Interfaces use it by making the unfinished visible: a setup checklist at 3 of 5, a profile that is 80% complete, a series that ends on a cliffhanger. The open item nags, gently, and people come back to close it.',
   ],
-  why: 'Showing what is left turns a forgotten setup into a reason to return. Hide it and a half-finished product looks finished, so nobody completes the steps that make it useful. That is why so many apps keep a small “Finish setting up” card on the home screen until you do.',
+  why: 'Many apps keep a small “Finish setting up” card on the home screen until you do. Showing what is left gives people a reason to return; hide it and a half-set-up product looks finished, so nobody completes it.',
   rules: [
     'Show unfinished steps as open items, not as silence.',
     'Keep the list short, 3 to 5 steps, so closing every loop feels possible.',
@@ -73,7 +73,7 @@ export default term({
         li > .task { overflow: hidden; min-block-size: 0; }
         .hide li.open { grid-template-rows: 0fr; opacity: 0; }
         .hide li.open .task { padding-block: 0; visibility: hidden; }
-        .note { text-align: center; font-size: var(--step--1); color: var(--ink-muted); text-wrap: balance; min-block-size: 3em; }
+        .note { margin: 0; min-block-size: 3em; }
       </style>
       <div class="wrap">
         <div class="rings" aria-hidden="true">${TASKS.map(() => `<svg class="ring" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="16"/><circle class="arc" cx="20" cy="20" r="16"/><path class="tick" d="M14 20.5l4 4 8-9"/></svg>`).join('')}</div>
@@ -81,7 +81,7 @@ export default term({
           <div class="head"><h3 class="title">Finish setting up</h3><span class="count" aria-live="polite"></span></div>
           <ul>${TASKS.map((t) => `<li><button class="task" type="button" aria-pressed="false"><span class="box" aria-hidden="true"></span><span class="t">${t}</span></button></li>`).join('')}</ul>
         </section>
-        <p class="note"></p>
+        <p class="note caption"></p>
       </div>`;
     const wrap = stage.querySelector('.wrap'), count = stage.querySelector('.count'), note = stage.querySelector('.note');
     const rings = [...stage.querySelectorAll('.ring')], items = [...stage.querySelectorAll('li')], buttons = items.map((li) => li.querySelector('.task'));

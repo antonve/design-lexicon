@@ -7,7 +7,7 @@ const MENUS = {
   ],
   specific: [
     ['Product tour', 'Features, pricing, demos', 8], ['Account and billing', 'Plan, invoices, cancel', 94, true],
-    ['Help center', 'Guides, contact support', 36], ['Team', 'Members, roles, invites', 6], ['Blog', 'News and stories', 3],
+    ['Help centre', 'Guides, contact support', 36], ['Team', 'Members, roles, invites', 6], ['Blog', 'News and stories', 3],
   ],
 };
 
@@ -17,7 +17,7 @@ export default term({
     'Information scent is how strongly a link, label or menu item promises the thing someone is looking for. People do not explore your site; they scan for the option that smells most like their goal and follow it.',
     'Strong scent comes from specific words that match the user’s vocabulary, plus a few trigger words underneath (“Plan, invoices, cancel”). Weak scent comes from clever or generic labels like Solutions, Hub or More, which all smell the same.',
   ],
-  why: 'When the trail goes cold, people guess, hit dead ends and give up, often concluding the feature does not exist. Strong scent turns navigation into a straight line. That is why good help centres say “Reset your password” instead of “Account resources”.',
+  why: 'Good help centres say “Reset your password”, not “Account resources”. When the trail goes cold, people guess, hit dead ends and give up, often deciding the feature does not exist.',
   rules: [
     'Label links with the words users would type into search.',
     'Add 2–4 trigger words under broad categories.',
@@ -44,6 +44,13 @@ export default term({
   controls: {
     labels: choice({ label: 'Menu labels', options: { vague: 'Vague', specific: 'Specific' }, value: 'vague' }),
     scent: toggle({ label: 'Show the scent', value: true }),
+  },
+
+  spot: {
+    scene: 'A software site’s menu; you want to cancel your subscription',
+    broken: { labels: 'vague', scent: false },
+    fixed: { labels: 'specific', scent: true },
+    answer: 'Solutions, Resources, Hub, Explore, More: every label smells the same, so people guess. Specific labels with trigger words (“Plan, invoices, cancel”) point straight to the goal.',
   },
 
   demo(stage) {
@@ -78,7 +85,7 @@ export default term({
         .link.found { background: color-mix(in oklch, var(--success) 14%, transparent); }
         .result { min-block-size: 1.6em; font: var(--text-label); text-align: center; }
         .result.ok { color: var(--success); } .result.no { color: var(--danger); }
-        .note { text-align: center; font-size: var(--step--1); color: var(--ink-muted); text-wrap: balance; }
+        .note { margin: 0; }
       </style>
       <div class="wrap">
         <p class="goal"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="10" r="3.5" fill="currentColor"/></svg>
@@ -88,7 +95,7 @@ export default term({
           <ul></ul>
         </nav>
         <p class="result" aria-live="polite"></p>
-        <p class="note"></p>
+        <p class="note caption"></p>
       </div>`;
     const site = stage.querySelector('.site'), list = stage.querySelector('ul');
     const result = stage.querySelector('.result'), note = stage.querySelector('.note');

@@ -1,7 +1,7 @@
 # Design Lexicon
 
 170 UI/UX design terms, each explained with a visual you can play with. Browse the index, follow the guided
-path (progress and "internalized" check-offs live in your browser), or test yourself in random mode.
+path (progress and "internalized" check-offs live in your browser), review with flashcards, or spot the problem in broken interfaces.
 
 Live: https://antonve.github.io/design-lexicon/
 

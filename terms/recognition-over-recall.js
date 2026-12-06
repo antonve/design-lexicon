@@ -11,7 +11,7 @@ export default term({
     'Recognising something is far easier than pulling it from memory. Picking "Owner: read, write" from a grid needs only that you know what you want; typing `chmod 600` needs you to remember that read is 4, write is 2 and the digits go owner, group, others.',
     'Interfaces lean on recognition with visible menus, recent files, autocomplete, icons with labels and previews. They lean on recall with blank fields, memorised shortcuts and codes.',
   ],
-  why: 'Every fact a user must remember is a chance to fail, and the failure feels like their fault. Experts love shortcuts, so keep them, but give everyone a visible path too. That is why command palettes list commands as you type and why browsers show recent sites the moment you click the address bar.',
+  why: 'Browsers show recent sites the moment you click the address bar, and command palettes list commands as you type. Every fact people must remember is a chance to fail, and the failure feels like their fault.',
   rules: [
     'Show options instead of asking people to type them from memory.',
     'Carry information forward; never make people remember it from a previous screen.',
@@ -26,7 +26,7 @@ export default term({
       :host(:hover) .pick, :host(:focus-within) .pick { transform: scale(1.06); }
     </style>
     <rect class="fill-surface stroke-muted" x="10" y="36" width="44" height="28" rx="6" stroke-width="2" stroke-dasharray="4 4"/>
-    <text x="32" y="56" text-anchor="middle" class="fill-muted" style="font: 700 18px var(--font-ui)">?</text>
+    <text x="32" y="56" text-anchor="middle" style="fill: var(--line-strong); font: 700 18px var(--font-ui)">?</text>
     <path class="stroke-muted" d="M62 50 H76" stroke-width="2.5" stroke-linecap="round"/>
     <rect class="fill-muted" x="84" y="12" width="66" height="18" rx="5"/>
     <g class="pick"><rect class="fill-accent" x="84" y="41" width="66" height="18" rx="5"/>
@@ -37,6 +37,13 @@ export default term({
 
   controls: {
     mode: choice({ label: 'Interface', options: { recall: 'Type a code', recognise: 'Pick from a grid' }, value: 'recall' }),
+  },
+
+  spot: {
+    scene: 'Make a file private from a settings screen',
+    broken: { mode: 'recall' },
+    fixed: { mode: 'recognise' },
+    answer: 'A blank box wants a three-digit code you must remember (read 4, write 2, run 1, per group). A grid of labelled tick boxes lets people pick what they want instead.',
   },
 
   demo(stage) {
@@ -68,7 +75,7 @@ export default term({
         .out:not(.ok, .no) .v { color: var(--ink-muted); font-weight: 500; }
         .out.ok { box-shadow: inset 0 0 0 1.5px var(--success); } .out.ok .v { color: var(--success); }
         .out.no { box-shadow: inset 0 0 0 1.5px var(--danger); } .out.no .v { color: var(--danger); }
-        .need { font-size: var(--step--1); color: var(--ink-muted); border-inline-start: 3px solid var(--accent-soft); padding-inline-start: var(--space-3); text-wrap: pretty; }
+        .need { text-align: start; border-inline-start: 3px solid var(--accent-soft); padding-inline-start: var(--space-3); text-wrap: pretty; }
         .need b { color: var(--ink); }
         [hidden] { display: none; }
       </style>
@@ -88,7 +95,7 @@ export default term({
           <p class="cmd">Runs: <b></b></p>
         </div>
         <div class="out" aria-live="polite"><span class="ls"></span><span class="v"></span></div>
-        <p class="need"></p>
+        <p class="need caption"></p>
       </section>`;
     const recallUi = stage.querySelector('.recall-ui');
     const recogUi = stage.querySelector('.recognise-ui');

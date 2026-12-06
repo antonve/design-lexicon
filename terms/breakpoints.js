@@ -8,7 +8,7 @@ const SETS = {
 };
 const colsAt = (set, w) => (set === 'none' ? 3 : 1 + SETS[set].filter((b) => w >= b).length);
 const cardAt = (set, w) => { const n = colsAt(set, w); return (w - 2 * PAD - (n - 1) * GAP) / n; };
-const verdict = (cw) => (cw < 200 ? 'cramped' : cw > 480 ? 'stretched' : 'ok');
+const verdict = (cw) => (cw < CARD_MIN ? 'cramped' : cw > 480 ? 'stretched' : 'ok');
 const pct = (w) => `${((w - MIN) / (MAX - MIN)) * 100}%`;
 
 // Contiguous runs of the same value across the whole width range, for drawing the ruler.
@@ -29,7 +29,7 @@ export default term({
     'A breakpoint is a width at which the layout changes: one column becomes two, a menu button becomes a row of links. In CSS each one is a media or container query such as `@media (min-width: 740px)`.',
     'Device widths (375, 768, 1024) are tempting but arbitrary: windows come in every size in between. Instead, drag the window wider until the design starts to look wrong, and put the breakpoint there.',
   ],
-  why: 'Between the breakpoints, a layout has to look good at every width, not only at the ones you checked. Pick them from devices and you get dead zones: a split-screen tablet or a half-width laptop window shows one giant card or a crushed row of three. That is why good design systems name breakpoints after layouts ("two-column") rather than products ("iPad").',
+  why: 'Windows come in every width, not just device sizes. Pick breakpoints from devices and a half-width laptop window gets one giant card or a crushed row of three. That is why good design systems name breakpoints after layouts, not products.',
   rules: [
     'Find breakpoints by resizing until something breaks; never copy a list of device sizes.',
     'Keep it to three or four; every extra one is a layout you must design and test.',
@@ -40,24 +40,39 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .bp { transition: transform .35s var(--ease-out); transform-box: fill-box; transform-origin: 50% 100%; }
-      :host(:hover) .bp, :host(:focus-within) .bp { transform: scaleY(1.08); }
+      .bp { transition: translate .35s var(--ease-out); }
+      :host(:hover) .bp, :host(:focus-within) .bp { translate: -4px 0; }
     </style>
-    <rect class="fill-accent-soft" x="10" y="14" width="34" height="58" rx="3"/>
-    <rect class="fill-accent" x="15" y="20" width="24" height="46" rx="2"/>
-    <rect class="fill-accent-soft" x="52" y="14" width="40" height="58" rx="3"/>
-    <rect class="fill-accent" x="57" y="20" width="14" height="46" rx="2"/><rect class="fill-accent" x="73" y="20" width="14" height="46" rx="2"/>
-    <rect class="fill-accent-soft" x="100" y="14" width="50" height="58" rx="3"/>
-    <rect class="fill-accent" x="105" y="20" width="12" height="46" rx="2"/><rect class="fill-accent" x="119" y="20" width="12" height="46" rx="2"/><rect class="fill-accent" x="133" y="20" width="12" height="46" rx="2"/>
-    <path class="stroke-ink" d="M10 84 H150" stroke-width="2" stroke-linecap="round"/>
-    <path class="stroke-ink bp" d="M48 8 V90 M96 8 V90" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 5"/>
-    <circle class="fill-ink" cx="48" cy="84" r="3.5"/><circle class="fill-ink" cx="96" cy="84" r="3.5"/>
+    <g class="fill-surface stroke-muted" stroke-width="1.5">
+      <rect x="8.75" y="18.75" width="38" height="54" rx="5"/><rect x="52.75" y="18.75" width="29" height="54" rx="5"/>
+      <rect x="87.75" y="18.75" width="20" height="54" rx="5"/><rect x="124.75" y="18.75" width="12" height="54" rx="4"/>
+    </g>
+    <g class="fill-accent-soft">
+      <rect x="13" y="23" width="29" height="22" rx="3"/><rect x="57" y="23" width="20" height="22" rx="3"/>
+      <rect x="92" y="23" width="11" height="22" rx="2"/><rect x="128" y="23" width="5" height="22" rx="2"/>
+    </g>
+    <g class="fill-ink">
+      <rect x="13" y="51" width="26" height="5" rx="2"/><rect x="57" y="51" width="19" height="5" rx="2"/>
+      <rect x="92" y="51" width="11" height="5" rx="2"/><rect x="128" y="51" width="24" height="5" rx="2"/>
+    </g>
+    <g class="fill-muted"><rect x="13" y="60" width="18" height="4" rx="2"/><rect x="57" y="60" width="13" height="4" rx="2"/>
+      <rect x="92" y="60" width="9" height="4" rx="2"/><rect x="128" y="60" width="20" height="4" rx="2"/></g>
+    <path class="stroke-ink" d="M8 86 H152" stroke-width="2" stroke-linecap="round"/>
+    <g class="bp"><path class="stroke-accent" d="M116 8 V92" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5"/>
+      <circle class="fill-accent" cx="116" cy="86" r="4.5"/></g>
   </svg>`,
-  thumbAlt: 'A ruler split by two dotted vertical lines into three zones holding one, two and three columns',
+  thumbAlt: 'The same card drawn narrower and narrower along a ruler; a dotted line marks the spot just before its text spills out',
 
   controls: {
     set: choice({ label: 'Breakpoints at', options: { none: 'None', devices: 'Devices', content: 'Content' }, value: 'none' }),
-    width: range({ label: 'Window width', min: MIN, max: MAX, step: 10, value: 460, unit: 'px' }),
+    width: range({ label: 'Window width', min: MIN, max: MAX, step: 10, value: 360, unit: 'px' }),
+  },
+
+  spot: {
+    scene: 'A shop page in a half-width laptop window',
+    broken: { set: 'devices', width: 700 },
+    fixed: { set: 'content', width: 700 },
+    answer: 'Breakpoints copied from devices (768, 1024) leave 529–767px with one stretched card. Breakpoints placed where a 220px card stops fitting keep every width comfortable.',
   },
 
   demo(stage, kit) {
@@ -115,7 +130,7 @@ export default term({
         .tag.ok { color: var(--success); background: color-mix(in oklab, var(--success) 14%, transparent); }
         .tag.cramped { color: var(--danger); background: color-mix(in oklab, var(--danger) 14%, transparent); }
         .tag.stretched { color: var(--warning); background: color-mix(in oklab, var(--warning) 16%, transparent); }
-        .note { flex-basis: 100%; font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 3em; }
+        .note { flex-basis: 100%; text-align: start; text-wrap: pretty; min-block-size: 3em; }
         .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--step--2); color: var(--ink-muted); }
         .legend span::before { content: ''; display: inline-block; inline-size: 10px; block-size: 4px; border-radius: 2px; margin-inline-end: 6px; vertical-align: middle; background: var(--c); }
       </style>
@@ -140,18 +155,20 @@ export default term({
           <div class="ends"><span>${MIN}px</span><span>${MAX}px</span></div>
           <div class="marker"></div>
         </div>
-        <div class="legend" aria-hidden="true"><span style="--c: var(--success)">Cards 200–480px</span><span style="--c: var(--danger)">Crushed</span><span style="--c: var(--warning)">Stretched</span></div>
+        <div class="legend" aria-hidden="true"><span style="--c: var(--success)">Cards ${CARD_MIN}–480px</span><span style="--c: var(--danger)">Crushed</span><span style="--c: var(--warning)">Stretched</span></div>
         <div class="read" aria-live="polite">
           <span class="num"><span class="cw"></span> <small>px per card</small></span><span class="tag"></span>
-          <p class="note"></p>
+          <p class="note caption"></p>
         </div>
       </div>`;
     const $ = (s) => stage.querySelector(s);
     const fit = $('.fit'), win = $('.win'), vp = $('.vp'), screen = $('.screen'), grid = $('.grid');
     const zones = $('.zones'), health = $('.health'), ticks = $('.ticks'), marker = $('.marker');
     const cwEl = $('.cw'), tag = $('.tag'), note = $('.note');
+    // In a quiz the verdict words would name the fault; the layout has to speak for itself.
+    if (kit.quiz) { tag.style.display = 'none'; $('.legend').style.display = 'none'; }
 
-    let W = 460;
+    let W = 360;
     const layout = () => {
       const s = Math.min(1, fit.clientWidth / W);
       win.style.inlineSize = `${W * s}px`;
@@ -185,9 +202,9 @@ export default term({
       note.textContent = v === 'cramped'
         ? `${n} columns at ${W}px leaves ${cw}px per card: names wrap and buttons break. The layout needs a breakpoint here.`
         : v === 'stretched'
-          ? `One card ${cw}px wide: a single mug fills the window. No device is exactly 768px, so this gap is real.`
+          ? `One card ${cw}px wide: a single mug fills the window. Plenty of windows land between 529 and 767px, so this gap is real.`
           : s.set === 'content'
-            ? `${n} column${n > 1 ? 's' : ''} ${where}: each one sits where a 220px card would no longer fit, so the strip stays green all the way.`
+            ? `${n} column${n > 1 ? 's' : ''} ${where}: each one sits where a ${CARD_MIN}px card would no longer fit, so the strip stays green all the way.`
             : `${n} column${n > 1 ? 's' : ''} ${where}. Fine here, but drag across the whole ruler and watch the strip.`;
     };
   },

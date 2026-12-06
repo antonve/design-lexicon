@@ -14,7 +14,7 @@ export default term({
     'A gesture is an action performed by a movement: swipe a row to archive it, pull down to refresh, pinch to zoom, long-press for more. The content tracks your finger, and a threshold decides when the movement counts as a command.',
     'Good gestures give continuous feedback (the row follows 1:1, an icon grows as you approach the threshold) and a clear point of no return. Let go before it and everything springs back.',
   ],
-  why: 'Gestures make frequent actions fast, but they are invisible: nothing on screen says "swipe me". So they must be shortcuts for actions that also exist as buttons, and they must be forgiving. Set the threshold too low and people archive mail while scrolling; too high and the gesture feels like hard work. Every mail app tunes exactly this number.',
+  why: 'Nothing on screen says "swipe me", so a gesture must be a shortcut for a visible button. Every mail app tunes the threshold: too low and people archive mail while scrolling, too high and the swipe feels like hard work.',
   rules: [
     'Make every gesture a shortcut; keep a visible button for the same action.',
     'Track the finger 1:1, then commit around 40–50% of the width.',
@@ -63,7 +63,8 @@ export default term({
         .face:focus-visible { outline-offset: -3px; }
         .face b { font-weight: 650; font-size: var(--step--1); }
         .face span { font-size: var(--step--1); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .mark { position: absolute; top: 0; bottom: 0; inline-size: 0; border-inline-start: 2px dashed var(--accent); z-index: 1; pointer-events: none; opacity: .5; }
+        .mark { position: absolute; top: 0; bottom: 0; inline-size: 0; border-inline-start: 2px dashed var(--accent); z-index: 1; pointer-events: none; opacity: 0; transition: opacity var(--dur-1); }
+        .rows.live .mark { opacity: .5; }
         .mark::after { content: attr(data-l); position: absolute; top: 2px; left: 4px; font: 600 var(--step--2)/1 var(--font-mono); color: var(--accent-ink); white-space: nowrap; }
         .empty { padding: var(--space-6) var(--space-4); text-align: center; display: grid; gap: var(--space-3); justify-items: center; }
         .empty:not(.on) { display: none; }
@@ -118,13 +119,14 @@ export default term({
       if (!face || busy) return;
       face.setPointerCapture(e.pointerId);
       drag = { row: face.parentElement, x0: e.clientX, x: 0 };
+      rowsEl.classList.add('live');
     });
     rowsEl.addEventListener('pointermove', (e) => {
       if (!drag) return;
       drag.x = Math.min(0, e.clientX - drag.x0);
-      setX(drag.mrow, drag.x);
+      setX(drag.row, drag.x);
     });
-    const up = () => { if (!drag) return; const d = drag; drag = null; release(d.mrow, d.x); };
+    const up = () => { if (!drag) return; const d = drag; drag = null; rowsEl.classList.remove('live'); release(d.row, d.x); };
     rowsEl.addEventListener('pointerup', up);
     rowsEl.addEventListener('pointercancel', up);
     rowsEl.addEventListener('keydown', (e) => {
@@ -138,13 +140,14 @@ export default term({
       if (!row || busy) return;
       if (kit.reducedMotion) { cap.textContent = 'Reduce motion is on, so the hint will not play. Switch it off below, or drag a row left.'; return; }
       busy = true;
-      const w = row.offsetWidth, peak = -w * Math.max(0.12, th - 0.1);
+      rowsEl.classList.add('live');
+      const w = row.offsetWidth, peak = -w * Math.min(0.95, th + 0.1);
       let t = 0;
       kit.frame((dt) => {
         t = Math.min(1, t + dt / 1300);
         const k = t < 0.5 ? Math.sin(t * Math.PI) : Math.sin(t * Math.PI) ** 3;
         setX(row, peak * k);
-        if (t >= 1) { setX(row, 0); row.querySelector('.face').style.transform = ''; busy = false; return false; }
+        if (t >= 1) { setX(row, 0); row.querySelector('.face').style.transform = ''; rowsEl.classList.remove('live'); busy = false; return false; }
       });
     };
 

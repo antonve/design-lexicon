@@ -26,7 +26,7 @@ export default term({
     'Breadcrumbs are the row of links at the top of a page that spell out where it sits in the hierarchy: Shop › Outdoors › Camping › Tents. Every step is a link except the last one, which is the page you are on.',
     'They show location, not history. The trail is the same whether you arrived by browsing, by search, or from a link a friend sent, which is exactly why they help people who landed deep.',
   ],
-  why: 'Most visits to a product page start somewhere else: a search engine, an ad, a shared link. Back takes those people out of your site; breadcrumbs take them sideways into the category they were really looking for. That is why nearly every big shop and documentation site has them.',
+  why: 'Nearly every big shop and docs site has them, because most visits start deep, from a search engine or a shared link. Back takes those people out of your site; the trail takes them up into the category they wanted.',
   rules: [
     'Use them when content is 3 or more levels deep; skip them on flat sites.',
     'Show the hierarchy, not the click history.',
@@ -44,13 +44,19 @@ export default term({
     <path class="c c2 fill-muted" d="M38 38 H66 L76 50 L66 62 H38 L48 50 Z"/>
     <path class="c c3 fill-accent-soft" d="M70 38 H98 L108 50 L98 62 H70 L80 50 Z"/>
     <path class="c c4 fill-accent" d="M102 38 H142 Q148 38 148 44 V56 Q148 62 142 62 H102 L112 50 Z"/>
-    <g class="fill-muted"><circle cx="24" cy="78" r="3"/><circle cx="52" cy="80" r="2.5"/><circle cx="82" cy="77" r="2"/></g>
   </svg>`,
   thumbAlt: 'Four arrow-shaped segments in a row, each nested into the next, the last one filled and solid',
 
   controls: {
     crumbs: toggle({ label: 'Show the trail', value: true }),
     land: action({ label: 'Land from a search' }),
+  },
+
+  spot: {
+    scene: 'A product page you reached straight from a search engine',
+    broken: { crumbs: false },
+    fixed: { crumbs: true },
+    answer: 'You landed four levels deep with no way up: Back leaves the shop and nothing shows Tents or Camping. A trail of links (Shop › Outdoors › Camping › Tents) puts every level one click away.',
   },
 
   demo(stage) {
@@ -74,7 +80,7 @@ export default term({
                         text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklch, var(--accent) 45%, transparent); }
         .trail button:hover { text-decoration-color: currentColor; }
         .trail [aria-current] { padding: 4px 2px; color: var(--ink); font-weight: 600; }
-        .trail li.pop { animation: pop var(--dur-3) var(--ease-out); }
+        .trail li.pop { animation: pop var(--dur-3) var(--ease-out) backwards; }
         .title { font: 650 var(--step-2) / 1.1 var(--font-display); }
         .grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); }
         .tile { display: grid; gap: 2px; text-align: start; padding: var(--space-3); border-radius: var(--radius-3); cursor: pointer;
@@ -87,7 +93,7 @@ export default term({
                font: 600 var(--step-5) / 1 var(--font-display); color: var(--accent-ink); }
         .product p { color: var(--ink-muted); font-size: var(--step--1); }
         .product .price { font: 650 var(--step-1) / 1.2 var(--font-ui); color: var(--ink); font-variant-numeric: tabular-nums; }
-        .say { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; max-inline-size: 62ch; }
+        .say { margin: 0; text-align: start; max-inline-size: 62ch; }
         .say b { color: var(--ink); font-variant-numeric: tabular-nums; }
         .page { display: grid; gap: var(--space-3); animation: in var(--dur-3) var(--ease-out); }
         @keyframes in { from { opacity: 0; translate: 0 4px; } }
@@ -99,7 +105,7 @@ export default term({
           <nav class="trail" aria-label="Breadcrumb"><ol></ol></nav>
           <div class="page"></div>
         </div>
-        <p class="say" aria-live="polite"></p>
+        <p class="say caption" aria-live="polite"></p>
       </div>`;
     const back = stage.querySelector('.back');
     const trail = stage.querySelector('.trail');

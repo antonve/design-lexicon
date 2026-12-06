@@ -1,4 +1,4 @@
-import { term, choice, toggle } from '../kit/term.js';
+import { term, choice } from '../kit/term.js';
 
 const ICON = {
   cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.5" fill="currentColor"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/></svg>',
@@ -14,7 +14,7 @@ export default term({
     'Jakob\'s law, named after usability researcher Jakob Nielsen, says users carry expectations from every other product they use. They expect the logo to go home, the cart in the top-right, search behind a magnifying glass and links to look like links.',
     'Meeting those expectations is not a lack of imagination. It frees attention for what is actually new about your product, the content and the task.',
   ],
-  why: 'When a pattern breaks convention, people look where it usually is, find nothing, and feel lost, even if your version is cleverer. Shoppers who cannot find the cart in a second do not admire the design; they leave. That is why nearly every shop on the web puts the cart icon in the same corner.',
+  why: 'Nearly every shop on the web puts the cart in the top-right corner. Move it and shoppers look there, find nothing and feel lost, however clever your version is. They do not admire it; they leave.',
   rules: [
     'Put common things where most products put them: logo top-left, cart and account top-right.',
     'Reuse familiar icons and words: a magnifier for search, "Sign in", "Checkout".',
@@ -47,10 +47,16 @@ export default term({
 
   controls: {
     layout: choice({ label: 'Layout', options: { usual: 'Familiar', novel: 'Inventive' }, value: 'novel' }),
-    eyes: toggle({ label: 'Show where eyes go', value: true }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A small online homewares shop with three items in the cart',
+    broken: { layout: 'novel' },
+    fixed: { layout: 'usual' },
+    answer: 'The cart hides bottom-left beside a sparkle icon, and the logo floats mid-bar. Shoppers look top-right because every other shop put it there. Put it there too.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, h4, p, ul { margin: 0; }
@@ -87,13 +93,15 @@ export default term({
         .novel .usual-only { display: none; }
         .usual .novel-only { display: none; }
 
-        .glow { position: absolute; pointer-events: none; inline-size: 120px; block-size: 76px; translate: -50% -50%; border-radius: 50%;
-                background: radial-gradient(closest-side, color-mix(in oklch, var(--accent) 38%, transparent), transparent);
-                display: grid; place-items: center; opacity: 0; transition: opacity var(--dur-3); }
-        .glow span { font: 700 10px / 1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink);
-                     translate: 0 26px; white-space: nowrap; }
-        .eyes .glow { opacity: 1; }
-        .g1 { left: 44px; top: 36px; } .g2 { left: calc(100% - 36px); top: 36px; } .g3 { left: calc(100% - 124px); top: 36px; }
+        /* Before the hunt the page is blurred, so nobody can find the cart before the clock starts. */
+        .site { transition: filter var(--dur-3); }
+        .win.wait .site { filter: blur(7px); pointer-events: none; }
+        .cover { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; align-content: center; gap: var(--space-2);
+                 background: color-mix(in oklch, var(--surface) 35%, transparent); }
+        .win:not(.wait) .cover { display: none; }
+        .times { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-5); font-size: var(--step--1);
+                 color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+        .times b { color: var(--ink); font-weight: 650; }
 
         .drawer { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: min(86%, 260px); padding: var(--space-4);
                   display: grid; align-content: start; gap: var(--space-3); background: var(--surface-raised); box-shadow: var(--shadow-3);
@@ -103,7 +111,7 @@ export default term({
         .drawer ul { list-style: none; padding: 0; display: grid; gap: var(--space-2); font-size: var(--step--1); }
         .drawer li { display: flex; justify-content: space-between; gap: var(--space-2); }
         .close { inline-size: 32px; block-size: 32px; border: 0; border-radius: var(--radius-1); background: var(--surface-2); cursor: pointer; }
-        .note { max-inline-size: 56ch; margin-inline: auto; text-align: center; text-wrap: balance; font-size: var(--step--1); color: var(--ink-muted); }
+        .note { max-inline-size: 56ch; margin-inline: auto; }
         @container (max-width: 520px) {
           .nav { display: none; }
           .site { grid-template-areas: "logo . tools" "main main main"; }
@@ -111,12 +119,10 @@ export default term({
           .main { grid-template-columns: repeat(2, minmax(0, 130px)); }
           .prod:nth-child(3) { display: none; }
         }
-        @container (max-width: 420px) {
-          .g3 { display: none; }
-        }
       </style>
       <div class="wrap">
-        <div class="win surface">
+        <div class="win surface wait">
+          <div class="cover"><button class="btn start" type="button">Find the cart</button></div>
           <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
           <div class="site usual">
             <div class="logo">Loam</div>
@@ -128,9 +134,6 @@ export default term({
               <button class="icon cart" type="button" aria-label="Cart, 3 items">${ICON.cart}<span class="badge">3</span></button>
             </div>
             <div class="main">${PRODUCTS.map(([n, p, k]) => `<div class="prod"><div class="art ${k}"></div><span class="name">${n}</span><span>${p}</span></div>`).join('')}</div>
-            <div class="glow g1" aria-hidden="true" data-overflow-ok><span>home</span></div>
-            <div class="glow g3" aria-hidden="true" data-overflow-ok><span>search</span></div>
-            <div class="glow g2" aria-hidden="true" data-overflow-ok><span>cart</span></div>
             <aside class="drawer" aria-label="Cart" data-overflow-ok>
               <h4>Cart · 3 items <button class="close" type="button" aria-label="Close cart">✕</button></h4>
               <ul><li><span>Stoneware mug × 2</span><b>€48</b></li><li><span>Linen tea towel</span><b>€18</b></li></ul>
@@ -138,22 +141,50 @@ export default term({
             </aside>
           </div>
         </div>
-        <p class="note" aria-live="polite"></p>
+        <p class="times"${kit.quiz ? ' hidden' : ''}><span>Inventive: <b class="t-novel">–</b></span><span>Familiar: <b class="t-usual">–</b></span></p>
+        <p class="note caption" aria-live="polite"></p>
       </div>`;
     const site = stage.querySelector('.site');
     const drawer = stage.querySelector('.drawer');
     const note = stage.querySelector('.note');
     const cart = stage.querySelector('.cart');
+    const win = stage.querySelector('.win');
+    const start = stage.querySelector('.start');
+    let layout = 'novel';
+    let t0 = 0;
+    let misses = 0;
+    const secs = () => ((performance.now() - t0) / 1000).toFixed(1);
+    const slot = (k) => stage.querySelector(`.t-${k}`);
+
     const toggleCart = (open) => { drawer.classList.toggle('open', open); if (open) drawer.querySelector('.close').focus({ preventScroll: true }); else cart.focus({ preventScroll: true }); };
-    cart.addEventListener('click', () => toggleCart(true));
+    start.addEventListener('click', () => {
+      win.classList.remove('wait');
+      t0 = performance.now(); misses = 0;
+      note.textContent = 'Go: click the cart.';
+    });
+    kit.every(100, () => { if (t0) slot(layout).textContent = `${secs()} s`; });
+    site.addEventListener('click', (e) => { if (t0 && !e.target.closest('.cart, .drawer')) misses += 1; });
+    cart.addEventListener('click', () => {
+      toggleCart(true);
+      if (!t0) return;
+      const took = secs();
+      t0 = 0;
+      slot(layout).textContent = `${took} s`;
+      const extra = misses ? ` and ${misses} wrong click${misses > 1 ? 's' : ''}` : '';
+      note.textContent = layout === 'usual'
+        ? `${took} s${extra}. Your eyes went top-right and the cart was there, because a thousand other shops trained them.`
+        : `${took} s${extra}. Your eyes went top-right first and found nothing. Now switch to Familiar and hunt again.`;
+    });
     drawer.querySelector('.close').addEventListener('click', () => toggleCart(false));
+    stage.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('open')) toggleCart(false); });
 
     return (s) => {
-      site.className = `site ${s.layout}${s.eyes ? ' eyes' : ''}`;
+      layout = s.layout;
+      site.className = `site ${s.layout}`;
       drawer.classList.remove('open');
-      note.textContent = s.layout === 'usual'
-        ? 'Logo top-left, search and cart top-right. Your eyes land on each one first try, because a thousand other shops trained them.'
-        : 'Your eyes still go to the top-right, and find nothing. The cart sits in the bottom-left corner, next to a sparkle icon nobody asked for. Clever, and lost.';
+      t0 = 0;
+      win.classList.toggle('wait', !kit.quiz); // a quiz shows the page as it is; the hunt is for the lesson
+      note.textContent = 'Press the button, then click the cart as fast as you can.';
     };
   },
 });

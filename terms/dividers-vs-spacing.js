@@ -13,7 +13,7 @@ export default term({
     'There are two ways to show that items belong apart: draw a line between them, or put more space between them. Space is silent. A divider is a visible mark the eye has to read, so ten of them add up to noise.',
     'Group with space first: tight gaps inside a group, a bigger gap between groups. Reach for a divider only when space alone can\'t carry it, like long uniform lists where rows sit edge to edge, or a split between two unrelated regions.',
   ],
-  why: 'A settings page with a line under every row looks like a form from 2005: busy, flat and hard to scan, because every boundary has the same weight. Remove the lines, double the gap between sections, and the same content suddenly has structure, which is why most modern settings screens group by space with only a few dividers left.',
+  why: 'A line under every row makes a settings page busy and hard to scan, because every boundary weighs the same. Remove the lines, double the gap between sections, and the same content suddenly has structure.',
   rules: [
     'Make the gap between groups at least 2× the gap inside them.',
     'Try deleting a divider first; add space where it was if anything breaks.',
@@ -41,7 +41,14 @@ export default term({
 
   controls: {
     lines: toggle({ label: 'Dividers', value: true }),
-    gap: range({ label: 'Gap between groups', min: 0, max: 48, step: 8, value: 0, unit: 'px' }),
+    gap: range({ label: 'Group gap', min: 0, max: 48, step: 8, value: 0, unit: 'px' }),
+  },
+
+  spot: {
+    scene: 'A settings page with three sections',
+    broken: { lines: true, gap: 0 },
+    fixed: { lines: false, gap: 32 },
+    answer: 'A rule under every row gives every boundary the same weight, so three sections read as one long list. Drop the lines and put a bigger gap between groups than inside them.',
   },
 
   demo(stage) {

@@ -19,7 +19,7 @@ export default term({
     'A deep link is a URL that opens a specific place inside an app, not just its front door. The product, the colour you picked, the open tab, the search and its filters: everything that defines the view lives in the address.',
     'The trick is to treat the URL as the source of truth. When the view changes, update the URL (`history.replaceState` for small tweaks, `pushState` for real moves). When the page loads, read the URL and rebuild the view from it.',
   ],
-  why: 'People share, bookmark, reload and open in new tabs constantly. If the address never changes, every one of those actions dumps them on the home page and they have to rebuild the view by hand, or give up. Messages full of "go to the shop, click shoes, pick rust, scroll to reviews" are what a missing deep link looks like.',
+  why: 'Messages like "go to the shop, click shoes, pick rust, scroll to reviews" are what a missing deep link looks like. If the address never changes, every share, bookmark and reload lands on the home page.',
   rules: [
     'Put every choice that changes what is on screen into the path or the query string.',
     'Use `replaceState` for small tweaks so Back is not flooded with every click.',
@@ -50,13 +50,20 @@ export default term({
     inUrl: toggle({ label: 'Keep the view in the URL', value: true }),
   },
 
+  spot: {
+    scene: 'You pick a colour and size of a shoe, then send the link to a friend',
+    broken: { inUrl: false },
+    fixed: { inUrl: true },
+    answer: 'The address stays shop.test/ whatever you choose, so the link only knows the home page. Put product, colour, size and tab in the URL and the friend lands on the same view.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
         p, h3 { margin: 0; }
         .wrap { container-type: inline-size; display: grid; gap: var(--space-4); }
-        .pair { display: grid; gap: var(--space-3); align-items: center; }
-        @container (inline-size > 640px) { .pair { grid-template-columns: 1fr auto 1fr; } .arrow { rotate: -90deg; } }
+        .pair { display: grid; gap: var(--space-3); align-items: start; }
+        @container (inline-size > 640px) { .pair { grid-template-columns: 1fr auto 1fr; } .arrow { align-self: center; } .arrow svg { rotate: -90deg; } }
         .win { border-radius: var(--radius-3); border: 1px solid var(--line-strong); background: var(--surface); box-shadow: var(--shadow-2); overflow: hidden; min-inline-size: 0; }
         .chrome { display: grid; gap: 6px; padding: var(--space-2) var(--space-3); background: var(--surface-2); border-block-end: 1px solid var(--line); }
         .who { font: var(--text-label); color: var(--ink-muted); }
@@ -88,7 +95,7 @@ export default term({
         .arrow svg { inline-size: 22px; block-size: 22px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .friend { transition: box-shadow var(--dur-3); }
         .friend.arrive { animation: arrive var(--dur-4) var(--ease-out); }
-        .verdict { display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; }
+        .verdict { display: flex; gap: var(--space-2); align-items: baseline; margin: 0; text-align: start; text-wrap: pretty; }
         .verdict b { font-weight: 700; white-space: nowrap; }
         .verdict.ok b { color: var(--success); } .verdict.no b { color: var(--danger); }
         @keyframes flash { from { background: var(--accent-soft); } }
@@ -112,7 +119,7 @@ export default term({
             <div class="view"></div>
           </section>
         </div>
-        <p class="verdict" aria-live="polite"><b></b><span></span></p>
+        <p class="verdict caption" aria-live="polite"><b></b><span></span></p>
       </div>`;
     const $ = (q) => stage.querySelector(q);
     const view = { ...START };
@@ -150,7 +157,7 @@ export default term({
         lastUrl = html;
       }
       const verdict = $('.verdict');
-      verdict.className = `verdict ${inUrl ? 'ok' : 'no'}`;
+      verdict.className = `verdict caption ${inUrl ? 'ok' : 'no'}`;
       verdict.querySelector('b').textContent = inUrl ? '✓ Same view.' : '✕ Front door.';
       verdict.querySelector('span').textContent = inUrl
         ? 'Product, colour, size and tab all travel in the address. Change any of them and watch the link update.'

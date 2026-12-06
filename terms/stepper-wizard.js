@@ -1,10 +1,10 @@
 import { term, toggle } from '../kit/term.js';
 
 const STEPS = ['Cart', 'Shipping', 'Payment', 'Review'];
-const NEXT = ['Continue to shipping', 'Continue to payment', 'Review order', 'Place order · $97'];
+const NEXT = ['Continue to shipping', 'Continue to payment', 'Review order', 'Place order'];
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
-const PANELS = [
+const panels = (ex) => [
   `<div class="items">
      <div class="item"><span class="pic"></span><span><b>Desk lamp</b><small>Oat, × 1</small></span><span class="num">$49</span></div>
      <div class="item"><span class="pic alt"></span><span><b>Linen shade</b><small>Sand, × 2</small></span><span class="num">$48</span></div>
@@ -14,8 +14,8 @@ const PANELS = [
      <label>Full name<input value="Ana Ruiz" autocomplete="off"></label>
      <label>Address<input value="12 Rua das Flores, Lisbon" autocomplete="off"></label>
      <fieldset><legend>Delivery</legend>
-       <label class="opt"><input type="radio" name="ship" checked> Standard, 3–5 days <span class="num">Free</span></label>
-       <label class="opt"><input type="radio" name="ship"> Express, tomorrow <span class="num">$12</span></label>
+       <label class="opt"><input type="radio" name="ship" value="std"${ex ? '' : ' checked'}> Standard, 3–5 days <span class="num">Free</span></label>
+       <label class="opt"><input type="radio" name="ship" value="exp"${ex ? ' checked' : ''}> Express, tomorrow <span class="num">$12</span></label>
      </fieldset>
    </div>`,
   `<div class="form">
@@ -24,9 +24,9 @@ const PANELS = [
    </div>`,
   `<dl class="review">
      <div><dt>Items</dt><dd>Desk lamp, 2 × linen shade</dd></div>
-     <div><dt>Ship to</dt><dd>Ana Ruiz, Lisbon · Standard</dd></div>
+     <div><dt>Ship to</dt><dd>Ana Ruiz, Lisbon · ${ex ? 'Express, $12' : 'Standard, free'}</dd></div>
      <div><dt>Pay with</dt><dd>Card ending 4242</dd></div>
-     <div class="total"><dt>Total</dt><dd class="num">$97</dd></div>
+     <div class="total"><dt>Total</dt><dd class="num">$${ex ? 109 : 97}</dd></div>
    </dl>`,
 ];
 
@@ -36,7 +36,7 @@ export default term({
     'A wizard splits a long task into a short sequence of screens, one decision per screen. The stepper is its progress indicator: a row of numbered steps showing what is done, where you are, and what is still ahead.',
     'Finished steps become links back, so fixing an earlier answer does not mean starting over. Future steps stay locked until their turn.',
   ],
-  why: 'Checkouts, tax software and account setup all use this pattern, because one huge form feels like a wall while four small rooms feel like progress. Without the stepper, every "Next" is a leap of faith: people quit when they cannot see how far the end is.',
+  why: 'Checkouts, tax software and account setup all use it: one huge form feels like a wall, four small rooms feel like progress. Without the stepper every "Next" is a leap of faith, and people quit.',
   rules: [
     'Keep it to 3–5 steps with short noun labels; group fields until it fits.',
     'Always show "Step 2 of 4", or the full stepper, so the end is in sight.',
@@ -65,6 +65,12 @@ export default term({
     show: toggle({ label: 'Show progress', value: true }),
   },
 
+  spot: {
+    scene: 'A shop checkout, partway through',
+    broken: { show: false },
+    answer: 'A bare "Next" with no sign of how many screens remain makes every click a leap of faith. A stepper shows where you are, what is done and how far the end is.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -87,7 +93,7 @@ export default term({
         li button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
         li button:hover .name { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
         .body { padding: var(--space-5) var(--space-4); min-block-size: 230px; }
-        .body h3 { font: 600 var(--step-2)/1.1 var(--font-display); margin-block-end: var(--space-4); }
+        .body h3 { font: 600 var(--step-2)/1.1 var(--font-display); margin: 0 0 var(--space-4); }
         .num { font-variant-numeric: tabular-nums; font-weight: 600; }
         .items { display: grid; gap: var(--space-3); }
         .item { display: grid; grid-template-columns: 40px 1fr auto; gap: var(--space-3); align-items: center; }
@@ -128,7 +134,7 @@ export default term({
     const $ = (s) => stage.querySelector(s);
     const steps = $('.steps'), body = $('.body'), back = $('.back'), next = $('.next'), count = $('.count'), caption = $('.caption');
     const lis = [...steps.querySelectorAll('li')];
-    let cur = 1, show = true;
+    let cur = 1, show = true, express = false;
 
     const paint = (focusBody) => {
       steps.style.setProperty('--p', String(Math.min(cur, 3) / 3));
@@ -144,8 +150,8 @@ export default term({
         body.innerHTML = `<div class="done-msg"><span class="big">${CHECK}</span><h3>Order placed</h3><p class="muted">Thanks, Ana. A receipt is on its way.</p></div>`;
         next.textContent = 'Start over'; back.disabled = true; count.textContent = '';
       } else {
-        body.innerHTML = `<h3 tabindex="-1">${STEPS[cur]}</h3>${PANELS[cur]}`;
-        next.textContent = show ? NEXT[cur] : 'Next';
+        body.innerHTML = `<h3 tabindex="-1">${STEPS[cur]}</h3>${panels(express)[cur]}`;
+        next.textContent = !show ? 'Next' : cur === 3 ? `${NEXT[3]} · $${express ? 109 : 97}` : NEXT[cur];
         back.disabled = cur === 0;
         count.textContent = show ? `Step ${cur + 1} of ${STEPS.length}` : '';
       }
@@ -160,6 +166,7 @@ export default term({
     next.addEventListener('click', () => go(cur === 4 ? 0 : cur + 1, false));
     back.addEventListener('click', () => go(Math.max(0, cur - 1), false));
     body.addEventListener('submit', (e) => e.preventDefault());
+    body.addEventListener('change', (e) => { if (e.target.name === 'ship') express = e.target.value === 'exp'; });
 
     return (state) => { show = state.show; paint(false); };
   },

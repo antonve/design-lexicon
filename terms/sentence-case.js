@@ -18,14 +18,14 @@ const caps = (s) => [...s].filter((c) => c !== c.toLowerCase()).length;
 const ALL = [TITLE, ...GROUPS.flatMap(([g, rows]) => [g, ...rows.map((r) => r[0])]), ...BUTTONS];
 
 export default term({
-  hook: 'Capitalize like you write a sentence, so capitals still mean something',
+  hook: 'Capitalise like you write a sentence, so capitals still mean something',
   explain: [
-    'Sentence case capitalizes only the first word and proper nouns: “Save changes”, “Sync comments to Google Drive”. Title Case capitalizes most words, and ALL CAPS capitalizes everything.',
+    'Sentence case capitalises only the first word and proper nouns: “Save changes”, “Sync comments to Google Drive”. Title Case capitalises most words, and ALL CAPS capitalises everything.',
     'In sentence case a capital carries information: a new label starts here, or this is a name. Title Case spends capitals on every word, so the names stop standing out, and teams argue forever about whether “to” or “With” gets one.',
   ],
-  why: 'Interfaces are read in fragments: a button, a menu item, a setting. Sentence case reads like normal writing, so it’s faster to scan and friendlier in tone, and it removes a whole category of inconsistency. That’s why most current design systems from big platforms and banks write buttons, menus and headings in sentence case.',
+  why: 'Interfaces are read in fragments, and sentence case reads like normal writing: quicker to scan, friendlier, and with no arguments over which words get a capital. That’s why many big design systems use it for buttons and menus.',
   rules: [
-    'Capitalize the first word and proper nouns; nothing else.',
+    'Capitalise the first word and proper nouns; nothing else.',
     'Apply it everywhere: headings, buttons, menus, tabs, labels and settings.',
     'Keep product and brand names exactly as their owners write them.',
     'Use ALL CAPS only for tiny overline labels, with 5–10% extra letter-spacing.',
@@ -35,9 +35,9 @@ export default term({
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
       .big { font: 650 15px var(--font-ui); fill: var(--ink); }
-      .old { font: 600 11px var(--font-ui); fill: var(--ink-faint); }
+      .old { font: 600 11px var(--font-ui); fill: var(--ink-muted); }
       .c { fill: var(--accent); }
-      .x { stroke: var(--ink-faint); stroke-width: 1.5; }
+      .x { stroke: var(--ink-muted); stroke-width: 1.8; }
       .u { transition: scale .4s var(--ease-spring); transform-origin: 26px 64px; }
       :host(:hover) .u, :host(:focus-within) .u { scale: 1.6 1; }
     </style>
@@ -45,13 +45,19 @@ export default term({
     <path class="x" d="M20 26h98"/>
     <text class="big" x="20" y="60"><tspan class="c">S</tspan>ave your changes</text>
     <rect class="fill-accent u" x="20" y="66" width="10" height="3" rx="1.5"/>
-    <rect class="fill-accent-soft" x="20" y="78" width="120" height="8" rx="4"/>
   </svg>`,
-  thumbAlt: 'A faint struck-out line with a capital on every word, above a bold line where only the first letter is capitalized',
+  thumbAlt: 'A struck-out line with a capital on every word, above a bold line where only the first letter is a capital',
 
   controls: {
-    style: choice({ label: 'Capitalization', options: { title: 'Title Case', sentence: 'Sentence case', upper: 'ALL CAPS' }, value: 'title' }),
+    style: choice({ label: 'Capitalisation', options: { title: 'Title Case', sentence: 'Sentence case', upper: 'ALL CAPS' }, value: 'title' }),
     mark: toggle({ label: 'Highlight capitals', value: true }),
+  },
+
+  spot: {
+    scene: 'The notification settings in a project app',
+    broken: { style: 'title' },
+    fixed: { style: 'sentence' },
+    answer: 'A capital on nearly every word, so “Google Drive” no longer stands out and nobody agrees whether “to” gets one. Sentence case keeps capitals for first words and names.',
   },
 
   demo(stage) {
@@ -62,7 +68,7 @@ export default term({
         h3 { font: 650 var(--step-2) / 1.15 var(--font-display); }
         .grp { display: grid; }
         h4 { font: var(--text-label); color: var(--ink-muted); padding-block-end: var(--space-2); }
-        .set { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-block-size: 48px;
+        .set { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-block-size: 48px; padding-block: var(--space-2);
                border-block-start: 1px solid var(--line); cursor: pointer; }
         .set:last-child { border-block-end: 1px solid var(--line); }
         .sw { appearance: none; flex: none; margin: 0; inline-size: 40px; block-size: 24px; border-radius: 99px; background: var(--line-strong);
@@ -94,7 +100,7 @@ export default term({
           <button type="button" class="btn"><span class="t" data-s="${BUTTONS[1]}"></span></button>
         </div>
       </section>
-      <p class="stat"><b class="n"></b><span>capital letters</span><span class="note"></span></p>`;
+      <p class="stat"><b class="n"></b><span>capital letters</span><span class="note caption"></span></p>`;
     const ui = stage.querySelector('.panel-ui');
     const texts = [...stage.querySelectorAll('.t')];
     const n = stage.querySelector('.n');
@@ -117,7 +123,7 @@ export default term({
       note.textContent = {
         title: 'A capital on nearly every word. “Google Drive” no longer stands out, and is it “Sync Comments to” or “Sync Comments To”?',
         sentence: 'Capitals now mean something: a new label starts here, or this is a name, like Google Drive.',
-        upper: 'Every letter is the same height, so words lose their shape and the whole panel shouts.',
+        upper: 'Every letter is a capital: slower to read in runs, and the whole panel shouts.',
       }[s.style];
     };
   },

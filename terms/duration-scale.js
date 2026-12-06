@@ -15,7 +15,7 @@ export default term({
     'A duration scale is a short list of named timings, like `--dur-1: 120ms` up to `--dur-4: 500ms`, used the way a spacing scale is. Each animation picks the step that matches how far and how big the thing moving is.',
     'A switch thumb that travels 20px needs about 100ms. A sheet that crosses the whole screen needs about 500ms. Give them the same number and one will feel sticky while the other feels rushed.',
   ],
-  why: 'Interfaces feel fast when feedback lands under about 100ms and calm when big moves take their time. A scale keeps that true across a whole team: nobody picks 350ms because it felt right that afternoon, and the product moves with one rhythm. Material and iOS both publish theirs for exactly this reason.',
+  why: 'Feedback under about 100ms feels fast; big moves that take their time feel calm. A scale keeps that true across a team, so nobody picks 350ms because it felt right that afternoon. Material and iOS both publish one.',
   rules: [
     'Keep direct feedback (press, toggle, hover) at 100–150ms.',
     'Give small pop-ups and menus 200–300ms.',
@@ -45,6 +45,12 @@ export default term({
   controls: {
     mode: choice({ label: 'Durations', options: { scaled: 'Scaled to size', flat: `Everything ${FLAT}ms` }, value: 'scaled' }),
     replay: action({ label: 'Replay' }),
+  },
+
+  spot: {
+    scene: 'Four animations from the same app, side by side',
+    broken: { mode: 'flat' },
+    answer: 'A 20px switch and a full-screen sheet share one 300ms timing, so the switch feels sticky and the sheet rushed. Scale durations to distance: about 120ms for small moves, up to 500ms for big ones.',
   },
 
   demo(stage, kit) {

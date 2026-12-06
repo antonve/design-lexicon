@@ -28,7 +28,7 @@ export default term({
     'Mobile-first means you design and code the smallest screen first, then add layout as space appears. In CSS the base styles are the phone layout, and `@media (min-width: …)` blocks layer on columns, sidebars and bigger type.',
     'Desktop-first runs the other way: you build the wide layout, then write `max-width` queries that undo it piece by piece as the screen shrinks.',
   ],
-  why: 'Phones are the slowest devices on the worst networks, so they should do the least work. Starting small also forces the real question: what matters when there is room for only one thing? The answers (one column, one primary button) usually improve the desktop version too.',
+  why: 'Starting small forces the real question: what matters when there is room for one thing? Desktop-first buries that answer under max-width queries that only undo, and every new desktop rule needs another undo.',
   rules: [
     'Write base styles for a 320px-wide screen, with no media query at all.',
     'Add layout with `min-width` queries; avoid `max-width` overrides that undo work.',
@@ -39,31 +39,30 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .add { opacity: .5; transition: opacity .35s var(--ease-out), transform .35s var(--ease-out); transform-box: fill-box; transform-origin: 0% 100%; }
-      .add.two { transition-delay: .12s; }
-      :host(:hover) .add, :host(:focus-within) .add { opacity: 1; transform: scale(1.04); }
+      .ghost { stroke: var(--line-strong); fill: none; stroke-width: 2; stroke-dasharray: 4 4; transition: stroke .35s var(--ease-out); }
+      .ghost.two { transition-delay: .1s; }
+      :host(:hover) .ghost, :host(:focus-within) .ghost { stroke: var(--accent); }
     </style>
-    <rect class="fill-accent" x="10" y="48" width="24" height="42" rx="5"/>
-    <rect class="fill-surface" x="14" y="56" width="16" height="4" rx="1.5"/><rect class="fill-surface" x="14" y="64" width="16" height="12" rx="1.5"/>
-    <path class="stroke-accent" d="M40 69 h8 M44 65 v8" stroke-width="2.4" stroke-linecap="round"/>
-    <g class="add">
-      <rect class="fill-accent-soft stroke-accent" x="54" y="36" width="38" height="54" rx="5" stroke-width="2"/>
-      <rect class="fill-accent" x="60" y="44" width="26" height="5" rx="1.5" opacity=".55"/>
-      <rect class="fill-accent" x="60" y="53" width="12" height="14" rx="1.5" opacity=".35"/><rect class="fill-accent" x="74" y="53" width="12" height="14" rx="1.5" opacity=".35"/>
-    </g>
-    <path class="stroke-accent" d="M98 69 h8 M102 65 v8" stroke-width="2.4" stroke-linecap="round"/>
-    <g class="add two">
-      <rect class="fill-accent-soft stroke-accent" x="112" y="24" width="40" height="34" rx="4" stroke-width="2"/>
-      <path class="stroke-accent" d="M132 58 v14 M122 74 h20" stroke-width="2" stroke-linecap="round"/>
-      <rect class="fill-accent" x="117" y="30" width="30" height="4" rx="1.5" opacity=".55"/>
-      <rect class="fill-accent" x="117" y="38" width="8" height="14" rx="1.5" opacity=".35"/><rect class="fill-accent" x="128" y="38" width="8" height="14" rx="1.5" opacity=".35"/><rect class="fill-accent" x="139" y="38" width="8" height="14" rx="1.5" opacity=".35"/>
-    </g>
+    <rect class="ghost two" x="14" y="6" width="132" height="80" rx="6"/>
+    <path class="ghost two" d="M64 86 v8 M54 95 h52" stroke-linecap="round"/>
+    <rect class="ghost" x="20" y="24" width="64" height="66" rx="6"/>
+    <rect class="fill-accent" x="26" y="44" width="28" height="42" rx="5"/>
+    <rect class="fill-surface" x="30" y="51" width="20" height="4" rx="1.5"/>
+    <rect class="fill-surface" x="30" y="59" width="20" height="10" rx="1.5"/>
+    <rect class="fill-surface" x="30" y="72" width="14" height="3" rx="1.5"/>
   </svg>`,
-  thumbAlt: 'A solid phone, then a plus sign and a larger tablet outline, then another plus and a monitor: the layout grows from small to large',
+  thumbAlt: 'A small solid phone in the corner of a dashed tablet outline, which sits inside a dashed monitor outline',
 
   controls: {
     approach: choice({ label: 'Approach', options: { desktop: 'Desktop-first', mobile: 'Mobile-first' }, value: 'desktop' }),
     width: range({ label: 'Screen width', min: 320, max: 1280, step: 5, value: 375, unit: 'px' }),
+  },
+
+  spot: {
+    scene: 'A recipe site’s stylesheet, open on a phone',
+    broken: { approach: 'desktop', width: 375 },
+    fixed: { approach: 'mobile', width: 375 },
+    answer: 'The CSS builds the desktop page, then 8 max-width lines take it apart again for small screens. Writing the phone layout first and adding layout with min-width queries leaves nothing to undo.',
   },
 
   demo(stage, kit) {
@@ -118,15 +117,18 @@ export default term({
         .tally strong { font: 650 var(--step-3) / 1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; transition: color var(--dur-2); }
         .tally span { font-size: var(--step--1); color: var(--ink-muted); }
         .tally .zero { color: var(--success); } .tally .some { color: var(--danger); }
+        .css > .note { padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--line); text-align: start; min-block-size: 0; }
         .code { padding: var(--space-3) var(--space-4); font: 500 12px / 1.7 var(--font-mono); }
         .code div { white-space: pre; border-radius: 4px; padding-inline: 4px; margin-inline: -4px; transition: opacity var(--dur-2), color var(--dur-2), background-color var(--dur-2); }
         .code .q { color: var(--ink-muted); }
         .code .q.hit { color: var(--accent-ink); font-weight: 650; }
         .code .d.on { color: var(--ink); }
         .code .d.on .v { color: var(--accent-ink); font-weight: 650; }
-        .code .d.over { color: var(--danger); text-decoration: line-through 1.5px; background: color-mix(in oklab, var(--danger) 9%, transparent); }
+        /* Struck through: set earlier, replaced at this width. Red bar: a line whose only job is to undo another. */
+        .code .d.over { color: var(--ink-faint); text-decoration: line-through 1.5px; }
+        .code .d.undo { background: color-mix(in oklab, var(--danger) 9%, transparent); box-shadow: inset 3px 0 0 var(--danger); }
         .code .off { opacity: .3; }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 3em; }
+        .note { text-wrap: pretty; min-block-size: 3em; }
       </style>
       <div class="wrap">
         <div class="fit">
@@ -148,12 +150,12 @@ export default term({
         </div>
         <div class="css">
           <div class="tally" aria-live="polite">
-            <div><strong class="read"></strong><span>declarations applied</span></div>
-            <div><strong class="undone"></strong><span>overridden again</span></div>
+            <div><strong class="read"></strong><span>lines to write and maintain</span></div>
+            <div><strong class="undone"></strong><span>lines that only undo other lines</span></div>
           </div>
+          <p class="note caption"></p>
           <div class="code" aria-hidden="true"></div>
         </div>
-        <p class="note"></p>
       </div>`;
     const $ = (s) => stage.querySelector(s);
     const fit = $('.fit'), win = $('.win'), vp = $('.vp'), screen = $('.screen'), code = $('.code');
@@ -185,9 +187,12 @@ export default term({
       }
       // Cascade: later matching declarations win; earlier ones for the same property were applied and then overridden.
       const winner = new Map();
-      let count = 0;
-      sheet.forEach((b, bi) => { if (matches(b.q, W)) b.d.forEach(([sel, p], di) => { count++; winner.set(`${sel}.${p}`, `${bi}-${di}`); }); });
-      const over = count - winner.size;
+      let applied = 0;
+      sheet.forEach((b, bi) => { if (matches(b.q, W)) b.d.forEach(([sel, p], di) => { applied++; winner.set(`${sel}.${p}`, `${bi}-${di}`); }); });
+      const over = applied - winner.size;
+      // The maintenance cost doesn't depend on the screen: every max-width line exists only to take back a base line.
+      const total = sheet.reduce((n, b) => n + b.d.length, 0);
+      const undo = sheet.reduce((n, b) => n + (b.q?.[0] === 'max' ? b.d.length : 0), 0);
       sheet.forEach((b, bi) => {
         const hit = matches(b.q, W);
         code.querySelectorAll(`.q[data-b="${bi}"]`).forEach((q) => { q.classList.toggle('hit', hit); q.classList.toggle('off', !hit); });
@@ -197,6 +202,7 @@ export default term({
           line.classList.toggle('on', on);
           line.classList.toggle('over', hit && !on);
           line.classList.toggle('off', !hit);
+          line.classList.toggle('undo', b.q?.[0] === 'max');
         });
       });
       // Paint the preview from the winning values, so the page really is the stylesheet above.
@@ -215,16 +221,16 @@ export default term({
       layout();
 
       px.textContent = `${W}px`;
-      read.textContent = count;
-      undone.textContent = over;
-      undone.className = `undone ${over ? 'some' : 'zero'}`;
+      read.textContent = total;
+      undone.textContent = undo;
+      undone.className = `undone ${undo ? 'some' : 'zero'}`;
       note.textContent = s.approach === 'desktop'
         ? over
-          ? `At ${W}px the browser applies all ${count} desktop-first declarations, then overrides ${over} of them to get back to a simpler page. The smallest screen does the most work.`
-          : `At ${W}px nothing is overridden. Desktop-first is cheapest only on the biggest screens.`
-        : over
-          ? `At ${W}px each min-width query adds layout on top of the phone styles. The big screen, with the fastest chip, does the extra work.`
-          : `At ${W}px the base styles are the whole story: ${count} declarations, nothing to undo. The rest of the page is normal flow.`;
+          ? `At ${W}px, ${over} lines are crossed out: the base builds a desktop page and the max-width queries take it apart again. ${undo} of ${total} lines exist only to undo.`
+          : `At ${W}px the undo queries sit idle, but you still wrote all ${undo}, and every new desktop rule needs a matching undo.`
+        : W < 640
+          ? `At ${W}px the ${applied} base lines are the whole phone layout. Each query below only adds for bigger screens; none takes anything back.`
+          : `At ${W}px the min-width queries add columns${W >= 1024 ? ', a sidebar' : ''} and a taller hero on top of the phone styles. ${total} lines, none written only to undo.`;
     };
   },
 });

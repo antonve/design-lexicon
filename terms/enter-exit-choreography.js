@@ -1,11 +1,11 @@
 import { term, choice } from '../kit/term.js';
 
 const OUT = 'cubic-bezier(.2,.8,.2,1)', IN = 'cubic-bezier(.4,0,1,1)';
-// Each track: [delay, duration, easing]. "content" is staggered 40ms per row on top of its delay.
+// Each track: [delay, duration, easing]. On the way in, "content" is staggered 40ms per row on top of its delay; exits never stagger.
 const PLANS = {
   good: {
     enter: { backdrop: [0, 200, OUT], dialog: [60, 320, OUT], content: [160, 240, OUT] },
-    exit: { backdrop: [40, 180, IN], dialog: [0, 160, IN], content: [0, 160, IN] },
+    exit: { backdrop: [60, 180, IN], dialog: [0, 240, IN], content: [0, 240, IN] }, // dialog 320 → 240ms: 25% shorter
   },
   flat: {
     enter: { backdrop: [0, 300, 'linear'], dialog: [0, 300, 'linear'], content: [0, 300, 'linear'] },
@@ -26,7 +26,8 @@ const FRAMES = {
     content: { good: [{ opacity: 1 }, { opacity: 1 }], flat: [{ opacity: 1 }, { opacity: 0 }] },
   },
 };
-const end = (dir, mode) => Math.max(...Object.entries(PLANS[mode][dir]).map(([k, [d, ms]]) => d + ms + (k === 'content' ? 2 * STAG[mode] : 0)));
+const stag = (dir, mode) => (dir === 'enter' ? STAG[mode] : 0);
+const end = (dir, mode) => Math.max(...Object.entries(PLANS[mode][dir]).map(([k, [d, ms]]) => d + ms + (k === 'content' ? 2 * stag(dir, mode) : 0)));
 
 export default term({
   hook: 'Entrances lead the eye in a sequence; exits get out of the way, fast',
@@ -34,10 +35,10 @@ export default term({
     'Choreography is the order and timing of the pieces when something appears or leaves. A dialog is three pieces: the backdrop dims first, the panel rises into place, then its contents settle.',
     'Exits are not entrances played backwards. The user has already decided to leave, so everything goes together, a little faster, with an accelerating curve.',
   ],
-  why: 'A sequenced entrance tells the eye where to look and in what order, so the dialog is understood before it finishes moving. A quick exit returns control without making anyone watch a goodbye. When everything fades at once in both directions, nothing leads and closing feels as heavy as opening. You see this split in every good OS sheet and menu.',
+  why: 'A sequenced entrance tells the eye where to look, so the dialog is understood before it stops moving. A quick exit hands back control without a goodbye. Every good OS sheet and menu splits it this way.',
   rules: [
     'Bring in the container first, then its content, 30–60ms apart.',
-    'Make exits 20–40% shorter than entrances.',
+    'Make exits 20–30% shorter than entrances.',
     'Ease out on the way in, ease in on the way out.',
     'Leave in the direction you came from, or simply fade.',
     'Keep the whole entrance under about 500ms.',
@@ -45,17 +46,23 @@ export default term({
   related: ['stagger', 'duration-scale', 'easing-curves', 'modals-sheets-drawers-popovers', 'overlays-scrims'],
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
-    <rect class="fill-muted" x="8" y="12" width="40" height="10" rx="5"/>
-    <rect class="fill-accent" x="22" y="30" width="62" height="10" rx="5"/>
-    <rect class="fill-accent" x="40" y="48" width="44" height="10" rx="5" opacity=".6"/>
-    <rect class="fill-accent" x="48" y="66" width="44" height="10" rx="5" opacity=".35"/>
-    <path class="stroke-muted" stroke-width="1.5" stroke-dasharray="3 3" d="M100 8V92"/>
-    <rect class="fill-ink" x="108" y="30" width="30" height="10" rx="5"/>
-    <rect class="fill-ink" x="108" y="48" width="30" height="10" rx="5" opacity=".6"/>
-    <rect class="fill-muted" x="114" y="12" width="32" height="10" rx="5"/>
-    <path class="stroke-ink" stroke-width="2" stroke-linecap="round" d="M14 88h76M84 84l6 4-6 4M108 88h38M140 84l6 4-6 4"/>
+    <style>
+      .p { transition: transform .5s var(--ease-out); }
+      :host(:hover) .p { transform: translateY(-5px); }
+    </style>
+    <rect class="fill-surface stroke-muted" x="34.5" y="4.5" width="91" height="91" rx="9"/>
+    <rect class="fill-muted" x="40" y="10" width="80" height="80" rx="5"/>
+    <rect class="fill-surface" x="46" y="72" width="68" height="28" rx="6" opacity=".2"/>
+    <rect class="fill-surface" x="46" y="60" width="68" height="30" rx="6" opacity=".45"/>
+    <g class="p">
+      <rect class="fill-surface stroke-accent" x="46" y="34" width="68" height="40" rx="6" stroke-width="2"/>
+      <rect class="fill-ink" x="54" y="42" width="30" height="5" rx="2.5"/>
+      <rect class="fill-muted" x="54" y="52" width="50" height="4" rx="2"/>
+      <rect class="fill-accent" x="86" y="62" width="20" height="7" rx="3.5"/>
+    </g>
+    <path class="stroke-accent" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M142 74V30m-6 6 6-6 6 6"/>
   </svg>`,
-  thumbAlt: 'Two timelines: on the left four staggered bars spread out over a long span; on the right fewer bars packed into a short one',
+  thumbAlt: 'A panel rising into place over a greyed screen, fainter copies of it trailing below, an upward arrow beside it',
 
   controls: {
     mode: choice({ label: 'Timing', options: { good: 'Choreographed', flat: 'All at once' }, value: 'good' }),
@@ -130,7 +137,7 @@ export default term({
         const plan = PLANS[mode][dir];
         q(`.${dir} .rail`).innerHTML = Object.entries(plan).map(([k, [d, ms]]) => {
           const bars = k === 'content'
-            ? [0, 1, 2].map((i) => `<i style="left:${((d + i * STAG[mode]) / SCALE) * 100}%;width:${(ms / SCALE) * 100}%;opacity:${1 - i * 0.25}"></i>`).join('')
+            ? [0, 1, 2].map((i) => `<i style="left:${((d + i * stag(dir, mode)) / SCALE) * 100}%;width:${(ms / SCALE) * 100}%;opacity:${1 - i * 0.25}"></i>`).join('')
             : `<i style="left:${(d / SCALE) * 100}%;width:${(ms / SCALE) * 100}%"></i>`;
           return `<div class="track"><span>${k[0].toUpperCase() + k.slice(1)}</span><div class="lane">${bars}</div></div>`;
         }).join('') + '<div class="head"><b></b></div>';
@@ -152,7 +159,7 @@ export default term({
       const go = (el, frames, [d, ms, easing]) => el.animate(frames, { duration: ms, delay: d, easing, fill: 'both' });
       go(backdrop, f.backdrop, plan.backdrop);
       go(dialog, f.dialog[mode], plan.dialog);
-      content.forEach((el, i) => { const [d, ms, e] = plan.content; go(el, f.content[mode], [d + Math.min(i, 2) * STAG[mode], ms, e]); });
+      content.forEach((el, i) => { const [d, ms, e] = plan.content; go(el, f.content[mode], [d + Math.min(i, 2) * stag(dir, mode), ms, e]); });
       playhead(dir, total);
       if (dir === 'exit') kit.after(total + 20, () => {
         if (my !== token) return;
@@ -167,7 +174,7 @@ export default term({
       mode = s.mode;
       drawTimeline();
       cap.textContent = mode === 'good'
-        ? `Open and close the dialog. In: backdrop, then panel, then contents (${end('enter', 'good')}ms). Out: all together and faster (${end('exit', 'good')}ms).`
+        ? `Open and close the dialog. In: backdrop, then panel, then contents (${end('enter', 'good')}ms). Out: all together, accelerating, the panel 25% quicker (${end('exit', 'good')}ms in all).`
         : 'Open and close it now. Everything fades at once, both ways, 300ms: nothing leads the eye, and closing feels as slow as opening.';
     };
   },

@@ -12,10 +12,10 @@ const FINGER = 44; // a fingertip's contact patch, in CSS px; the reason Apple s
 export default term({
   hook: 'Fingers are not cursors: anything you tap needs about 44×44 points of hit area',
   explain: [
-    'A touch target is the area that responds to a tap, which can be much larger than the icon you see. Apple asks for at least 44×44pt, Material for 48×48dp, and WCAG 2.2 sets a hard floor of 24×24 CSS px.',
+    'A touch target is the area that responds to a tap, which can be much larger than the icon you see. Apple asks for at least 44×44pt, Material for 48×48dp, and WCAG 2.2 sets a minimum of 24×24 CSS px (with exceptions for spacing and inline links).',
     'The trick is that the visible icon can stay small. Padding, or an invisible larger hit area, does the work, so the toolbar still looks neat while each button is easy to hit.',
   ],
-  why: 'A fingertip covers roughly 44px of screen. Make targets smaller and taps land on the neighbour: you meant “send”, you got “emoji”. People with tremors, a phone in one hand or a bumpy bus ride feel it most. That’s why mobile keyboards give every key the full cell, not just the letter.',
+  why: 'A fingertip covers roughly 44px of screen; smaller targets and taps land on the neighbour: you meant “send”, you got “emoji”. That’s why mobile keyboards give every key the full cell, not just the letter.',
   rules: [
     'Give every tap target at least 44×44pt (iOS) or 48×48dp (Android).',
     'Never go below 24×24px; that’s the WCAG 2.2 AA minimum.',
@@ -36,9 +36,8 @@ export default term({
       <path class="stroke-ink" d="M86 58 q10 -10 20 0 M84 64 q12 -12 24 0 M86 71 q10 -9 20 0" stroke-width="1.2" opacity=".45" stroke-linecap="round"/>
     </g>
     <path class="stroke-ink" d="M52 88 h56 M52 85 v6 M108 85 v6" stroke-width="1.5"/>
-    <text x="80" y="16" text-anchor="middle" class="fill-ink" font-size="11" font-weight="700" font-family="var(--font-mono)">44</text>
   </svg>`,
-  thumbAlt: 'A small solid square inside a much larger dashed square, with a fingerprint resting on it and the number 44',
+  thumbAlt: 'A small solid square inside a much larger dashed square, with a fingerprint resting on it and a measuring bracket below',
 
   controls: {
     size: range({ label: 'Hit area', min: 20, max: 56, step: 2, value: 28, unit: 'px' }),
@@ -46,7 +45,14 @@ export default term({
     finger: toggle({ label: 'Show fingertip', value: true }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'The attachment bar of a chat app on a phone',
+    broken: { size: 22, areas: false, finger: true },
+    fixed: { size: 44, areas: true, finger: true },
+    answer: 'Each icon only responds to a 22px square, smaller than a fingertip, so one tap lands on two or three buttons. Pad each hit area to 44×44 while the icons stay 20px.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, h4, p { margin: 0; }
@@ -74,7 +80,8 @@ export default term({
         .num { font: 650 var(--step-4) / 1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
         .num small { font: 500 var(--step-0) / 1 var(--font-ui); color: var(--ink-muted); }
         .verdict { font-weight: 650; text-wrap: balance; }
-        .verdict.bad { color: var(--danger); } .verdict.meh { color: var(--warning); } .verdict.good { color: var(--success); }
+        .verdict.bad { color: var(--danger); } .verdict.good { color: var(--success); }
+        .verdict.meh::before { content: ''; display: inline-block; inline-size: 9px; block-size: 9px; border-radius: 99px; background: var(--warning); margin-inline-end: 8px; }
         .specs { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: inherit; }
         .specs span { padding: 3px 10px; border-radius: 99px; font: var(--text-label); background: var(--surface-2); color: var(--ink-muted); transition: background-color var(--dur-2), color var(--dur-2); }
         .specs span.pass { background: var(--accent-soft); color: var(--accent-ink); }
@@ -102,6 +109,8 @@ export default term({
     const v = stage.querySelector('.v');
     const verdict = stage.querySelector('.verdict');
     const specs = [...stage.querySelectorAll('.specs span')];
+    // Quiz mode: the verdict and the spec chips would name the answer.
+    if (kit.quiz) stage.querySelector('.read').style.display = 'none';
     btns.forEach((b) => b.addEventListener('click', () => { b.classList.add('tapped'); b.addEventListener('transitionend', () => b.classList.remove('tapped'), { once: true }); }));
 
     return (s) => {

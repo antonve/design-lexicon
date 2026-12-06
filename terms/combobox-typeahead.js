@@ -22,12 +22,12 @@ const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export default term({
-  hook: 'A text box that narrows a list as you type: 62 options become 3 in three keystrokes',
+  hook: 'A text box that narrows a list as you type: 62 options become 6 in three keystrokes',
   explain: [
     'A combobox is a text input fused with a list. Typing filters the options; arrow keys move through what is left; `Enter` picks one. It replaces a long dropdown you would otherwise scroll through.',
     'Typeahead (inline completion) goes one step further: it fills in the rest of the best match as selected text, so `Tab` or `Enter` accepts it and the next letter you type simply replaces it.',
   ],
-  why: 'Every airline, maps app and address form uses one, because nobody wants to scroll a dropdown of 200 countries. Small details decide whether it feels clever or broken: forgiving accents ("sao" finds São Paulo), matching codes as well as names, and a clear message when nothing matches.',
+  why: 'Every airline and address form uses one, because nobody scrolls a dropdown of 200 countries. Details decide clever or broken: forgiving accents ("sao" finds São Paulo), matching codes, and a clear "no match".',
   rules: [
     'Filter on the first keystroke and highlight the part that matched.',
     'Match word starts, codes and accent-free spellings, not only exact prefixes.',
@@ -74,7 +74,12 @@ export default term({
         input:focus-visible { outline-offset: 0; border-color: var(--accent); }
         input::selection { background: var(--accent-soft); color: var(--accent-ink); }
         .lb { position: absolute; z-index: 3; inset-block-start: calc(100% + 6px); inset-inline: 0; margin: 0; padding: var(--space-1); list-style: none;
-              max-block-size: 204px; overflow: auto; border-radius: var(--radius-3); background: var(--surface-raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); }
+              max-block-size: 184px; overflow: auto; border-radius: var(--radius-3); background: var(--surface-raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); }
+        .ghost { position: absolute; inset-block-end: 0; inset-inline: 0; block-size: 48px; display: flex; align-items: center; padding-inline: calc(var(--space-3) + 1px);
+                 font-size: var(--step-0); white-space: pre; pointer-events: none; overflow: hidden; }
+        .ghost .t { color: transparent; }
+        .ghost .r { background: var(--accent-soft); color: var(--accent-ink); }
+        .ghost[hidden], input:focus ~ .ghost { display: none; }
         .lb[hidden] { display: none; }
         .lb li { display: flex; align-items: center; gap: var(--space-2); min-block-size: 44px; padding-inline: var(--space-3); border-radius: var(--radius-2); cursor: pointer; }
         .lb li span { flex: 1; min-inline-size: 0; line-height: 1.25; }
@@ -97,11 +102,17 @@ export default term({
         @container (inline-size < 440px) { .legs { grid-template-columns: minmax(0, 1fr); } }
       </style>
       <div class="card surface">
+        <div class="ticket" aria-live="off">
+          <div><b>LIS</b><small>Lisbon</small></div>
+          <div class="path"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5v5.5l-2 1.5V21l3.5-1 3.5 1v-1.5l-2-1.5V13z" transform="rotate(90 12 12)"/></svg></div>
+          <div class="to"><b class="code unset">???</b><small class="city">Pick a destination</small></div>
+        </div>
         <div class="legs">
           <div class="field"><span class="label">From</span><div class="fixed">Lisbon · LIS</div></div>
           <div class="field">
             <label for="to">To</label>
             <input id="to" role="combobox" aria-controls="lb" aria-expanded="false" aria-autocomplete="both" autocomplete="off" spellcheck="false" placeholder="City or airport code">
+            <div class="ghost" aria-hidden="true" hidden><span class="t"></span><span class="r"></span></div>
             <ul id="lb" class="lb" role="listbox" aria-label="Airports" hidden></ul>
           </div>
         </div>
@@ -109,19 +120,14 @@ export default term({
           <div class="field"><span class="label">Depart</span><div class="fixed">Fri 14 May</div></div>
           <div class="field"><span class="label">Travellers</span><div class="fixed">1 adult · Economy</div></div>
         </div>
-        <div class="ticket" aria-live="off">
-          <div><b>LIS</b><small>Lisbon</small></div>
-          <div class="path"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5v5.5l-2 1.5V21l3.5-1 3.5 1v-1.5l-2-1.5V13z" transform="rotate(90 12 12)"/></svg></div>
-          <div class="to"><b class="code unset">???</b><small class="city">Pick a destination</small></div>
-        </div>
       </div>
       <p class="caption"></p>`;
     const $ = (s) => stage.querySelector(s);
-    const input = $('input'), lb = $('.lb'), caption = $('.caption');
+    const input = $('input'), lb = $('.lb'), caption = $('.caption'), ghost = $('.ghost');
     let s = { inline: true, match: 'start' }, rows = [], active = -1, typed = '';
 
     const find = (q) => {
-      const f = fold(q.trim());
+      const f = fold(q.replace(/\s*\(.*$/, '').trim()); // "Tokyo (HND" still finds Tokyo
       if (!f) return [];
       const hit = ([city, code]) => {
         const c = fold(city);
@@ -165,7 +171,7 @@ export default term({
       const r = rows[i];
       if (!r) return;
       const [city, code, country] = r.a;
-      input.value = `${city} (${code})`; typed = input.value;
+      input.value = `${city} (${code})`; typed = input.value; rows = []; ghost.hidden = true;
       setOpen(false);
       $('.code').textContent = code; $('.code').classList.remove('unset'); $('.city').textContent = `${city}, ${country}`;
       kit.announce(`${city}, ${code} selected`);
@@ -173,7 +179,7 @@ export default term({
     };
 
     input.addEventListener('input', (e) => {
-      typed = input.value;
+      typed = input.value; ghost.hidden = true;
       render();
       // Typeahead: fill in the rest of the top match as selected text, only while adding characters.
       const best = rows[0];
@@ -193,25 +199,37 @@ export default term({
         if (!lb.hidden) setOpen(false); else { input.value = typed = ''; render(); }
       }
     });
-    input.addEventListener('focus', () => { if (typed.trim() && rows.length) setOpen(true); });
+    input.addEventListener('focus', () => {
+      if (typed.trim() && rows.length) setOpen(true);
+      if (!ghost.hidden) kit.after(0, () => input.setSelectionRange(typed.length, input.value.length));
+    });
     input.addEventListener('blur', () => setOpen(false));
     lb.addEventListener('pointerdown', (e) => e.preventDefault());
     lb.addEventListener('click', (e) => { const li = e.target.closest('[role=option]'); if (li) pick(Number(li.dataset.i)); });
 
-    input.value = typed = 'san';
+    // Seed the default state mid-typeahead: "san" typed, " Diego" offered as selected text (drawn by .ghost while unfocused).
+    const seed = () => {
+      input.value = typed = 'san';
+      render();
+      if (!s.inline) { ghost.hidden = true; return; }
+      input.value = 'san Diego';
+      ghost.querySelector('.t').textContent = 'san'; ghost.querySelector('.r').textContent = ' Diego'; ghost.hidden = false;
+    };
 
     return (state, changed) => {
       s = state;
       input.setAttribute('aria-autocomplete', s.inline ? 'both' : 'list');
+      if (changed === null) { seed(); return; }
       if (changed === 'inline') {
+        if (!ghost.hidden || input.value === 'san') seed();
         caption.textContent = s.inline ? 'Inline completion on: type “to” and watch the rest of “Tokyo” appear, already selected.'
           : 'Inline completion off: the list still filters, but you finish the word yourself.';
         return;
       }
-      if (changed === null || changed === 'match') {
-        if (changed === 'match' && s.match === 'any') { input.value = typed = 'san'; }
+      if (changed === 'match') {
+        if (s.match === 'any') { input.value = typed = 'san'; ghost.hidden = true; }
         render();
-        if (changed === 'match') caption.textContent = s.match === 'any'
+        caption.textContent = s.match === 'any'
           ? `Anywhere: “san” now also catches Busan. ${rows.length} matches. More recall, more noise.`
           : `Word start: “san” finds ${rows.length} airports whose name or code begins with it. Tighter, and usually what people mean.`;
       }

@@ -74,7 +74,7 @@ export default term({
         .flat .feats div { color: var(--ink); }
         .flat .feats i { background: var(--ink); }
         .flat .feats b { font-weight: 700; }
-        .cap { color: var(--ink-muted); max-inline-size: 64ch; min-block-size: 3lh; }
+        .cap { color: var(--ink-muted); max-inline-size: 64ch; min-block-size: 3lh; text-align: start; font-size: var(--step-0); }
         .cap strong { color: var(--ink); }
       </style>
       <div class="wrap">
@@ -82,7 +82,7 @@ export default term({
           <figure class="panel" data-verdict="bad"><figcaption>✕ Everything equally loud</figcaption><div class="frame">${page('flat')}</div></figure>
           <figure class="panel" data-verdict="good"><figcaption>✓ One thing leads</figcaption><div class="frame">${page('lead')}</div></figure>
         </div>
-        <p class="cap" aria-live="polite"></p>
+        <p class="cap caption" aria-live="polite"></p>
       </div>`;
     const wrap = stage.querySelector('.wrap');
     const cap = stage.querySelector('.cap');
@@ -92,7 +92,7 @@ export default term({
         ? '<strong>Sharp, both pages read fine.</strong> Same words, same layout. Drag the slider to squint.'
         : s.blur < 4
           ? `<strong>Blurred ${s.blur}px:</strong> the words are going. Keep going until you can't read anything.`
-          : `<strong>Blurred ${s.blur}px:</strong> on the right, a big heading and one green button survive, so you know where to look and what to press. On the left, a dozen black shapes compete and nothing leads.`;
+          : `<strong>Blurred ${s.blur}px:</strong> in “One thing leads”, a big heading and the accent button survive, so you know where to look and what to press. In “Everything equally loud”, a dozen dark shapes compete and nothing leads.`;
     };
   },
 });

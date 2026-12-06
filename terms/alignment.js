@@ -6,7 +6,7 @@ export default term({
     'Alignment means placing elements so their edges or centres line up along the same invisible lines. In most interfaces that means one strong left edge that text, images and buttons all start from.',
     'Each distinct starting position creates a new edge the eye has to trace. Five edges in one card read as clutter even when the spacing is perfect; one edge reads as order.',
   ],
-  why: 'Misaligned layouts look careless and are slower to scan, because the eye has to re-find the start of every line. Text-heavy apps from mail clients to settings screens hang everything off one left edge, and centre text only for short, isolated moments.',
+  why: 'Misaligned layouts look careless and scan slower, because the eye re-finds the start of every line. Mail clients and settings screens hang everything off one left edge for exactly this reason.',
   rules: [
     'Pick one left edge per container and start everything from it.',
     'Left-align text that runs longer than two lines; centre only short, standalone moments.',
@@ -31,6 +31,13 @@ export default term({
   controls: {
     layout: choice({ label: 'Layout', options: { ragged: 'Placed by eye', aligned: 'One edge' }, value: 'ragged' }),
     edges: toggle({ label: 'Show edges', value: true }),
+  },
+
+  spot: {
+    scene: 'An event card in a workshop listing',
+    broken: { layout: 'ragged', edges: false },
+    fixed: { layout: 'aligned', edges: true },
+    answer: 'Image, text and button each start from a different edge, and the title and button are centred, so the eye has nothing to follow. Starting everything from one left edge makes the card read in one line.',
   },
 
   demo(stage, kit) {
@@ -101,7 +108,7 @@ export default term({
       count.textContent = `${xs.length} left ${xs.length === 1 ? 'edge' : 'edges'}`;
       caption.textContent = xs.length === 1
         ? 'One shared left edge. The card reads top to bottom in a single, calm line.'
-        : `${xs.length} different left edges, each a few pixels apart. Nothing is badly wrong, and still the card looks careless.`;
+        : `${xs.length} different left edges, plus a centred title and button on an axis of their own. The card looks careless.`;
     };
     const ro = new ResizeObserver(draw);
     ro.observe(card);

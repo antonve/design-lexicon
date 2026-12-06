@@ -2,9 +2,9 @@ import { term, choice, range, action } from '../kit/term.js';
 
 const CURVES = {
   linear: { name: 'linear', p: [0, 0, 1, 1], say: 'Linear: same speed every frame. It reads as mechanical, because nothing with weight moves like this.' },
-  in: { name: 'ease-in', p: [0.55, 0, 1, 0.45], say: 'Ease-in: slow start, fast finish. Right for things leaving; on an arriving menu the slow part is exactly when you are waiting.' },
-  out: { name: 'ease-out', p: [0.2, 0.8, 0.2, 1], say: 'Ease-out: fast start, soft landing. The default for anything entering or answering a tap.' },
-  inout: { name: 'ease-in-out', p: [0.65, 0, 0.35, 1], say: 'Ease-in-out: gentle at both ends. For things travelling from one spot on screen to another.' },
+  in: { name: 'in', p: [0.55, 0, 1, 0.45], say: 'Ease-in: slow start, fast finish. Right for things leaving; on an arriving menu the slow part is exactly when you are waiting.' },
+  out: { name: 'out', p: [0.2, 0.8, 0.2, 1], say: 'Ease-out: fast start, soft landing. The default for anything entering or answering a tap.' },
+  inout: { name: 'in-out', p: [0.65, 0, 0.35, 1], say: 'Ease-in-out: gentle at both ends. For things travelling from one spot on screen to another.' },
 };
 const DUR = 1000;
 const bez = (p) => `cubic-bezier(${p.join(', ')})`;
@@ -16,7 +16,7 @@ export default term({
     'An easing curve maps time to progress. Linear covers the same distance every frame; eased curves speed up, slow down, or both, the way objects with weight do.',
     'In CSS a curve is `cubic-bezier(x1, y1, x2, y2)`: two control points that bend the line. `ease-out` starts fast and lands softly, which is why it suits anything that appears or reacts to a tap.',
   ],
-  why: 'The wrong curve feels wrong before anyone can say why. Linear looks robotic; ease-in on an opening menu feels laggy because its slow part lands exactly when the user is waiting. Good design systems ship two or three named curves (enter, exit, move) and reuse them everywhere, so the whole product moves with one personality.',
+  why: 'The wrong curve feels wrong before anyone can say why: linear looks robotic, and ease-in on an opening menu feels laggy. Good design systems ship 2–3 named curves (enter, exit, move) and reuse them everywhere.',
   rules: [
     'Use ease-out for anything entering or responding to input.',
     'Use ease-in only for things leaving, and keep it short.',

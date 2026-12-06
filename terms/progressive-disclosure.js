@@ -21,7 +21,7 @@ export default term({
     'Progressive disclosure means showing only what most people need right now, and revealing the rest when someone asks for it: an "Advanced" section, a "Show more" link, a second step.',
     'Nothing is removed. Experts still reach every setting; beginners never have to wade through them to do the common thing.',
   ],
-  why: 'Every visible option is a question the user has to answer, or at least read and dismiss. Fourteen fields make a simple export feel risky and slow. That is why print dialogs show copies and pages up front and hide paper handling under "More settings".',
+  why: 'Print dialogs show copies and pages up front and hide paper handling under "More settings". Every visible option is a question to read and dismiss; fourteen of them make a simple export feel risky and slow.',
   rules: [
     'Show the options 80% of people use; tuck the rest behind one clearly labelled control.',
     'Name the hidden part ("Advanced: 11 options"), so experts know it exists.',
@@ -54,6 +54,13 @@ export default term({
     on: toggle({ label: 'Fold away extras', value: true }),
   },
 
+  spot: {
+    scene: 'An export dialog in a photo app; most people just want a JPG',
+    broken: { on: false },
+    fixed: { on: true },
+    answer: 'All fourteen settings sit on screen at once, chroma subsampling next to file format. Show the three everyone needs and fold the rest under one labelled control.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -84,11 +91,15 @@ export default term({
         .more[hidden] { display: none; }
         .more svg { inline-size: 16px; block-size: 16px; transition: transform var(--dur-3) var(--ease-out); }
         .more[aria-expanded="true"] svg { transform: rotate(90deg); }
-        .fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--dur-3) var(--ease-out), opacity var(--dur-3); }
+        /* Opening: visible at once. Shutting: stay visible until the height has animated closed, then hide.
+           The negative margin cancels the form's row gap so a shut fold leaves no double gap. */
+        .fold { display: grid; grid-template-rows: 1fr;
+                transition: grid-template-rows var(--dur-3) var(--ease-out), opacity var(--dur-3), margin var(--dur-3) var(--ease-out), visibility 0s; }
         .fold > div { overflow: hidden; display: grid; gap: var(--space-3); }
-        .fold.shut { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+        .fold.shut { grid-template-rows: 0fr; opacity: 0; visibility: hidden; margin-block-start: calc(-1 * var(--space-4));
+                     transition: grid-template-rows var(--dur-3) var(--ease-out), opacity var(--dur-3), margin var(--dur-3) var(--ease-out), visibility 0s var(--dur-3); }
         .actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-block-start: var(--space-3); border-block-start: 1px solid var(--line); }
-        .note { max-inline-size: 52ch; margin: var(--space-4) auto 0; text-align: center; text-wrap: balance; font-size: var(--step--1); color: var(--ink-muted); }
+        .note { max-inline-size: 52ch; margin: var(--space-4) auto 0; }
       </style>
       <form class="dialog raised" aria-label="Export photo">
         <div class="head"><h3>Export photo</h3><span class="count" aria-live="polite"></span></div>
@@ -106,7 +117,7 @@ export default term({
         </div></div>
         <div class="actions"><button class="btn secondary" type="button">Cancel</button><button class="btn" type="button">Export</button></div>
       </form>
-      <p class="note"></p>`;
+      <p class="note caption"></p>`;
     const more = stage.querySelector('.more');
     const fold = stage.querySelector('.fold');
     const count = stage.querySelector('.count');

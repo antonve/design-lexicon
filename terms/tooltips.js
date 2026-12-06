@@ -16,7 +16,7 @@ export default term({
     'A tooltip is a tiny label that appears when you hover over or focus a control, and disappears when you move on. Its classic job is naming icon-only buttons and revealing their keyboard shortcut.',
     'Timing makes or breaks it. Show too fast and tooltips flicker across the screen as your mouse passes; too slow and they feel broken. Once one is open, its neighbours should appear instantly, because you are clearly exploring.',
   ],
-  why: 'Toolbars in Figma, Google Docs and VS Code lean on tooltips: dense rows of icons stay usable because a name is always one pause away. But touchscreens have no hover, so anything a person needs to complete the task must not live only in a tooltip.',
+  why: 'Toolbars in Figma, Google Docs and VS Code stay usable because every icon\'s name is one pause away. Touchscreens have no hover, so nothing a person needs to finish the task may live only in a tooltip.',
   rules: [
     'Wait about 300–500 ms before showing; show instantly while the user is moving between neighbours.',
     'Show on keyboard focus too, not only on mouse hover.',
@@ -50,6 +50,12 @@ export default term({
     delay: range({ label: 'Hover delay', min: 0, max: 1500, step: 100, value: 400, unit: ' ms' }),
   },
 
+  spot: {
+    scene: 'A document editor\'s toolbar as the mouse sweeps across it',
+    broken: { delay: 0 },
+    answer: 'With no delay every icon the mouse brushes flashes its label, like a slot machine. Wait 300–500ms before the first one, then show neighbours instantly while the user explores.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -61,7 +67,7 @@ export default term({
         .tools button:hover, .tools button.hot { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
         .tools svg { inline-size: 20px; block-size: 20px; }
         .sheet { padding: var(--space-6) var(--space-5) var(--space-5); display: grid; gap: var(--space-4); }
-        .sheet h3 { font: 600 var(--step-2)/1.15 var(--font-display); }
+        .sheet h3 { margin: 0; font: 600 var(--step-2)/1.15 var(--font-display); }
         .tip { position: absolute; inset-block-end: calc(100% - 2px); inset-inline-start: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-2);
                padding: 6px 6px 6px 10px; border-radius: var(--radius-2); background: var(--ink); color: var(--surface); white-space: nowrap;
                font: 500 var(--step--1)/1.2 var(--font-ui); box-shadow: var(--shadow-2); pointer-events: none;
@@ -101,10 +107,11 @@ export default term({
       tip.style.insetBlockEnd = `${bar.clientHeight - b.offsetTop + 6}px`;
       tip.style.setProperty('--ax', `${mid - x}px`);
     };
-    const show = (i) => {
+    const show = (i, focus) => {
       shown = i; place(i); tip.classList.add('show');
       btns.forEach((b, k) => b.classList.toggle('hot', k === i));
-      caption.textContent = warm && s.delay
+      caption.textContent = focus ? 'Shown instantly on focus: a keyboard user has already chosen this control, so there is nothing to wait for.'
+        : warm && s.delay
         ? `Neighbour shown instantly: you are already reading labels, so the ${s.delay} ms wait is skipped.`
         : s.delay < 200 ? `${s.delay} ms is twitchy: slide across the toolbar and labels flash at you like a slot machine.`
           : s.delay > 800 ? `${s.delay} ms feels broken: people give up and click to find out.`
@@ -119,7 +126,7 @@ export default term({
     const want = (i, instant) => {
       if (!s.on) { caption.innerHTML = 'Six icons, zero words. <span class="q">Which one deletes the page?</span>'; return; }
       const t = ++token;
-      if (instant || warm || s.delay === 0) return show(i);
+      if (instant || warm || s.delay === 0) return show(i, instant);
       kit.after(s.delay, () => { if (t === token) show(i); });
     };
     btns.forEach((b, i) => {
@@ -136,8 +143,12 @@ export default term({
       btns[(at + (e.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length].focus();
     });
 
+    // Spot the problem: sweep a pretend mouse across the toolbar, then rest on the last icon.
+    const sweep = () => btns.forEach((_, i) => kit.after(i * 90, () => { hide(); want(i, false); }));
+
     return (state, changed) => {
       s = state;
+      if (kit.quiz && (changed === null || changed === 'delay')) { kit.after(600, sweep); kit.after(2600, sweep); }
       if (!s.on) { hide(); caption.innerHTML = 'Six icons, zero words. <span class="q">Which one deletes the page?</span>'; return; }
       if (changed === null || changed === 'on') { warm = false; show(4); warm = false; caption.textContent = 'Hover or tab across the toolbar. Each icon names itself, with its shortcut.'; }
       else if (changed === 'delay') { warm = false; caption.textContent = `Delay set to ${s.delay} ms. Now sweep the mouse quickly across the icons.`; }

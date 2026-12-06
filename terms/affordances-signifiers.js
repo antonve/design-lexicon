@@ -12,7 +12,7 @@ export default term({
     'An affordance is a possible action: a button can be pressed, a field can be typed into, a switch can be flipped. On screen, affordances are invisible; pixels do not feel pressable.',
     'Signifiers are the visible hints that reveal them: the fill and shape of a button, the border of a field, the underline on a link, the knob on a switch, a pointer cursor, a grip of dots on a draggable row.',
   ],
-  why: 'If people cannot see what is interactive, they hunt, guess and miss features entirely. If something looks interactive and is not, they click and lose trust. That is why links are underlined in running text and why a door with a flat metal plate (push) never gets pulled.',
+  why: 'A door with a flat metal plate never gets pulled, and an underlined word gets clicked. When people cannot see what is interactive they hunt and miss features; when text only looks clickable, they lose trust.',
   rules: [
     'Give every control at least 2 cues (shape, colour, border, underline, icon).',
     'Never style static text like a control: no underlines or button shapes on plain labels.',
@@ -39,7 +39,14 @@ export default term({
     mode: choice({ label: 'Visual cues', options: { none: 'None', lying: 'Misleading', honest: 'Honest' }, value: 'none' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A profile settings card; four things on it work',
+    broken: { mode: 'none' },
+    fixed: { mode: 'honest' },
+    answer: 'The field, switch, link and Save button look like plain text, so nothing says it can be used. A border, a track, an underline and a fill each signal the action.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, p, ul { margin: 0; }
@@ -80,7 +87,8 @@ export default term({
         .tally li { font: var(--text-label); padding: 4px 10px; border-radius: 99px; color: var(--ink-faint); box-shadow: inset 0 0 0 1px var(--line); }
         .tally li.hit { color: var(--success); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--success) 45%, transparent); }
         .tally li.hit::before { content: '✓ '; }
-        .note { max-inline-size: 52ch; text-align: center; text-wrap: balance; font-size: var(--step--1); color: var(--ink-muted); min-block-size: 2.6em; }
+        .tally .clock { color: var(--ink-muted); font-variant-numeric: tabular-nums; box-shadow: none; }
+        .note { max-inline-size: 52ch; margin: 0; min-block-size: 2.6em; }
       </style>
       <div class="wrap none">
         <section class="card raised" aria-label="Profile settings">
@@ -96,19 +104,32 @@ export default term({
         </section>
         <ul class="tally" aria-label="Controls found">
           <li data-k="field">Text field</li><li data-k="switch">Switch</li><li data-k="link">Link</li><li data-k="button">Button</li>
+          <li class="clock">0.0 s</li>
         </ul>
-        <p class="note" aria-live="polite"></p>
+        <p class="note caption" aria-live="polite"></p>
       </div>`;
     const wrap = stage.querySelector('.wrap');
     const note = stage.querySelector('.note');
     const sw = stage.querySelector('.switch');
+    const clock = stage.querySelector('.clock');
     const found = new Set();
     let base = '';
+    let done = false;
+    let mode = 'none';
+    let t0 = performance.now();
+    const secs = () => ((performance.now() - t0) / 1000).toFixed(1);
+    kit.every(100, () => { if (found.size < 4) clock.textContent = `${secs()} s`; });
 
     const mark = (k) => {
       found.add(k);
       stage.querySelector(`.tally [data-k="${k}"]`).classList.add('hit');
-      note.textContent = found.size === 4 ? 'Found all four. Now compare how long that took with the cues on.' : `Found ${found.size} of 4 controls. ${base}`;
+      if (found.size < 4) { note.textContent = `Found ${found.size} of 4 controls. ${base}`; return; }
+      if (done) return;
+      done = true;
+      clock.textContent = `${secs()} s`;
+      note.textContent = mode === 'honest'
+        ? `Four of four at a glance, in ${secs()} s. That is what the cues bought.`
+        : `Found all four in ${secs()} s. Now switch to Honest and time it again.`;
     };
     for (const el of stage.querySelectorAll('.ctl')) {
       el.addEventListener('click', (e) => { if (el.tagName === 'A') e.preventDefault(); mark(el.dataset.k); });
@@ -125,6 +146,9 @@ export default term({
 
     return (s) => {
       wrap.className = `wrap ${s.mode}`;
+      mode = s.mode;
+      done = false;
+      t0 = performance.now();
       found.clear();
       for (const li of stage.querySelectorAll('.tally li')) li.classList.remove('hit');
       base = NOTES[s.mode];

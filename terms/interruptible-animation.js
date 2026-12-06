@@ -24,7 +24,7 @@ export default term({
     'An interruptible animation can be redirected while it is still running. Click the menu button again halfway through opening, and the drawer turns around from its current position instead of finishing first or jumping.',
     'CSS transitions already retarget from the current value, and springs keep their velocity. The usual culprits are `isAnimating` flags that swallow input and keyframe animations that restart from a fixed start.',
   ],
-  why: 'People act faster than animations. When a click is ignored because something is still moving, the interface feels laggy and broken; when it jumps to the end and starts again, it flickers. Interruptible motion means animation never costs the user time, which is why iOS lets you grab a closing sheet or flick an app back mid-launch.',
+  why: 'People act faster than animations. A click ignored because something is still moving feels broken; a jump back to the start flickers. That is why iOS lets you grab a closing sheet or flick an app back mid-launch.',
   rules: [
     'Never block input while something animates.',
     'Retarget from the current position and velocity, never from the start.',
@@ -47,6 +47,12 @@ export default term({
     mode: choice({ label: 'Second click', options: MODES, value: 'interrupt' }),
   },
 
+  spot: {
+    scene: 'You tap Menu, then change your mind straight away',
+    broken: { mode: 'lock' },
+    answer: 'The second tap is swallowed because the drawer is still moving, so it opens anyway. Let input retarget the motion from where it is, and the drawer turns straight back.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -59,7 +65,9 @@ export default term({
         .menu-btn { display: inline-flex; gap: 6px; align-items: center; min-block-size: 40px; padding-inline: var(--space-3); border: 0; border-radius: var(--radius-2);
                     background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
         .menu-btn svg { inline-size: 16px; }
-        .body { padding: var(--space-4); }
+        .body { padding: var(--space-2) var(--space-4); }
+        .mail { display: grid; padding-block: var(--space-2); border-block-end: 1px solid var(--line); font-size: var(--step--1); line-height: 1.3; }
+        .mail span { color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .scrim { position: absolute; inset: 0; background: oklch(18% 0.02 275 / .35); opacity: calc(var(--p, 0) * 1); pointer-events: none; }
         .drawer { position: absolute; inset-block: 0; left: 0; inline-size: 66%; padding: var(--space-4); display: grid; gap: var(--space-3); align-content: start;
                   background: var(--surface-raised); box-shadow: var(--shadow-3); transform: translateX(-130%); }
@@ -83,7 +91,7 @@ export default term({
           <div class="top"><b>Inbox</b>
             <button class="menu-btn" type="button" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Menu</button>
           </div>
-          <div class="body lines" aria-hidden="true"><i></i><i style="--w:80%"></i><i style="--w:90%"></i><i style="--w:60%"></i><i></i><i style="--w:75%"></i></div>
+          <div class="body" aria-hidden="true">${[['Northwind Air', 'Your boarding pass for Friday'], ['Priya (Design)', 'Updated mocks for onboarding'], ['Bank alerts', 'Statement ready for November'], ['Kai', 'Climbing on Saturday?']].map(([f, t]) => `<div class="mail"><b>${f}</b><span>${t}</span></div>`).join('')}</div>
           <i class="scrim" aria-hidden="true"></i>
           <nav class="drawer" aria-label="Menu">${['', '80%', '65%', '72%'].map((w) => `<div class="nav"><i></i><span style="flex:0 0 ${w || '90%'}"></span></div>`).join('')}</nav>
         </div>
@@ -117,11 +125,11 @@ export default term({
         if (rec !== mine) return false;
         const el = t - mine.t0;
         const p = progress();
-        mine.pts.push(`${X(el)} ${Y(p)}`);
+        if (el <= WINDOW) mine.pts.push(`${X(el)} ${Y(p)}`);
         q('.scrim').style.setProperty('--p', p.toFixed(3));
         q('.live').setAttribute('d', `M${mine.pts.join('L')}`);
         q('.mark').setAttribute('d', mine.clicks.slice(1).map((c) => `M${X(c)} 0V100`).join(''));
-        if (el > WINDOW) return false;
+        if (el > WINDOW && t > busyUntil + 50) return false; // keep the scrim live until the last click's motion ends
       });
     };
 
@@ -150,8 +158,10 @@ export default term({
       record(t);
     });
 
-    return (s) => {
+    return (s, changed) => {
       mode = s.mode;
+      // Spot the problem has no hands: tap Menu, then tap again 350ms later, mid-flight.
+      if (kit.quiz && (changed === null || changed === 'mode')) { kit.after(700, () => btn.click()); kit.after(700 + CLICK, () => btn.click()); }
       const pts = [];
       for (let t = 0; t <= WINDOW; t += 20) pts.push(`${X(t)} ${Y(ghost(mode, t))}`);
       q('.ghost').setAttribute('d', `M${pts.join('L')}`);
@@ -160,7 +170,7 @@ export default term({
         interrupt: 'Open the menu, then click again before it finishes. It turns around from wherever it is. The dotted line shows the shape to expect.',
         lock: 'Open the menu, then click again before it finishes. Your click is swallowed until the animation ends: the classic "isAnimating" bug.',
         restart: 'Open the menu, then click again before it finishes. It snaps to the far end and replays the whole way: a jump you can see.',
-      }[mode];
+      }[mode] + ' The drawer is slowed to 0.9s so you can catch it; a real one takes about 300ms.';
     };
   },
 });

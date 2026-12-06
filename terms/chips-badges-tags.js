@@ -2,12 +2,12 @@ import { term, choice } from '../kit/term.js';
 
 const TAGS = ['bug', 'design', 'docs', 'perf'];
 const ISSUES = [
-  ['Checkout button overlaps footer on small phones', ['bug', 'design'], 'Ana'],
-  ['Write the migration guide for v3', ['docs'], 'Ben'],
-  ['Dark mode chart colours are too saturated', ['design'], 'Ana'],
-  ['Search returns stale results after editing', ['bug', 'perf'], 'Dev'],
-  ['Empty state for brand-new projects', ['design'], 'Chloé'],
-  ['API reference is missing pagination params', ['docs', 'bug'], 'Ana'],
+  ['Checkout button overlaps footer on small phones', ['bug', 'design'], 'Ana Ruiz'],
+  ['Write the migration guide for v3', ['docs'], 'Ben Okafor'],
+  ['Dark mode chart colours are too saturated', ['design'], 'Ana Ruiz'],
+  ['Search returns stale results after editing', ['bug', 'perf'], 'Dev Patel'],
+  ['Empty state for brand-new projects', ['design'], 'Chloé Martin'],
+  ['API reference is missing pagination params', ['docs', 'bug'], 'Ana Ruiz'],
 ];
 const CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 const NOTES = {
@@ -23,7 +23,7 @@ export default term({
     'Three small rounded labels that look alike but mean different things. A badge sits on something else to count or flag it: 12 unread, New. A tag labels a piece of content with a category: bug, design. A chip is a compact control: a filter you toggle or a value you remove with its ×.',
     'Because they look so similar, the styling has to carry the difference. Chips get a border, a hover state and a 32px+ hit area; tags are flat and quiet; badges are tiny, bold and attached to their host.',
   ],
-  why: 'When tags look pressable, people tap them and nothing happens; when chips look like static labels, nobody finds the filters. Gmail\'s unread counts, GitHub\'s issue labels and Airbnb\'s filter pills are three different jobs, and each looks only like itself.',
+  why: 'When tags look pressable, people tap them and nothing happens; when chips look static, nobody finds the filters. Gmail\'s counts, GitHub\'s labels and Airbnb\'s filter pills do three jobs, each styled only like itself.',
   rules: [
     'Make chips at least 32px tall, bordered, with a visible on state (a tick, not only colour).',
     'Keep badges to a number or one word; cap counts at 99+.',
@@ -99,10 +99,11 @@ export default term({
         .app[data-spot=badges] .badge { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
         .app[data-spot]:not([data-spot=badges]):not([data-spot=all]) .badge { opacity: .28; }
         .flabel { font: var(--text-label); color: var(--ink-muted); margin-inline-end: 2px; }
+        @container (inline-size < 440px) { .sep { display: none; } }
         .caption { margin-block-start: var(--space-4); min-block-size: 2.6em; }
       </style>
       <div class="app surface">
-        <div class="nav"><span class="on">Issues <i class="badge b-all"></i></span><span>Assigned to you <i class="badge soft b-mine"></i></span><span>Releases <i class="badge">New</i></span></div>
+        <div class="nav"><span class="on">Issues <i class="badge b-all"></i></span><span>Assigned to you <i class="badge soft">3</i></span><span>Releases <i class="badge">New</i></span></div>
         <div class="filters">
           <span class="flabel">Filter</span>
           ${TAGS.slice(0, 3).map((t) => `<button class="chip-btn" data-t="${t}" aria-pressed="false">${CHECK}${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}
@@ -122,11 +123,10 @@ export default term({
       el.textContent = text;
     };
     const render = (why) => {
-      const shown = ISSUES.filter(([, tags, who]) => (!on.size || tags.some((t) => on.has(t))) && (!byAna || who === 'Ana'));
-      list.innerHTML = shown.length ? shown.map(([title, tags, who]) => `<li><div class="t"><b>${title}</b><span class="tags">${tags.map((t) => `<span class="tag ${t}">${t}</span>`).join('')}</span></div><span class="who" aria-label="${who}">${who.slice(0, 2)}</span></li>`).join('')
+      const shown = ISSUES.filter(([, tags, who]) => (!on.size || tags.some((t) => on.has(t))) && (!byAna || who.startsWith('Ana ')));
+      list.innerHTML = shown.length ? shown.map(([title, tags, who]) => `<li><div class="t"><b>${title}</b><span class="tags">${tags.map((t) => `<span class="tag ${t}">${t}</span>`).join('')}</span></div><span class="who" aria-label="${who}">${who.split(' ').map((w) => w[0]).join('')}</span></li>`).join('')
         : '<li class="none">No issues match these filters.</li>';
       bump($('.b-all'), String(shown.length));
-      bump($('.b-mine'), String(shown.filter((i) => i[2] === 'Ana').length));
       author.innerHTML = byAna ? '<span class="av">AR</span>Ana<span class="x" aria-hidden="true">×</span>' : '+ Author: Ana';
       author.setAttribute('aria-label', byAna ? 'Remove filter: author Ana' : 'Add filter: author Ana');
       author.classList.toggle('input', byAna);

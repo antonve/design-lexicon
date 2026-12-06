@@ -12,7 +12,7 @@ export default term({
     'Metal type was cut separately for each size: small sizes got thicker hairlines, larger counters and looser spacing, big sizes got delicate contrast and tight fits. Scaling one drawing up and down loses that.',
     'Variable fonts with an optical size axis (`opsz`) bring it back. With `font-optical-sizing: auto` (the default) the browser picks the matching design for every font size automatically.',
   ],
-  why: 'A display face shrunk to caption size gets spindly and blotchy; a text face blown up to a headline looks clumsy. Optical sizing gives you both from one family, so captions stay legible on cheap screens and headlines stay elegant. Apple’s system font switches between Text and Display cuts at 20pt for exactly this reason.',
+  why: 'A display face shrunk to caption size turns spindly; a text face blown up to a headline looks clumsy. That is why Apple’s system font switches from its Text to its Display cut at 20pt.',
   rules: [
     'Leave `font-optical-sizing: auto` on; never pin `opsz` in a global style.',
     'Prefer fonts with an `opsz` axis when one family has to cover 11px to 96px.',
@@ -43,6 +43,13 @@ export default term({
     mode: choice({ label: 'Optical size', options: { auto: 'Auto', text: 'Text', display: 'Display' }, value: 'auto' }),
   },
 
+  spot: {
+    scene: 'A photo story: a big headline and a small photo caption from one font',
+    broken: { mode: 'display' },
+    fixed: { mode: 'auto' },
+    answer: 'The caption uses the headline’s display cut, whose hairlines and tight spacing fall apart at 11px. Letting each size use its own optical size makes small text sturdier and keeps big text elegant.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -58,6 +65,7 @@ export default term({
         .loupe .small { position: absolute; inset-inline-start: 14px; inset-block-start: 2px; white-space: nowrap; transform-origin: 0 0; scale: 6.5; }
         .loupe::after { content: '× 6.5'; position: absolute; inset-inline-end: 8px; inset-block-end: 8px; font: 600 11px/1 var(--font-mono); color: var(--ink-faint); }
         .say { margin: var(--space-4) 0 0; }
+        :host([data-quiz]) .opsz { visibility: hidden; } /* the axis value names the concept */
       </style>
       <div class="wrap">
         <section class="pane surface" aria-label="Headline at display size">
@@ -70,7 +78,7 @@ export default term({
           <div class="loupe" aria-hidden="true"><p class="small f">at dusk</p></div>
         </section>
       </div>
-      <p class="say muted" aria-live="polite"></p>`;
+      <p class="say caption" aria-live="polite"></p>`;
     const big = stage.querySelector('.big');
     const smalls = stage.querySelectorAll('.small');
     const ob = stage.querySelector('.ob');

@@ -6,7 +6,7 @@ export default term({
     'Button hierarchy means giving each action a visual weight that matches its importance. The one action that moves you forward is primary: filled, coloured, unmissable. Alternatives are secondary: outlined. Minor or escape actions are tertiary: plain text.',
     'Destructive actions get their own treatment, usually red text set apart from the rest, so nobody hits them on the way to the button they meant.',
   ],
-  why: 'When every button is loud, none of them is; people slow down, re-read every label and sometimes click the wrong one. A clear primary lets them act in a glance. That’s why checkout pages have one big “Pay” button and a small “Back to cart” link.',
+  why: 'When every button is loud, none of them is: people slow down, re-read every label and sometimes click the wrong one. That’s why checkout pages have one big “Pay” button and a small “Back to cart” link.',
   rules: [
     'Use at most one primary button per view or dialog.',
     'Rank the rest: secondary outlined, tertiary as text.',
@@ -33,6 +33,13 @@ export default term({
     squint: toggle({ label: 'Squint', value: false }),
   },
 
+  spot: {
+    scene: 'The publish dialog of a blogging tool',
+    broken: { mode: 'flat', squint: false },
+    fixed: { mode: 'ranked', squint: false },
+    answer: 'Four buttons share one loud style, so Publish and Discard look the same. Make Publish the only filled button, rank the rest quieter, and set the red Discard apart.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -51,8 +58,7 @@ export default term({
         .ranked .secondary { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
         .ranked .tertiary { background: transparent; color: var(--accent-ink); padding-inline: var(--space-2); text-decoration: underline; text-underline-offset: 3px; }
         .ranked .danger { background: transparent; color: var(--danger); padding-inline: var(--space-2); }
-        .ranked .acts { flex-direction: row-reverse; }
-        .ranked .danger { order: 99; margin-inline-end: auto; }
+        .ranked .danger { margin-inline-end: auto; }
         .caption { margin-block-start: var(--space-4); min-block-size: 2.6em; }
         .clicked { margin-block-start: var(--space-2); text-align: center; font: var(--text-label); color: var(--ink-muted); min-block-size: 1.2em; }
       </style>
@@ -73,6 +79,8 @@ export default term({
     const caption = stage.querySelector('.caption');
     const clicked = stage.querySelector('.clicked');
     let mode = 'flat';
+    const acts = stage.querySelector('.acts');
+    const [pri, sec, ter, dan] = ['primary', 'secondary', 'tertiary', 'danger'].map((c) => acts.querySelector(`.${c}`));
     stage.querySelectorAll('.acts button').forEach((b) => b.addEventListener('click', () => {
       clicked.textContent = b.classList.contains('danger') && mode === 'flat' ? 'You discarded the draft. Easy to hit when it looks like Publish.' : `You chose “${b.textContent}”.`;
     }));
@@ -82,9 +90,11 @@ export default term({
       dlg.classList.toggle('flat', s.mode === 'flat');
       dlg.classList.toggle('ranked', s.mode === 'ranked');
       dlg.classList.toggle('blur', s.squint);
+      // Reorder the DOM (not just the visuals) so Tab order matches what you see: danger far left, primary far right.
+      acts.append(...(s.mode === 'ranked' ? [dan, ter, sec, pri] : [pri, sec, ter, dan]));
       clicked.textContent = '';
       caption.textContent = s.mode === 'flat'
-        ? (s.squint ? 'Squinting: four identical blobs. Which one publishes? Which one deletes?' : 'Four buttons, all shouting. Which one moves you forward — and which one throws your work away?')
+        ? (s.squint ? 'Squinting: four identical blobs. Which one publishes? Which one deletes?' : 'Four buttons, all shouting. Which one moves you forward, and which one throws your work away?')
         : (s.squint ? 'Squinting: one bright shape survives. That’s the action this screen exists for.' : 'One primary, one secondary, one quiet link, and the destructive action set apart in red.');
     };
   },

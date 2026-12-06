@@ -42,7 +42,7 @@ export default term({
     'Dark mode parity means the dark theme gets the same care as the light one: every screen, state, chart and illustration checked, with colours chosen for a dark background rather than flipped.',
     'Inverting colours breaks photos and shadows. Swapping only the background leaves hard-coded greys, dark logos and pale badges behind. Parity comes from semantic tokens (`--surface`, `--ink-muted`) that each have a light and a dark value, then looking at every screen in both.',
   ],
-  why: 'Most phones switch to dark at night, so for many people the dark theme is the product. One forgotten screen with a white flash, an invisible logo or unreadable grey text tells them dark mode was an afterthought.',
+  why: 'Many phones switch to dark at night, so for many people the dark theme is the product. One forgotten screen with a white flash, an invisible logo or unreadable grey text tells them dark mode was an afterthought.',
   rules: [
     'Define every colour as a token with a light and a dark value; never hard-code one.',
     'In dark, show elevation with lighter surfaces and hairlines, not shadows.',
@@ -69,7 +69,14 @@ export default term({
     dark: choice({ label: 'Dark version', options: { invert: 'Inverted', half: 'Half-converted', design: 'Designed' }, value: 'half' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A booking card, in the app’s light and dark themes',
+    broken: { dark: 'half' },
+    fixed: { dark: 'design' },
+    answer: 'Only the background went dark: the grey text sinks to 2:1, the logo vanishes, the shadow disappears and the pale pill glares. Giving every colour a designed dark value fixes all of it.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, p, figure { margin: 0; }
@@ -79,7 +86,7 @@ export default term({
                   background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
         .screen.light { color-scheme: light; }
         .screen.dark { color-scheme: dark; }
-        .screen > figcaption { font: var(--text-label); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .04em; }
+        .screen > figcaption { font: var(--text-label); color: var(--ink-muted); }
         .card { background: var(--surface-raised); border-radius: var(--radius-3); box-shadow: var(--shadow-2); overflow: hidden; color: var(--ink); }
         .photo { block-size: 110px; overflow: hidden; } .photo svg { display: block; inline-size: 100%; block-size: 100%; }
         .body { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4) var(--space-4); }
@@ -109,17 +116,18 @@ export default term({
         .checks li { display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--step--1); }
         .checks b { inline-size: 1.2em; flex: none; text-align: center; }
         .checks .y b { color: var(--success); } .checks .n b { color: var(--danger); } .checks .n { color: var(--ink-muted); }
-        .cap { max-inline-size: 64ch; color: var(--ink-muted); }
+        .cap { max-inline-size: 64ch; color: var(--ink-muted); text-align: start; font-size: var(--step-0); }
         .cap strong { color: var(--ink); }
         .score { font: 650 var(--step-2) / 1 var(--font-display); font-variant-numeric: tabular-nums; }
+        [hidden] { display: none; } /* beats this sheet's own display rules, which would otherwise un-hide */
       </style>
       <div class="wrap">
         <div class="pair">
-          <figure class="screen light"><figcaption>Light · the reference</figcaption>${card}</figure>
+          <figure class="screen light"><figcaption>${kit.quiz ? 'Light' : 'Light · the reference'}</figcaption>${card}</figure>
           <figure class="screen dark"><figcaption>Dark</figcaption>${card}</figure>
         </div>
-        <div class="row" style="align-items: baseline"><span class="score"></span><p class="cap" aria-live="polite"></p></div>
-        <ul class="checks">${CHECKS.map(([k, t]) => `<li data-k="${k}"><b></b>${t}</li>`).join('')}</ul>
+        <div class="row" style="align-items: baseline"${kit.quiz ? ' hidden' : ''}><span class="score"></span><p class="cap caption" aria-live="polite"></p></div>
+        <ul class="checks"${kit.quiz ? ' hidden' : ''}>${CHECKS.map(([k, t]) => `<li data-k="${k}"><b></b>${t}</li>`).join('')}</ul>
       </div>`;
     const dark = stage.querySelector('.screen.dark');
     const darkCap = dark.querySelector('figcaption');
@@ -131,7 +139,7 @@ export default term({
     return (s) => {
       dark.classList.remove('invert', 'half', 'design');
       dark.classList.add(s.dark);
-      darkCap.textContent = LABEL[s.dark];
+      darkCap.textContent = kit.quiz ? 'Dark' : LABEL[s.dark];
       let n = 0;
       for (const li of items) {
         const ok = PASS[s.dark][li.dataset.k];

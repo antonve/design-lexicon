@@ -23,12 +23,12 @@ const ONE_OFFS = [
 const distinct = (k) => new Set(ONE_OFFS.map((b) => b[k])).size;
 
 export default term({
-  hook: 'One component, a few named options — not twelve buttons that are almost the same',
+  hook: 'One component with a few named options beats twelve almost-identical buttons',
   explain: [
     'A variant is a named option on a component, like `variant="secondary"` or `size="lg"`. Instead of styling each new button by hand, you pick from a short, designed menu.',
     'Variants combine along axes: 4 variants × 3 sizes gives 12 buttons from one component, and each one is guaranteed to match its siblings.',
   ],
-  why: 'Every hand-made one-off is a small inconsistency the user feels and a style the team has to maintain. Audit any older codebase and you will find a dozen greens and five corner radii on things that are all just "a button". Variants turn that sprawl into a vocabulary.',
+  why: 'Audit any older codebase and you will find a dozen greens and five corner radii on things that are all just "a button". Each one-off is an inconsistency users feel and a style the team maintains. Variants make it a vocabulary.',
   rules: [
     'Name variants by intent (`primary`, `danger`), never by colour.',
     'Keep each axis to 2–5 options; more is a sign of a second component.',
@@ -45,19 +45,26 @@ export default term({
     <g class="g">
       <rect class="fill-accent" x="14" y="16" width="34" height="12" rx="6"/>
       <rect class="stroke-accent" x="64" y="16.75" width="32" height="10.5" rx="5.25" stroke-width="1.5"/>
-      <rect class="fill-accent-soft" x="112" y="16" width="34" height="12" rx="6"/>
+      <rect class="fill-muted" x="112" y="16" width="34" height="12" rx="6"/>
       <rect class="fill-accent" x="10" y="40" width="42" height="16" rx="8"/>
       <rect class="stroke-accent" x="59.75" y="40.75" width="40.5" height="14.5" rx="7.25" stroke-width="1.5"/>
-      <rect class="fill-accent-soft" x="108" y="40" width="42" height="16" rx="8"/>
-      <rect class="fill-accent" x="6" y="68" width="50" height="20" rx="10"/>
-      <rect class="stroke-accent" x="55.75" y="68.75" width="48.5" height="18.5" rx="9.25" stroke-width="1.5"/>
-      <rect class="fill-accent-soft" x="104" y="68" width="50" height="20" rx="10"/>
+      <rect class="fill-muted" x="108" y="40" width="42" height="16" rx="8"/>
+      <rect class="fill-accent" x="9" y="68" width="44" height="20" rx="10"/>
+      <rect class="stroke-accent" x="58.75" y="68.75" width="42.5" height="18.5" rx="9.25" stroke-width="1.5"/>
+      <rect class="fill-muted" x="107" y="68" width="44" height="20" rx="10"/>
     </g>
   </svg>`,
   thumbAlt: 'A tidy three-by-three grid of pills: solid, outlined and soft across, small to large down',
 
   controls: {
     mode: choice({ label: 'Codebase', options: { loose: 'One-offs', system: 'Variants' }, value: 'loose' }),
+  },
+
+  spot: {
+    scene: 'Every button in a five-year-old web app, side by side',
+    broken: { mode: 'loose' },
+    fixed: { mode: 'system' },
+    answer: 'Twelve buttons were styled by hand, so heights, radii and fills all drift. One Button component with a few named variants and sizes makes every button match its siblings.',
   },
 
   demo(stage) {
@@ -76,7 +83,9 @@ export default term({
           .b { --k: .85; }
         }
         .hd { font: 500 var(--step--2) / 1 var(--font-mono); color: var(--ink-muted); transition: opacity var(--dur-3); }
-        .board:not(.system) .hd { opacity: 0; }
+        /* One-offs: no header row, so the buttons start at the top instead of under an empty row. */
+        .board:not(.system) .hd { display: none; }
+        .board:not(.system) .b { grid-row: calc(var(--si) + 1); }
         .b { --bd: 0px; display: inline-grid; place-items: center; max-inline-size: 100%; white-space: nowrap; cursor: pointer;
              block-size: var(--h); padding-inline: calc(var(--px) * var(--k, 1)); border-radius: var(--r); font-size: calc(var(--fs) * var(--k, 1)); font-weight: var(--fw);
              background: var(--bg); color: var(--fg); border: 0; box-shadow: inset 0 0 0 var(--bd) currentColor; text-decoration: none;

@@ -38,26 +38,40 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .wire { stroke-width: 2; stroke-dasharray: 3 3; }
-      .dot { transition: transform .4s var(--ease-spring); transform-box: fill-box; transform-origin: center; }
-      :host(:hover) .dot, :host(:focus-within) .dot { transform: scale(1.25); }
+      .wire { stroke-width: 1.5; stroke-dasharray: 3 3; }
+      .dk { opacity: .35; transition: opacity .3s var(--ease-out); }
+      :host(:hover) .dk, :host(:focus-within) .dk { opacity: 1; }
     </style>
-    <circle class="dot fill-accent" cx="20" cy="26" r="9"/>
-    <circle class="dot fill-ink" cx="20" cy="50" r="9"/>
-    <circle class="dot fill-muted" cx="20" cy="74" r="9"/>
-    <path class="wire stroke-muted" d="M31 26 C 60 26, 70 72, 96 72"/>
-    <path class="wire stroke-muted" d="M31 50 C 58 50, 66 38, 96 38"/>
-    <path class="wire stroke-muted" d="M31 74 C 52 74, 56 22, 78 18"/>
-    <rect class="fill-surface stroke-muted" x="78" y="12" width="70" height="76" rx="8" stroke-width="1.5"/>
-    <rect class="fill-ink" x="88" y="32" width="44" height="7" rx="3.5"/>
-    <rect class="fill-muted" x="88" y="45" width="50" height="5" rx="2.5"/>
-    <rect class="fill-accent" x="88" y="64" width="40" height="16" rx="5"/>
+    <rect x="6" y="16" width="52" height="68" rx="7" fill="oklch(98% 0.004 355)" stroke="oklch(80% 0.01 355)" stroke-width="1.5"/>
+    <rect x="14" y="29" width="30" height="6" rx="3" fill="oklch(24% 0.014 355)"/>
+    <rect x="14" y="45" width="36" height="4" rx="2" fill="oklch(70% 0.012 355)"/>
+    <rect x="14" y="60" width="28" height="12" rx="4" fill="oklch(55% 0.2 355)"/>
+    <rect x="102" y="16" width="52" height="68" rx="7" fill="oklch(22% 0.014 355)" stroke="oklch(40% 0.014 355)" stroke-width="1.5"/>
+    <rect x="110" y="29" width="30" height="6" rx="3" fill="oklch(95% 0.006 355)"/>
+    <rect x="110" y="45" width="36" height="4" rx="2" fill="oklch(62% 0.012 355)"/>
+    <rect x="110" y="60" width="28" height="12" rx="4" fill="oklch(74% 0.15 355)"/>
+    <g class="stroke-muted wire">
+      <path d="M73 32 H48"/><path d="M73 47 H54"/><path d="M73 66 H46"/>
+    </g>
+    <g class="stroke-muted wire dk">
+      <path d="M87 32 H104"/><path d="M87 47 H104"/><path d="M87 66 H104"/>
+    </g>
+    <circle class="fill-ink" cx="80" cy="32" r="6"/>
+    <circle class="fill-muted" cx="80" cy="47" r="6"/>
+    <circle class="fill-accent" cx="80" cy="66" r="6"/>
   </svg>`,
-  thumbAlt: 'Three dots wired by dashed lines to the background, heading and button of a small card',
+  thumbAlt: 'Three dots in the middle, each wired to the same heading, text and button on a light card and on a dark card',
 
   controls: {
     theme: choice({ label: 'App theme', options: { light: 'Light', dark: 'Dark' }, value: 'dark' }),
     naming: choice({ label: 'Colours named', options: { value: 'By value', role: 'By role' }, value: 'value' }),
+  },
+
+  spot: {
+    scene: 'A billing card, right after the app switched to dark mode',
+    broken: { theme: 'dark', naming: 'value' },
+    fixed: { theme: 'dark', naming: 'role' },
+    answer: 'The card names its colours by value (gray-900, pink-600), so dark mode had nothing to remap. Point components at roles like --surface and each theme swaps the values underneath.',
   },
 
   demo(stage) {
@@ -68,6 +82,7 @@ export default term({
         .app { --t: background-color var(--dur-4) var(--ease-out), color var(--dur-4) var(--ease-out), border-color var(--dur-4) var(--ease-out);
                padding: var(--space-6) var(--space-5); border-radius: var(--radius-4); background: var(--canvas); transition: var(--t);
                box-shadow: inset 0 0 0 1px oklch(50% 0.01 355 / .18); }
+        @container (min-width: 700px) { .app { padding-inline: var(--space-4); } }
         .card { background: var(--c-card); color: var(--c-title); border: 1px solid var(--c-line); border-radius: var(--radius-3);
                 padding: var(--space-5); display: grid; gap: var(--space-4); transition: var(--t); max-inline-size: 360px; margin-inline: auto; }
         .card * { transition: var(--t); }
@@ -126,7 +141,7 @@ export default term({
         const prim = pick(l, d);
         app.style.setProperty(`--c-${sel.slice(1)}`, P[prim]);
         if (dark && !byRole) stuck++;
-        const value = byRole ? `var(--${role})` : prim;
+        const value = `var(--${byRole ? role : prim})`;
         const res = byRole ? `<span class="res"><i style="background:${P[prim]}"></i>${prim}</span>` : '';
         lines[i].innerHTML = `<span class="sel">${sel}</span><span class="val">${prop}: ${value};</span>${res}`;
         lines[i].classList.toggle('stuck', dark && !byRole);

@@ -14,7 +14,7 @@ export default term({
     'A label sits outside the field and stays there. A placeholder is the grey text inside an empty field, and it vanishes the moment you type the first character.',
     'Using the placeholder as the only label looks tidy in a screenshot of an empty form, but a filled-in form then can’t explain itself. Placeholder text is also pale by design, so it’s hard to read and easy to mistake for an answer already filled in.',
   ],
-  why: 'People check a form before they submit it, come back to it after an error, or get interrupted halfway. With placeholder-only fields they have to clear a value to find out what it was for. That’s why careful checkout and government forms always keep a visible label above every field.',
+  why: 'People check a form before submitting, return after an error, or get interrupted. With placeholder-only fields they must clear a value to learn what it was for. That’s why careful checkout forms keep a label above every field.',
   rules: [
     'Give every field a visible label that stays visible when it’s filled.',
     'Use a placeholder only for an optional example, never for instructions.',
@@ -25,24 +25,29 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .ghost { stroke: var(--ink-faint); fill: none; stroke-dasharray: 3 2.5; transition: translate .5s var(--ease-out), opacity .5s; }
-      :host(:hover) .ghost, :host(:focus-within) .ghost { translate: 6px -10px; opacity: 0; }
+      .ghost { stroke: var(--ink-muted); fill: none; stroke-width: 2.5; stroke-dasharray: 5 4; stroke-linecap: round;
+               transition: translate .5s var(--ease-out), opacity .5s; }
+      .bits { fill: var(--ink-muted); transition: translate .5s var(--ease-out), opacity .5s; }
+      :host(:hover) .ghost, :host(:hover) .bits, :host(:focus-within) .ghost, :host(:focus-within) .bits { translate: 6px -10px; opacity: 0; }
     </style>
-    <rect class="fill-accent" x="22" y="10" width="34" height="6" rx="2"/>
-    <rect class="fill-surface stroke-muted" x="20.5" y="20.5" width="119" height="24" rx="6" stroke-width="1.5"/>
-    <rect class="fill-ink" x="30" y="30" width="40" height="5" rx="2.5"/>
-    <rect class="fill-surface stroke-muted" x="20.5" y="62.5" width="119" height="24" rx="6" stroke-width="1.5"/>
-    <rect class="fill-ink" x="30" y="72" width="40" height="5" rx="2.5"/>
-    <g class="ghost" stroke-width="1.5" opacity=".9">
-      <rect x="84" y="56" width="40" height="7" rx="3.5"/>
-      <path d="M90 66v4M104 67v6M118 66v4" stroke-linecap="round"/>
-    </g>
+    <g class="ghost"><rect x="22" y="14" width="58" height="14" rx="7"/></g>
+    <g class="bits"><circle cx="88" cy="16" r="2.5"/><circle cx="98" cy="10" r="2"/><circle cx="92" cy="26" r="1.6"/></g>
+    <rect class="fill-surface stroke-ink" x="14" y="40" width="132" height="44" rx="10" stroke-width="3"/>
+    <rect class="fill-ink" x="28" y="56" width="58" height="12" rx="4"/>
+    <rect class="fill-accent" x="92" y="52" width="4" height="20" rx="2"/>
   </svg>`,
-  thumbAlt: 'Two filled fields: the top one keeps a solid tag above it; the bottom one’s faint dashed hint floats up and away',
+  thumbAlt: 'One big filled-in field; the dashed outline of the hint that used to sit inside it drifts up and crumbles away',
 
   controls: {
     style: choice({ label: 'Field style', options: { ph: 'Placeholder', label: 'Label', float: 'Floating' }, value: 'ph' }),
     filled: toggle({ label: 'Filled in', value: true }),
+  },
+
+  spot: {
+    scene: 'A delivery address form, filled in and ready to confirm',
+    broken: { style: 'ph', filled: true },
+    fixed: { style: 'label', filled: true },
+    answer: 'The field names were placeholders, so they vanished on the first keystroke: which name is which, and what are 12 and 4071? A visible label above each field stays put.',
   },
 
   demo(stage, kit) {
@@ -71,7 +76,7 @@ export default term({
                        font: 400 var(--step-0) / 1.2 var(--font-ui); color: var(--ink-muted); pointer-events: none; }
         .m-float .f:is(.has, :focus-within) label { inset-block-start: 6px; font: 600 11px / 1.2 var(--font-ui); color: var(--ink-muted); }
         .m-float input { padding-block-start: 16px; }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 3lh; }
+        .note { text-align: start; text-wrap: pretty; min-block-size: 3lh; }
         .note b { color: var(--ink); }
         .end { display: flex; justify-content: flex-end; }
       </style>
@@ -80,7 +85,7 @@ export default term({
         <div class="grid">
           ${FIELDS.map((f) => `<div class="f"><label for="${f.id}">${f.label}</label><input id="${f.id}" autocomplete="${f.auto}"><span class="huh" aria-hidden="true">?</span></div>`).join('')}
         </div>
-        <p class="note" aria-live="polite"></p>
+        <p class="note caption" aria-live="polite"></p>
         <div class="end"><button class="btn" type="button">Confirm address</button></div>
       </div>`;
     const card = stage.querySelector('.card');
@@ -89,16 +94,19 @@ export default term({
     const note = stage.querySelector('.note');
     let style = 'ph';
     let run = 0;
+    let said = '';
 
     const sync = () => {
       boxes.forEach((b, i) => b.classList.toggle('has', inputs[i].value !== ''));
       const filled = inputs.filter((i) => i.value).length;
-      note.innerHTML = style === 'ph'
+      const html = style === 'ph'
         ? (filled ? '<b>Which one was the first name? What are 12 and 4071?</b> The hints left the moment someone typed.'
                   : 'Looks tidy and minimal… while it’s empty. Fill it in and watch what disappears.')
         : style === 'label'
           ? '<b>Every value keeps its name.</b> You can check the form at a glance, or come back after an interruption.'
           : '<b>The label shrinks out of the way but never leaves.</b> It costs a little height, not the meaning.';
+      // Only touch the live region when its words change, or every simulated keystroke is re-announced.
+      if (html !== said) { said = html; note.innerHTML = html; }
     };
     inputs.forEach((i) => i.addEventListener('input', sync));
 

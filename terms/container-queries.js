@@ -1,6 +1,6 @@
 import { term, range, choice } from '../kit/term.js';
 
-const PAGE = 680, PAD = 20, GAP = 20; // logical page width: wide enough that a viewport query always says "wide"
+const PAGE = 620, PAD = 16, GAP = 16; // logical page width: wide enough that a viewport query always says "wide"
 const VIEWPORT_BP = 600, SLOT_BP = 340;
 
 const card = (slot) => `
@@ -19,7 +19,7 @@ export default term({
     'A media query asks about the viewport. A container query asks about the element the component sits in: mark a parent with `container-type: inline-size`, then write `@container (width >= 340px) { … }` for whatever is inside it.',
     'That makes a component portable. The same card can sit in a wide main column, a narrow sidebar or a modal, and each copy picks the layout that fits its own slot.',
   ],
-  why: 'With media queries, a card dropped into a sidebar still thinks it has the whole screen, so it squeezes a side-by-side layout into 220px and the title wraps one word per line. Design systems used to ship "card" and "card--compact" and trust people to pick the right one. Container queries let the card decide for itself, wherever it lands.',
+  why: 'Drop a card into a 220px sidebar and a media query still says “wide screen”, so it crams a side-by-side layout in and the title wraps word by word. Design systems used to ship a “compact” variant; now the card can decide.',
   rules: [
     'Use media queries for the page layout and container queries for components.',
     'Put `container-type: inline-size` on the slot, not on the component itself.',
@@ -53,6 +53,13 @@ export default term({
     side: range({ label: 'Sidebar width', min: 180, max: 420, step: 10, value: 220, unit: 'px' }),
   },
 
+  spot: {
+    scene: 'An events site showing the same card in two columns',
+    broken: { asks: 'viewport', side: 220 },
+    fixed: { asks: 'container', side: 220 },
+    answer: 'Both cards ask the screen how wide it is, so the sidebar copy also goes side by side and crushes its title. Asking its own slot (`@container`) lets the narrow copy stack.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -61,29 +68,30 @@ export default term({
         .fit { min-inline-size: 0; }
         .win { margin-inline: auto; border-radius: var(--radius-3); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-2); overflow: clip; }
         .vp { position: relative; overflow: clip; }
-        .screen { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; inline-size: ${PAGE}px; background: var(--surface-2); font-size: 16px; line-height: 1.35; }
+        /* The screen stands in for the viewport, so a query on it behaves like @media. */
+        .screen { container: page / inline-size; position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; inline-size: ${PAGE}px; background: var(--surface-2); font-size: 16px; line-height: 1.35; }
 
         .s-head { display: flex; align-items: center; gap: 10px; padding: 12px ${PAD}px; background: var(--surface); border-block-end: 1px solid var(--line); font: 700 18px / 1 var(--font-display); }
         .s-head::before { content: ''; inline-size: 16px; block-size: 16px; border-radius: 99px; background: var(--accent); }
-        .page { container: page / inline-size; display: grid; gap: ${GAP}px; padding: ${PAD}px; grid-template-columns: minmax(0, 1fr) var(--side); align-items: start; }
-        .slot { container: slot / inline-size; display: grid; gap: 12px; position: relative; border-radius: 16px; padding: 0; }
+        .page { display: grid; gap: ${GAP}px; padding: ${PAD}px; grid-template-columns: minmax(0, 1fr) var(--side); align-items: start; }
+        .slot { container: slot / inline-size; display: grid; gap: 12px; position: relative; border-radius: 16px; padding: 0; min-inline-size: 0; }
         .slot::after { content: ''; position: absolute; inset: -6px; border-radius: 18px; border: 2px dashed var(--accent); opacity: 0; transition: opacity var(--dur-2); pointer-events: none; }
         .by-container .slot::after { opacity: .9; }
         .by-viewport .page { outline: 2px dashed var(--accent); outline-offset: -8px; border-radius: 4px; }
-        .slot > h4 { margin: 0; font: 700 12px / 1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+        .slot > h4 { margin: 0; font: 650 15px / 1 var(--font-ui); color: var(--ink-muted); }
         .lines { gap: 8px; } .lines > i { block-size: 10px; }
 
         /* one component, two possible answers to "how much room do I have?" */
-        .card { display: grid; gap: 12px; padding: 12px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-1); align-items: center; }
+        .card { display: grid; gap: 12px; padding: 12px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-1); align-items: center; min-inline-size: 0; }
         .img { aspect-ratio: 16 / 9; border-radius: 10px; overflow: clip; position: relative;
                background: linear-gradient(170deg, color-mix(in oklab, var(--accent) 40%, var(--accent-soft)), var(--accent) 70%); }
         .img i { position: absolute; inset: auto 0 0; block-size: 34%; background: repeating-linear-gradient(170deg, color-mix(in oklab, var(--surface) 35%, transparent) 0 3px, transparent 3px 10px); }
         .img::before { content: ''; position: absolute; inline-size: 22%; aspect-ratio: 1; inset: 16% 18% auto auto; border-radius: 99px; background: var(--accent-soft); }
         .txt { display: grid; gap: 6px; min-inline-size: 0; }
-        .txt b { font: 650 19px / 1.15 var(--font-display); letter-spacing: -.01em; }
-        .txt small { font-size: 13px; color: var(--ink-muted); }
-        .act { display: flex; gap: 8px; margin-block-start: 4px; }
-        .act u, .act em { text-decoration: none; font-style: normal; padding: 7px 14px; border-radius: 8px; font-size: 14px; font-weight: 650; }
+        .txt b { font: 650 22px / 1.15 var(--font-display); letter-spacing: -.01em; }
+        .txt small { font-size: 15px; color: var(--ink-muted); }
+        .act { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 4px; }
+        .act u, .act em { text-decoration: none; font-style: normal; padding: 7px 14px; border-radius: 8px; font-size: 15px; font-weight: 650; }
         .act u { background: var(--accent); color: var(--on-accent); }
         .act em { box-shadow: inset 0 0 0 1px var(--line-strong); }
         @container page (width >= ${VIEWPORT_BP}px) {
@@ -106,7 +114,7 @@ export default term({
         .slots b { font-weight: 650; font-size: var(--step--1); }
         .slots b span { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--accent-ink); }
         .slots small { font-size: var(--step--1); color: var(--ink-muted); }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 3em; }
+        .note { text-align: start; text-wrap: pretty; min-block-size: 3em; }
       </style>
       <div class="wrap">
         <div class="fit">
@@ -124,13 +132,14 @@ export default term({
         </div>
         <code class="query"></code>
         <ul class="slots" aria-live="polite"><li class="r-main"></li><li class="r-side"></li></ul>
-        <p class="note"></p>
+        <p class="note caption"></p>
       </div>`;
     const $ = (s) => stage.querySelector(s);
     const fit = $('.fit'), win = $('.win'), vp = $('.vp'), screen = $('.screen'), page = $('.page');
     const slots = { main: $('.slot.main'), side: $('.slot.side') };
     const rows = { main: $('.r-main'), side: $('.r-side') };
     const query = $('.query'), note = $('.note');
+    if (kit.quiz) query.style.display = 'none'; // "@media" vs "@container" would give the answer away
 
     const layout = () => {
       const s = Math.min(1, fit.clientWidth / PAGE);

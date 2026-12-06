@@ -8,7 +8,7 @@ export default term({
     'When you move through a page with Tab, one element at a time has focus. The focus ring is the outline that shows which one, so you know where Enter or Space will land.',
     'Browsers draw a default ring, and designers often remove it because it “looks ugly” on mouse click. The fix is to style it with `:focus-visible`, which shows the ring for keyboard users and hides it for mouse clicks, instead of deleting it.',
   ],
-  why: 'Keyboard users include power users, people with motor impairments and anyone whose trackpad just died. Without a visible ring they’re guessing which field they’re typing into. WCAG 2.2 requires a visible indicator, and a good one has at least 3:1 contrast and a 2px thickness.',
+  why: 'Keyboard users include power users, people with motor impairments and anyone whose trackpad just died. Without a visible ring they guess which field they are typing into, and WCAG 2.2 requires one.',
   rules: [
     'Never delete the browser outline without drawing a visible replacement.',
     'Use `:focus-visible` so the ring appears for keyboards, not mouse clicks.',
@@ -35,6 +35,12 @@ export default term({
     ring: choice({ label: 'Indicator', options: { none: 'Removed', faint: 'Faint', good: 'Designed' }, value: 'good' }),
     next: action({ label: 'Press Tab' }),
     prev: action({ label: 'Press Shift+Tab' }),
+  },
+
+  spot: {
+    scene: 'A sign-in form, two presses of Tab in',
+    broken: { ring: 'none' },
+    answer: 'Focus is on the password field, but nothing on screen shows it, so keyboard users type blind. Draw a 2px ring with a 2px gap and 3:1 contrast on :focus-visible.',
   },
 
   demo(stage) {
@@ -95,7 +101,7 @@ export default term({
         ? `Focus is on ${where}. Can you see which? (It’s the ${STOPS[at]}. Nothing on screen told you.)`
         : s.ring === 'faint'
           ? `A 1px ring at about 1.2:1 contrast: technically there, practically invisible. WCAG asks for 3:1.`
-          : `Focus: the ${STOPS[at]}. A 2px ring, a 2px gap, following the corner radius — visible at a glance.`;
+          : `Focus: the ${STOPS[at]}. A 2px ring, a 2px gap, following the corner radius: visible at a glance.`;
     };
   },
 });

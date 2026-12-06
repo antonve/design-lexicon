@@ -27,7 +27,7 @@ export default term({
     'Perceived performance is how fast something feels, which is only loosely tied to how fast it is. People judge speed by how soon they get a response and something to read, not by when the last byte lands.',
     'The tools are cheap: respond to a tap within 100ms, show the layout immediately (a skeleton), render what you already have (cached headers, the text) before what is slow (images), and show progress for anything over a second.',
   ],
-  why: 'A blank screen with a spinner makes 2 seconds feel like 5, and people bail. Streaming the shell first is why a messaging app feels instant on a bad connection and why a video starts before it has fully buffered.',
+  why: 'A blank screen with a spinner feels longer than the same wait spent reading, and people bail. Streaming the shell first is why a messaging app feels instant on a bad connection and video starts before it has buffered.',
   rules: [
     'Acknowledge every tap within 100ms, even if the work takes longer.',
     'Show the page structure first; fill in text, then images.',
@@ -64,10 +64,10 @@ export default term({
         figure, p { margin: 0; }
         .wrap { display: grid; gap: var(--space-4); }
         .clock { display: flex; align-items: baseline; gap: var(--space-2); }
-        .clock b { font: 650 var(--step-4) / 1 var(--font-display); font-variant-numeric: tabular-nums; }
+        .clock b { font: 650 var(--step-4) / 1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .duo { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
         .side { display: grid; gap: var(--space-3); align-content: start; }
-        .app { position: relative; block-size: 260px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-4); }
+        .app { position: relative; min-block-size: 260px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-4); }
         .bar { block-size: 3px; } .bar i { display: block; block-size: 100%; inline-size: calc(var(--p, 0) * 100%); background: var(--accent); transition: inline-size var(--dur-2) linear; }
         .content { display: grid; gap: var(--space-2); padding: var(--space-4); }
         .title { font: 650 var(--step-1) / 1.2 var(--font-display); justify-self: start; }
@@ -97,13 +97,13 @@ export default term({
         .track .mark { position: absolute; inset-block: -5px; inline-size: 3px; border-radius: 2px; inset-inline-start: calc(var(--useful) * 100% - 1.5px); background: var(--accent); }
         .tl p { font-size: var(--step--1); color: var(--ink-muted); }
         .tl b { color: var(--ink); font-variant-numeric: tabular-nums; }
-        .cap { color: var(--ink-muted); max-inline-size: 62ch; min-block-size: 3lh; }
+        .cap { color: var(--ink-muted); max-inline-size: 62ch; min-block-size: 3lh; text-align: start; font-size: var(--step-0); }
         .cap strong { color: var(--ink); }
       </style>
       <div class="wrap">
         <div class="clock"><b>0.0 s</b><span class="muted">since the tap · network takes ${T} s on both</span></div>
         <div class="duo">${screen('wait')}${screen('flow')}</div>
-        <p class="cap" aria-live="polite"></p>
+        <p class="cap caption" aria-live="polite"></p>
       </div>`;
     const [block, grow] = ['.wait', '.flow'].map((s) => stage.querySelector(s));
     const clock = stage.querySelector('.clock b');
@@ -124,15 +124,16 @@ export default term({
       grow.classList.toggle('s-img', t >= STEPS.img || done);
       grow.querySelector('.bar').style.setProperty('--p', done ? 0 : Math.min(0.15 + t / T, 0.95));
       cap.innerHTML = done
-        ? `<strong>Both finished at ${T} s.</strong> Only the right one felt like it. It answered the tap at once and let you read the order while the photos were still coming.`
+        ? `<strong>Both finished at ${T} s.</strong> Only “Show as it arrives” felt like it. It answered the tap at once and let you read the order while the photos were still coming.`
         : t < STEPS.head
-          ? '<strong>Right after the tap:</strong> the right side already shows the shape of the page. The left shows a spinner and nothing else.'
+          ? '<strong>Right after the tap:</strong> “Show as it arrives” already has the shape of the page. “Wait, then show” has a spinner and nothing else.'
           : t < STEPS.text
-            ? `<strong>${t.toFixed(1)} s:</strong> the right side has the order number and delivery date. The left is still a spinner.`
-            : `<strong>${t.toFixed(1)} s:</strong> you could already check every item on the right. The left has shown you nothing yet.`;
+            ? `<strong>${t.toFixed(1)} s:</strong> “Show as it arrives” has the order number and delivery date. “Wait, then show” is still a spinner.`
+            : `<strong>${t.toFixed(1)} s:</strong> you could already check every item in “Show as it arrives”. “Wait, then show” has shown you nothing yet.`;
     };
 
     let run = 0;
+    let rest = 0.6;
     const play = () => {
       const id = ++run;
       let t = 0;
@@ -141,11 +142,15 @@ export default term({
         if (id !== run) return false;
         t = Math.min(T, t + dt / 1000);
         render(t);
-        return t < T;
+        if (t < T) return true;
+        // Back to the slider's moment afterwards, so the stage and the slider readout agree at rest.
+        kit.after(2500, () => { if (id === run) render(rest); });
+        return false;
       });
     };
 
     return (s, changed) => {
+      rest = s.t;
       if (changed === 'play') play();
       else { run++; render(s.t); }
     };

@@ -13,7 +13,7 @@ export default term({
     'A mental model is the story people tell themselves about how something works. Nobody reads your architecture; they borrow a model from something familiar. A switch turns things on. A bin keeps deleted files until you empty it. A cart holds things you have not paid for yet.',
     'When the interface keeps the promises of the model it borrowed, people predict it correctly. When it looks like one thing and behaves like another, they make confident mistakes and never notice.',
   ],
-  why: 'Mismatches cause the worst kind of error: the silent one. A toggle switch that secretly waits for a Save button lets people walk away believing a setting changed. That is why phone settings apply the moment you flip them, and forms with a Save button use checkboxes instead of switches.',
+  why: 'Phone settings apply the moment you flip a switch. A switch that secretly waits for Save lets people walk away believing a setting changed: the worst kind of error, the silent one.',
   rules: [
     'Borrow a familiar metaphor only if you keep every promise it makes.',
     'Switches act instantly; use checkboxes when a Save button commits the change.',
@@ -87,7 +87,7 @@ export default term({
         .wrap:not(.deferred) .foot { display: none; }
         .saved { font: var(--text-label); color: var(--success); opacity: 0; transition: opacity var(--dur-3); }
         .saved.show { opacity: 1; }
-        .note { text-align: center; font-size: var(--step--1); color: var(--ink-muted); text-wrap: balance; min-block-size: 3em; }
+        .note { margin: 0; min-block-size: 3em; }
         @container (inline-size < 420px) { .model { grid-template-columns: 1fr auto; } .model > .flow { grid-row: 2; grid-column: 1 / -1; } }
       </style>
       <div class="wrap">
@@ -102,7 +102,7 @@ export default term({
               <button class="sw" role="switch" aria-checked="false" aria-label="${name}"></button></li>`).join('')}</ul>
           <div class="foot"><span class="count muted"></span><button class="btn save" type="button">Save</button></div>
         </section>
-        <p class="note" aria-live="polite"></p>
+        <p class="note caption" aria-live="polite"></p>
       </div>`;
     const $ = (s) => stage.querySelector(s);
     const wrap = $('.wrap'), sheet = $('.sheet'), note = $('.note'), count = $('.count'), save = $('.save'), saved = $('.saved'), verdict = $('.verdict');
@@ -140,7 +140,9 @@ export default term({
         for (const li of lost) { li.classList.add('lost'); kit.after(1400, () => li.classList.remove('lost')); }
         note.textContent = lost.length
           ? `${lost.length} switch${lost.length > 1 ? 'es' : ''} flipped back. It looked done, so you left. The switch borrowed a promise the panel didn’t keep.`
-          : 'Everything stayed as you left it. The switch kept the promise it borrowed from the wall.';
+          : mode === 'deferred'
+            ? 'Nothing left to lose. Flip one and close without saving.'
+            : 'Everything stayed as you left it. The switch kept the promise it borrowed from the wall.';
         kit.announce(note.textContent);
       });
     };

@@ -18,7 +18,7 @@ export default term({
     'The 60-30-10 rule comes from interior design: a dominant colour covers about 60% of the space, a secondary colour 30%, and an accent the last 10%.',
     'In interfaces the 60 is your background and surfaces, the 30 is structure like navigation and headers, and the 10 is the accent: primary buttons, the selected item, the one number that matters. The exact split matters less than the order of magnitude.',
   ],
-  why: 'An accent is a spotlight. Spread it over every header and card and it stops pointing at anything, so users hunt for the primary action. Keep it scarce and the "Buy" button finds the user instead of the other way round. That is why checkout pages are mostly white with one coloured button.',
+  why: 'An accent is a spotlight: spread it over every header and card and it points at nothing, so users hunt for the primary action. That is why checkout pages are mostly white with one coloured button.',
   rules: [
     'Reserve the accent for the primary action, the current selection and key data.',
     'Keep accent coverage around 10% of the screen; under 5% is fine, over 20% is noise.',
@@ -42,6 +42,12 @@ export default term({
 
   controls: {
     mix: choice({ label: 'Colour mix', options: { loud: 'All accent', rule: '60‑30‑10', flat: 'No accent' }, value: 'rule' }),
+  },
+
+  spot: {
+    scene: 'A sales dashboard with one job: create an invoice',
+    broken: { mix: 'loud' },
+    answer: 'The brand colour covers the header, sidebar, cards and chart, so the button that matters blends in. Keep the accent near 10% of the screen, on the one action and the one number.',
   },
 
   demo(stage, kit) {
@@ -112,6 +118,8 @@ export default term({
     const segs = stage.querySelectorAll('.track span');
     const legend = stage.querySelector('.legend');
     const caption = stage.querySelector('.caption');
+    // Quiz mode: the Dominant / Secondary / Accent legend would name the answer.
+    if (kit.quiz) stage.querySelector('.meter').style.display = 'none';
 
     // Measure real painted areas: each region's own box minus painted regions inside it.
     const measure = () => {

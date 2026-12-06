@@ -16,12 +16,12 @@ export default term({
     'An action-led label starts with a verb and names the thing it acts on: “Delete 3 files”, “Start free trial”, “Keep editing”. “OK”, “Yes” and “Submit” only make sense after reading everything around them.',
     'People skim a dialog and jump straight to the buttons. When the label carries the meaning, the body text becomes a backup instead of a prerequisite.',
   ],
-  why: 'Generic labels make every choice look the same, so the risky one gets clicked out of habit. “Yes / No” to “Leave without saving?” is a classic way to lose work. That’s why careful products write the outcome on the button: the destructive button says “Delete”, and the safe one says what you keep.',
+  why: 'Generic labels make every choice look the same, so the risky one gets clicked out of habit; “Yes / No” under “Leave without saving?” is a classic way to lose work. That’s why careful products write the outcome on the button.',
   rules: [
     'Start with a verb; add the object when the verb alone is ambiguous.',
     'Keep it to 1–3 words; it’s a label, not a sentence.',
     'Never use “OK”, “Yes” or “Submit” for a choice with consequences.',
-    'Make both sides specific: “Keep files” beats “Cancel” next to “Delete files”.',
+    'Prefer a specific safe option too: “Keep files” next to “Delete files”.',
   ],
   related: ['button-hierarchy', 'microcopy', 'undo-over-confirm', 'modals-sheets-drawers-popovers', 'front-loading'],
 
@@ -52,6 +52,13 @@ export default term({
     skim: toggle({ label: 'Read like a skimmer', value: true }),
   },
 
+  spot: {
+    scene: 'Three dialogs, read the way people really read them',
+    broken: { labels: 'vague', skim: true },
+    fixed: { labels: 'action', skim: true },
+    answer: 'With the body text skimmed, “OK”, “Yes” and “Submit” say nothing about what happens. Verb + object labels (“Delete 3 files”, “Discard changes”) carry the decision on their own.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -64,17 +71,19 @@ export default term({
         .read { transition: filter var(--dur-4) var(--ease-out), opacity var(--dur-4) var(--ease-out); }
         .skim .read { filter: blur(5px); opacity: .55; }
         .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-block-start: var(--space-3); }
-        .acts .btn { min-block-size: 40px; padding-inline: var(--space-4); font-size: var(--step--1); }
-        .action .btn.danger { background: var(--danger); color: var(--surface); }
-        .lbl { display: grid; }
-        .lbl > span { grid-area: 1 / 1; transition: opacity var(--dur-3) var(--ease-out), visibility var(--dur-3); }
-        .vague .lbl .a, .action .lbl .v { opacity: 0; visibility: hidden; }
+        .acts .btn { min-block-size: 44px; padding-inline: var(--space-4); font-size: var(--step--1); }
+        /* Same colour in both modes, so only the words change. */
+        .btn.danger { background: var(--danger); color: var(--surface); }
+        .lbl { position: relative; display: grid; justify-items: center; }
+        .lbl > span { grid-area: 1 / 1; white-space: nowrap; transition: opacity var(--dur-3) var(--ease-out), visibility var(--dur-3); }
+        /* The hidden label leaves the flow, so each button is sized to the words it shows. */
+        .vague .lbl .a, .action .lbl .v { position: absolute; inset-block-start: 0; inset-inline-start: 50%; translate: -50% 0; opacity: 0; visibility: hidden; }
         .tag { position: absolute; inset-block-start: var(--space-3); inset-inline-end: var(--space-3); font: var(--text-label);
                font-size: var(--step--2); color: var(--accent-ink); background: var(--accent-soft); padding: 2px 8px; border-radius: 99px;
                opacity: 0; transition: opacity var(--dur-3); }
         .skim .tag { opacity: 1; }
         .foot { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
-        .meter { display: flex; align-items: baseline; gap: var(--space-2); color: var(--ink-muted); font-size: var(--step--1); }
+        .meter { display: grid; justify-items: center; gap: var(--space-1); color: var(--ink-muted); font-size: var(--step--1); }
         .meter b { font: 650 var(--step-3) / 1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
         .note { font-size: var(--step--1); color: var(--ink-muted); max-inline-size: 56ch; text-wrap: balance; }
       </style>
@@ -93,7 +102,7 @@ export default term({
         </div>
         <div class="foot">
           <p class="meter"><b class="n"></b><span>words to read before you can choose safely</span></p>
-          <p class="note"></p>
+          <p class="note caption"></p>
         </div>
       </div>`;
     const wrap = stage.querySelector('.wrap');

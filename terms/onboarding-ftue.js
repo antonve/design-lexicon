@@ -15,7 +15,7 @@ export default term({
     'Onboarding, or the first-time user experience (FTUE), is everything someone meets before the product has proved itself to them: sign-up, empty screens, hints and setup. Its only job is to reach the first moment of real value, often called the "aha", as fast as possible.',
     'Feature tours explain the product before people care. Learning by doing works better: an empty state that invites the first action, sensible defaults, and a short checklist that teaches one thing at a time, right where it happens.',
   ],
-  why: 'Most people decide in their first session whether a product is worth keeping, and most never return after a confusing one. Carousels get skipped or forgotten within minutes. Products that drop you straight into making something, like a design tool that opens with a blank canvas and one glowing "start here", keep far more of their sign-ups.',
+  why: 'Design tools that open on a blank canvas with one glowing "start here" keep far more sign-ups than ones that open on a carousel. People decide in the first session whether a product is worth keeping, and tours get skipped.',
   rules: [
     'Make the first useful action possible in 1 step from the first screen.',
     'Teach in context, at the moment a feature is needed, not upfront.',
@@ -46,6 +46,13 @@ export default term({
     restart: action({ label: 'Start over' }),
   },
 
+  spot: {
+    scene: 'The first thing a new user sees after signing up for a task app',
+    broken: { approach: 'tour' },
+    fixed: { approach: 'doing' },
+    answer: 'A five-slide feature tour blocks an empty app, so people click through talk before making anything and forget it. Open on the first real action and teach each step where it happens.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -69,6 +76,7 @@ export default term({
         .empty { display: grid; justify-items: center; gap: 4px; padding: var(--space-5) var(--space-3); text-align: center; color: var(--ink-muted); font-size: var(--step--1);
                  border: 1px dashed var(--line-strong); border-radius: var(--radius-3); }
         .empty b { color: var(--ink); font: 600 var(--step-0) / 1.3 var(--font-display); }
+        .empty[hidden] { display: none; }
         .check { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-3); background: var(--accent-tint); border: 1px solid var(--accent-soft); }
         .check h4 { display: flex; justify-content: space-between; font: var(--text-label); }
         .prog { block-size: 6px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
@@ -96,8 +104,8 @@ export default term({
         .meter { display: grid; gap: var(--space-3); }
         .meter .big { font: 650 var(--step-5) / .9 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.03em; transition: color var(--dur-3); }
         .meter .big.win { color: var(--success); }
-        .meter .lbl { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
-        .meter p { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; max-inline-size: 40ch; }
+        .meter .lbl { font: var(--text-label); color: var(--ink-muted); }
+        .meter p { margin: 0; text-align: start; max-inline-size: 40ch; }
         .meter p b { color: var(--ink); }
         @keyframes land { from { opacity: 0; translate: 0 -8px; scale: .96; } }
         @keyframes glow { 50% { box-shadow: 0 0 0 6px color-mix(in oklch, var(--accent) 25%, transparent); } }
@@ -131,7 +139,7 @@ export default term({
         <div class="meter">
           <span class="lbl">Clicks before you made anything</span>
           <span class="big">0</span>
-          <p class="say" aria-live="polite"></p>
+          <p class="say caption" aria-live="polite"></p>
         </div>
       </div>`;
     const $ = (q) => stage.querySelector(q);
@@ -144,6 +152,7 @@ export default term({
     let slide = 0;
     let clicks = 0;
     let made = false;
+    let skippedAt = 0; // slide number the reader skipped on, 0 if they read the whole tour
     const done = new Set();
 
     function paint() {
@@ -155,7 +164,7 @@ export default term({
       $('.art').textContent = String(slide + 1);
       $('.next').textContent = slide === SLIDES.length - 1 ? 'Get started' : 'Next';
       [...stage.querySelectorAll('.dots i')].forEach((d, i) => d.classList.toggle('on', i === slide));
-      $('.empty').hidden = tasks.children.length > 0 || mode === 'doing';
+      $('.empty').hidden = tasks.children.length > 0 || mode === 'doing' || !scrim.hidden; // never show through the tour's scrim
       const check = $('.check');
       check.hidden = mode !== 'doing';
       for (const li of check.querySelectorAll('li')) li.classList.toggle('done', done.has(li.dataset.k));
@@ -166,14 +175,16 @@ export default term({
       say.innerHTML = made
         ? mode === 'doing'
           ? `<b>Aha in ${clicks} click${clicks === 1 ? '' : 's'}.</b> The checklist now teaches the next thing, right where it happens.`
-          : `<b>${clicks} clicks</b> to make one task. Can you name what slide 3 said?`
+          : skippedAt
+            ? `<b>${clicks} clicks</b> to make one task, and you skipped the tour on slide ${skippedAt}. Most people do; it taught nothing.`
+            : `<b>${clicks} clicks</b> to make one task. Can you name what slide 3 said?`
         : mode === 'tour'
           ? scrim.hidden ? 'Tour over. Now the real work starts, from an empty screen.' : `Slide ${slide + 1} of ${SLIDES.length}. Nothing has happened yet; the product is still talking.`
           : 'The first screen is the first action. Type a task, or just press Add task.';
     }
 
     function reset() {
-      slide = 0; clicks = 0; made = false; done.clear();
+      slide = 0; clicks = 0; made = false; skippedAt = 0; done.clear();
       tasks.replaceChildren();
       $('.add input').value = '';
       scrim.hidden = mode !== 'tour';
@@ -187,7 +198,7 @@ export default term({
       if (slide < SLIDES.length - 1) slide++; else closeTour();
       paint();
     });
-    $('.skip').addEventListener('click', () => { clicks++; closeTour(); paint(); });
+    $('.skip').addEventListener('click', () => { clicks++; skippedAt = slide + 1; closeTour(); paint(); });
     $('.add').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = $('.add input');

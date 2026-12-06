@@ -15,7 +15,7 @@ export default term({
     'ARIA is a set of HTML attributes that tell assistive technology what an element is and what it’s called. `aria-label="Attach file"` gives an icon-only button a name; `role="switch"` with `aria-checked="true"` says a custom toggle is a switch, and that it’s on.',
     'A screen reader announces every element as name, role, state: “Mute, switch, off”. If any part is missing, the person has to guess. ARIA only changes what is announced, never how anything looks or behaves.',
   ],
-  why: 'Icon-only toolbars are everywhere: chat composers, editors, media players. Without labels, a screen reader user hears “button, button, button, button” and has to press each one to find out. WebAIM’s yearly scan of a million home pages finds missing button and link names on nearly half of them.',
+  why: 'Unlabelled icon toolbars (chat, editors, players) read as “button, button, button”. WebAIM’s scan of a million home pages finds empty links on nearly half of them and empty buttons on more than a quarter.',
   rules: [
     'Give every icon-only button an `aria-label` that names the action.',
     'Prefer native elements; add a `role` only when you build a custom control.',
@@ -42,8 +42,15 @@ export default term({
   thumbAlt: 'An icon button with a paper-plane glyph, a luggage tag tied to it by a string',
 
   controls: {
-    markup: choice({ label: 'Markup', options: { bare: 'Icons only', aria: 'With ARIA' }, value: 'aria' }),
+    markup: choice({ label: 'Markup', options: { bare: 'Icons only', aria: 'With ARIA' }, value: 'bare' }),
     swipe: action({ label: 'Next element' }),
+  },
+
+  spot: {
+    scene: 'A group chat composer, heard through a screen reader',
+    broken: { markup: 'bare' },
+    fixed: { markup: 'aria' },
+    answer: 'The icon buttons have no names and the toggle has no role, so the ear gets “button, button” and silence. An aria-label per icon and role="switch" with aria-checked fix it.',
   },
 
   demo(stage) {
@@ -112,12 +119,17 @@ export default term({
     const meter = stage.querySelector('.meter b');
     const caption = stage.querySelector('.caption');
     let at = 3;
+    let aria = false;
+    // The real buttons always carry their label, so this page stays usable with a screen reader. The bubble speaks
+    // what the chosen markup would give: with "Icons only", the icon buttons have no name at all.
+    for (const el of stage.querySelectorAll('.ib')) el.setAttribute('aria-label', LABEL[el.dataset.k]);
 
-    // Name, role, state: computed from the live attributes, the way a screen reader assembles its sentence.
+    // Name, role, state, assembled the way a screen reader builds its sentence (icon names follow the chosen markup).
     const spoken = (el) => {
       const role = el.getAttribute('role') || (el.tagName === 'BUTTON' ? 'button' : '');
       const by = el.getAttribute('aria-labelledby');
-      const name = el.getAttribute('aria-label') || (by ? stage.querySelector(`#${by}`).textContent : el.textContent.trim());
+      const name = el.classList.contains('ib') ? (aria ? LABEL[el.dataset.k] : '')
+        : el.getAttribute('aria-label') || (by ? stage.querySelector(`#${by}`).textContent : el.textContent.trim());
       const st = el.hasAttribute('aria-checked') ? (el.getAttribute('aria-checked') === 'true' ? 'on' : 'off') : '';
       return [name, role, st].filter(Boolean).join(', ');
     };
@@ -143,10 +155,7 @@ export default term({
     }
 
     return (s, changed) => {
-      const aria = s.markup === 'aria';
-      for (const el of stage.querySelectorAll('.ib')) {
-        if (aria) el.setAttribute('aria-label', LABEL[el.dataset.k]); else el.removeAttribute('aria-label');
-      }
+      aria = s.markup === 'aria';
       if (aria) {
         Object.entries({ role: 'switch', tabindex: '0', 'aria-labelledby': 'mute-l', 'aria-checked': String(sw.classList.contains('on')) })
           .forEach(([k, v]) => sw.setAttribute(k, v));

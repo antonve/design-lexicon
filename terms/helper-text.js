@@ -13,7 +13,7 @@ export default term({
     'Helper text is a short, always-visible note next to a field that tells people what to enter, in what format, or what happens with it. It’s there before anything goes wrong, which is what makes it different from an error message.',
     'Put it where the question comes up: right by the field, ideally between the label and the input so it’s read before typing. Connect it with `aria-describedby` so screen readers read it too.',
   ],
-  why: 'Every unanswered question is a pause, a wrong guess, or a tab opened to search for the answer. Hiding the answer behind an ⓘ icon only helps people who think to look. That’s why tax and bank forms that work spell out “the 9-digit number on your letter” right under the label.',
+  why: 'Every unanswered question is a pause, a wrong guess or a new tab, and an answer behind an ⓘ only helps people who think to look. That’s why tax forms that work print “the 9-digit number on your letter” under the label.',
   rules: [
     'Keep it to one line, two at most; if it needs more, the field needs redesigning.',
     'Say the format, limit or consequence: “9 digits”, “visible to everyone”.',
@@ -44,6 +44,13 @@ export default term({
     help: choice({ label: 'Guidance', options: { none: 'None', tip: 'Behind an ⓘ', visible: 'Always visible' }, value: 'none' }),
   },
 
+  spot: {
+    scene: 'Setting up a new workspace for your company',
+    broken: { help: 'none' },
+    fixed: { help: 'visible' },
+    answer: 'Each field raises a question (which tax number? can I change the URL?) and nothing answers it. One short line between label and input answers it before anyone has to ask.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -58,8 +65,10 @@ export default term({
              font-size: var(--step--1); color: var(--ink-muted); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line);
              transition: opacity var(--dur-3) var(--ease-out), scale var(--dur-3) var(--ease-out), translate var(--dur-3) var(--ease-out); }
         .q::before { content: '?'; inline-size: 18px; block-size: 18px; border-radius: 99px; display: grid; place-items: center;
-                     background: var(--warning); color: var(--surface); font: 800 11px / 1 var(--font-ui); }
+                     background: var(--warning); color: oklch(0.2 0.02 75); font: 800 11px / 1 var(--font-ui); }
         .f.answered .q { opacity: 0; scale: .8; translate: 8px 0; }
+        /* Narrow: the question gets its own row instead of wrapping under the label. */
+        @container (inline-size < 460px) { .top { flex-direction: column; align-items: flex-start; } .f.answered .q { display: none; } }
         .info { display: none; inline-size: 24px; block-size: 24px; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--ink-faint); cursor: help; }
         .info svg { inline-size: 18px; block-size: 18px; margin: auto; }
         .tip .info { display: grid; }
@@ -89,8 +98,8 @@ export default term({
           <div class="f">
             <div class="top">
               <span class="lab"><label for="${f.id}">${f.label}</label>
-                <button type="button" class="info" aria-label="About ${f.label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
-                <span class="bubble" role="tooltip">${f.help}</span></span>
+                <button type="button" class="info" aria-label="About ${f.label}" aria-describedby="${f.id}-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+                <span class="bubble" role="tooltip" id="${f.id}-tip">${f.help}</span></span>
               <span class="q" aria-hidden="true">${f.q}</span>
             </div>
             <div class="hint"><p id="${f.id}-h">${f.help}</p></div>

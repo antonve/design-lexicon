@@ -4,6 +4,7 @@
 import { chapters, terms, bySlug, neighbours, chapterNumber } from './catalog.js';
 import { load, mountThumb, mountDemo } from './host.js';
 import * as progress from './progress.js';
+import { hooks, spot as spotSlugs } from './term-meta.js';
 
 /** @typedef {import('./app').CatalogTerm} CatalogTerm */
 
@@ -16,16 +17,19 @@ const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 /** Term copy is plain text; `backticks` become <code>. Never innerHTML with term copy. @param {string} text */
 function rich(tag, text) {
   const el = document.createElement(tag);
-  text.split('`').forEach((part, i) => el.append(i % 2 ? Object.assign(document.createElement('code'), { textContent: part }) : part));
+  // Code pills don't wrap (CSS); one too long to fit a narrow column is allowed to, boxed on each line.
+  text.split('`').forEach((part, i) => el.append(i % 2 ? Object.assign(document.createElement('code'), { textContent: part, className: part.length > 28 ? 'long' : '' }) : part));
   return el;
 }
+
+/** Escaped title whose hyphenated words never break at the hyphen ("Z-\npattern"). @param {string} title */
+const nobreak = (title) => esc(title).replace(/\S+-\S+/g, (w) => `<span class="nowrap">${w}</span>`);
 
 /** @param {string} html */
 const frag = (html) => document.createRange().createContextualFragment(html);
 
 const ICON = {
   check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  eye: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>',
   arrow: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m-4-4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   x: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 };
@@ -49,8 +53,9 @@ function lazyThumbs(signal) {
   return io;
 }
 
-/** A term card: thumb, title, hook (filled after load), seen + internalized state. @param {CatalogTerm} t @param {progress.Progress} p */
-function cardHTML(t, p) {
+/** A term card: thumb, title, hook; on the index also a footer with seen + internalized state.
+ *  @param {CatalogTerm} t @param {progress.Progress} p @param {boolean} [state] */
+function cardHTML(t, p, state = true) {
   const known = p.known.has(t.slug);
   const seen = p.seen.has(t.slug);
   return `<li class="card" data-slug="${t.slug}" data-chapter="${t.chapter}" ${known ? 'data-known' : ''} ${seen ? 'data-seen' : ''}>
@@ -58,14 +63,16 @@ function cardHTML(t, p) {
       <div class="thumb" data-slug="${t.slug}"></div>
       <div class="card-body">
         <h3 class="card-title">${esc(t.title)}</h3>
-        <p class="card-hook"></p>
+        <p class="card-hook">${esc(hooks[t.slug] ?? '')}</p>
       </div>
     </a>
-    <span class="card-seen" ${seen && !known ? '' : 'hidden'}>${ICON.eye}<span>Seen</span></span>
-    <label class="know-check" title="Mark as internalized">
-      <input type="checkbox" data-know="${t.slug}" ${known ? 'checked' : ''}>
-      <span class="box">${ICON.check}</span><span class="sr-only">Internalized: ${esc(t.title)}</span>
-    </label>
+    ${state ? `<div class="card-foot">
+      <label class="know-check" title="Tick once you could explain it to a friend">
+        <input type="checkbox" data-know="${t.slug}" ${known ? 'checked' : ''}>
+        <span class="box">${ICON.check}</span><span>Internalized<span class="sr-only">: ${esc(t.title)}</span></span>
+      </label>
+      <span class="card-seen" ${seen && !known ? '' : 'hidden'}>Seen</span>
+    </div>` : ''}
   </li>`;
 }
 
@@ -93,24 +100,32 @@ function meter(value, total, label) {
 
 // ---------------------------------------------------------------- index
 
+/** The hero collage: six thumbs from different chapters that read at a glance. */
+const COLLAGE = ['optical-alignment', 'kerning', 'concentric-radii', 'proximity-grouping', 'easing-curves', 'contrast-ratio-wcag-aa'];
+
 /** @type {import('./app').View<any>} */
 export function index(main, route, signal) {
   const p = progress.read();
   const knownCount = p.known.size;
   const resume = progress.resumePoint(p);
   main.append(frag(`
-    <section class="hero">
-      <h1 class="display" tabindex="-1">Design terms,<br><em>shown</em>, not told.</h1>
-      <p class="lede">Every term comes with a picture you can poke at. Browse the index, follow the guided path, review with flashcards, or train your eye on broken interfaces.</p>
-      <div class="hero-actions">
-        ${p.seen.size && resume
-          ? `<a class="btn primary" href="#/term/${resume.slug}">Continue: ${esc(resume.title)} ${ICON.arrow}</a>`
-          : `<a class="btn primary" href="#/learn">Start the guided path ${ICON.arrow}</a>`}
-        <a class="btn" href="#/review">Review cards</a>
-        <a class="btn ghost" href="#/spot">Spot the problem</a>
+    <section class="hero hero-index">
+      <div class="hero-copy">
+        <h1 class="display" tabindex="-1">Design terms,<br><em>shown</em>, not told.</h1>
+        <p class="lede">Every term comes with a picture you can poke at.</p>
+        <div class="hero-actions">
+          ${p.seen.size && resume
+            ? `<a class="btn primary" href="#/term/${resume.slug}">Continue: ${esc(resume.title)} ${ICON.arrow}</a>`
+            : `<a class="btn primary" href="#/learn">Start the guided path ${ICON.arrow}</a>`}
+          <a class="btn" href="#/review">Review cards</a>
+        </div>
+        ${p.seen.size ? `<div class="hero-progress">${meter(knownCount, terms.length, 'Terms internalized')}
+          <p><strong>${knownCount}</strong> of ${terms.length} internalized · ${p.seen.size} seen</p></div>` : ''}
       </div>
-      ${p.seen.size ? `<div class="hero-progress">${meter(knownCount, terms.length, 'Terms internalized')}
-        <p><strong>${knownCount}</strong> of ${terms.length} internalized · ${p.seen.size} seen</p></div>` : ''}
+      <ul class="hero-collage" role="list">
+        ${COLLAGE.map((s) => bySlug.get(s)).filter(Boolean).map((t) => `<li data-chapter="${t.chapter}"><a href="#/term/${t.slug}" title="${esc(t.title)}">
+          <div class="thumb" data-slug="${t.slug}"></div><span class="sr-only">${esc(t.title)}</span></a></li>`).join('')}
+      </ul>
     </section>
     <div class="toolbar">
       <div class="toolbar-inner">
@@ -135,7 +150,7 @@ export function index(main, route, signal) {
           <header class="chapter-head">
             <span class="chapter-num" aria-hidden="true">${chapterNumber(i)}</span>
             <div><h2 id="h-${c.id}">${esc(c.title)}</h2>
-            <p class="chapter-meta">${cp.total} terms${cp.known ? ` · ${cp.known} internalized` : ''}</p></div>
+            <p class="chapter-meta" data-meta="${cp.total} terms${cp.known ? ` · ${cp.known} internalized` : ''}">${cp.total} terms${cp.known ? ` · ${cp.known} internalized` : ''}</p></div>
           </header>
           <ul class="cards" role="list">${inChapter(c.id).map((t) => cardHTML(t, p)).join('')}</ul>
         </section>`;
@@ -156,7 +171,7 @@ export function index(main, route, signal) {
   const input = /** @type {HTMLInputElement} */ (main.querySelector('#search'));
   const empty = /** @type {HTMLElement} */ (main.querySelector('.empty'));
   const count = /** @type {HTMLElement} */ (main.querySelector('#result-count'));
-  const rows = terms.map((t) => ({ t, text: fold([t.title, ...t.aliases, chapterOf(t.chapter).title].join(' ')),
+  const rows = terms.map((t) => ({ t, text: fold([t.title, ...t.aliases, t.chapter, chapterOf(t.chapter).title, hooks[t.slug] ?? ''].join(' ')),
     el: /** @type {HTMLElement} */ (main.querySelector(`.card[data-slug="${t.slug}"]`)) }));
   let show = route.show;
 
@@ -170,7 +185,13 @@ export function index(main, route, signal) {
       r.el.hidden = !(okQ && okS);
       if (!r.el.hidden) n++;
     }
-    main.querySelectorAll('.chapter').forEach((s) => { s.hidden = !s.querySelector('.card:not([hidden])'); });
+    const filtering = q || show !== 'all';
+    main.querySelectorAll('.chapter').forEach((s) => {
+      const shown = s.querySelectorAll('.card:not([hidden])').length;
+      const meta = /** @type {HTMLElement} */ (s.querySelector('.chapter-meta'));
+      s.hidden = !shown;
+      meta.textContent = filtering ? `${shown} of ${s.querySelectorAll('.card').length}` : meta.dataset.meta;
+    });
     empty.hidden = n > 0;
     const [title, hint] = input.value
       ? [`Nothing matches “${input.value}”`, show === 'all' ? '' : `That's within ${show === 'known' ? 'internalized' : 'to-learn'} terms only.`]
@@ -180,7 +201,7 @@ export function index(main, route, signal) {
     empty.querySelector('h2').textContent = title;
     empty.querySelector('p').textContent = hint;
     empty.querySelector('p').hidden = !hint;
-    count.textContent = q || show !== 'all' ? `${n} term${n === 1 ? '' : 's'} shown` : '';
+    count.textContent = filtering ? `${n} term${n === 1 ? '' : 's'} shown` : '';
     const params = new URLSearchParams();
     if (input.value) params.set('q', input.value);
     if (show !== 'all') params.set('show', show);
@@ -238,7 +259,7 @@ export async function term(main, route, signal) {
         <li><span aria-current="page">${esc(t.title)}</span></li>
       </ol></nav>
       <header class="term-head">
-        <h1 tabindex="-1">${esc(t.title)}</h1>
+        <h1 tabindex="-1">${nobreak(t.title)}</h1>
         <p class="hook"><span class="skeleton-line"></span></p>
       </header>
       <div class="demo-frame" style="view-transition-name: hero-visual"><div class="demo-loading" aria-hidden="true"></div></div>
@@ -292,7 +313,8 @@ export async function term(main, route, signal) {
   const rules = document.createElement('section');
   rules.className = 'rules';
   const ol = document.createElement('ol');
-  ol.append(...d.rules.map((r) => rich('li', r)));
+  // One <span> per rule: the li is a two-column grid (counter | text), and text + <code> must stay one grid item.
+  ol.append(...d.rules.map((r) => { const li = document.createElement('li'); li.append(rich('span', r)); return li; }));
   rules.append(Object.assign(document.createElement('h2'), { className: 'section-h', textContent: 'Rules of thumb' }), ol);
   body.append(what, why, rules);
 
@@ -301,7 +323,7 @@ export async function term(main, route, signal) {
     const sec = /** @type {HTMLElement} */ (main.querySelector('.related'));
     sec.hidden = false;
     const ul = sec.querySelector('ul');
-    ul.innerHTML = rel.map((r) => cardHTML(r, p)).join('');
+    ul.innerHTML = rel.map((r) => cardHTML(r, p, false)).join('');
     const io = lazyThumbs(signal);
     ul.querySelectorAll('.thumb').forEach((el) => io.observe(el));
   }
@@ -329,7 +351,7 @@ export function learn(main, route, signal) {
       <ol class="path" role="list">
         ${chapters.map((c, i) => {
           const cp = progress.chapterProgress(p, c.id);
-          const first = inChapter(c.id).find((t) => !p.known.has(t.slug)) ?? inChapter(c.id)[0];
+          const first = progress.resumePoint(p, inChapter(c.id)) ?? inChapter(c.id)[0];
           const state = cp.known === cp.total ? 'done' : cp.seen ? 'active' : 'todo';
           const left = cp.total - cp.known;
           return `<li class="path-step" data-chapter="${c.id}" data-state="${state}">
@@ -338,10 +360,9 @@ export function learn(main, route, signal) {
               <h2><a href="#/term/${first.slug}">${esc(c.title)}</a></h2>
               <p class="path-meta">${cp.total} terms · ${state === 'done' ? 'all internalized' : cp.known ? `${left} to go` : cp.seen ? `${cp.seen} seen` : 'not started'}
                 ${cp.passed ? ` · <span class="pill good">${ICON.check} Checkpoint passed</span>` : cp.recalled ? ` · checkpoint ${cp.recalled}/${cp.total}` : ''}</p>
-              ${meter(cp.known, cp.total, `${c.title}: internalized`)}
-              <ul class="path-dots" role="list" aria-label="Terms in ${esc(c.title)}">
-                ${inChapter(c.id).map((t) => `<li><a href="#/term/${t.slug}" title="${esc(t.title)}" data-state="${p.known.has(t.slug) ? 'known' : p.seen.has(t.slug) ? 'seen' : 'todo'}"><span class="sr-only">${esc(t.title)} (${p.known.has(t.slug) ? 'internalized' : p.seen.has(t.slug) ? 'seen' : 'not seen'})</span></a></li>`).join('')}
-              </ul>
+              <p class="path-dots" aria-hidden="true">
+                ${inChapter(c.id).map((t) => `<span title="${esc(t.title)}" data-state="${p.known.has(t.slug) ? 'known' : p.seen.has(t.slug) ? 'seen' : 'todo'}"></span>`).join('')}
+              </p>
             </div>
             <div class="path-actions">
               <a class="btn small" href="#/term/${first.slug}">${state === 'done' ? 'Review' : cp.seen ? 'Continue' : 'Start'}</a>
@@ -379,7 +400,8 @@ function toast(message, actionLabel, onAction, signal) {
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 /** Ignore quiz keys while the reader is typing or playing inside a demo. */
-const quizKey = (e) => !(e.metaKey || e.ctrlKey || e.altKey) && !/** @type {HTMLElement} */ (e.target).closest('input, textarea, select, .demo');
+const quizKey = (e) => !(e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]'))
+  && !/** @type {HTMLElement} */ (e.target).closest('input, textarea, select, .demo');
 
 const GRADES = /** @type {const} */ ([['none', 'No idea'], ['fuzzy', 'Fuzzy'], ['nailed', 'Nailed it']]);
 
@@ -387,82 +409,105 @@ const GRADES = /** @type {const} */ ([['none', 'No idea'], ['fuzzy', 'Fuzzy'], [
 export function review(main, route, signal) {
   const ch = route.chapter ? chapterOf(route.chapter) : null;
   const p = progress.read();
-  const pool = ch ? inChapter(ch.id) : terms;
-  const ordered = progress.reviewOrder(p, pool);
-  // Checkpoint: the chapter's cards not yet nailed (all of them once passed), 8 per round. Review: 10, due first.
-  const deck = ch ? (ordered.filter((t) => p.recall.get(t.slug)?.ok !== true).length ? ordered.filter((t) => p.recall.get(t.slug)?.ok !== true) : ordered).slice(0, 8)
-    : ordered.slice(0, 10);
+  // Checkpoint: the chapter's cards not yet nailed (all of them once passed), 8 per round.
+  // Review: due cards, then terms seen but never reviewed, 10 per round.
+  let deck;
+  if (ch) {
+    const ordered = progress.reviewOrder(p, inChapter(ch.id));
+    const open = ordered.filter((t) => p.recall.get(t.slug)?.ok !== true);
+    deck = (open.length ? open : ordered).slice(0, 8);
+  } else deck = progress.reviewDeck(p, terms).slice(0, 10);
   const due = progress.dueCount(p);
-  const requeued = new Set();
-  const tally = { none: 0, fuzzy: 0, nailed: 0 };
-  let i = 0;
-  let face = 'front';
-  /** @type {AbortController | null} */ let cardCtl = null;
 
   main.append(frag(`
     <section class="quiz" ${ch ? `data-chapter="${ch.id}"` : ''}>
       <header class="quiz-head">
         <h1 tabindex="-1">${ch ? `Checkpoint: ${esc(ch.title)}` : 'Review'}</h1>
         <p class="lede">See the name. Explain it, out loud or in your head. Then flip it and be honest with yourself.</p>
-        <p class="quiz-meta">${ch ? `${deck.length} cards from this chapter` : due ? `${due} card${due === 1 ? '' : 's'} due · missed cards come back sooner` : 'Cards you miss come back sooner; ones you nail wait days.'}</p>
+        ${ch ? `<p class="quiz-meta">${deck.length} cards from this chapter</p>` : due ? `<p class="quiz-meta">${due} card${due === 1 ? '' : 's'} due</p>` : ''}
         <div class="quiz-progress" aria-hidden="true"></div>
       </header>
       <div class="flashcard"></div>
     </section>`));
   const card = /** @type {HTMLElement} */ (main.querySelector('.flashcard'));
   const bar = /** @type {HTMLElement} */ (main.querySelector('.quiz-progress'));
-  const drawBar = () => { bar.innerHTML = deck.map((_, k) => `<span ${k < i ? `data-state="${deck[k].result}"` : k === i ? 'data-state="current"' : ''}></span>`).join(''); };
-  deck.forEach((t, k) => { deck[k] = { ...t }; });
+
+  if (!deck.length) {
+    main.querySelector('.lede').remove();
+    card.dataset.face = 'done';
+    card.innerHTML = `<div class="quiz-result">
+      <h2 tabindex="-1">${p.seen.size ? 'Nothing to review right now.' : 'Nothing to review yet.'}</h2>
+      <p class="muted">${p.seen.size ? 'Every term you’ve met is reviewed and not yet due. Meet a few more on the guided path.' : 'Cards come from terms you’ve opened. Start the guided path and come back after a few.'}</p>
+      <div class="reveal-actions"><a class="btn primary" href="#/learn">Go to Learn ${ICON.arrow}</a></div>
+    </div>`;
+    return;
+  }
+
+  const order = deck.map((t) => t.slug);      // one progress segment per term; the denominator never changes
+  /** @type {Map<string, 'good' | 'fuzzy' | 'bad'>} final grade per term (a re-queued card overwrites its first grade) */
+  const results = new Map();
+  const queue = [...order];                   // what is actually shown; "No idea" re-queues a slug once
+  const requeued = new Set();
+  let i = 0;
+  let face = 'front';
+  /** @type {AbortController | null} */ let cardCtl = null;
+
+  const drawBar = () => {
+    bar.innerHTML = order.map((s) => `<span ${results.has(s) && queue[i] !== s ? `data-state="${results.get(s)}"` : queue[i] === s ? 'data-state="current"' : ''}></span>`).join('');
+  };
+  const countText = (slug) => `Card ${order.indexOf(slug) + 1} of ${order.length}${results.has(slug) ? ' · again' : ''} · ${esc(chapterOf(bySlug.get(slug).chapter).title)}`;
 
   const front = () => {
-    if (i >= deck.length) return finish();
+    if (i >= queue.length) return finish();
     face = 'front';
     cardCtl?.abort();
     drawBar();
-    const t = deck[i];
+    const t = bySlug.get(queue[i]);
     card.dataset.chapter = t.chapter;
     card.dataset.face = 'front';
     card.innerHTML = `
-      <p class="quiz-count">Card ${i + 1} of ${deck.length} · ${esc(chapterOf(t.chapter).title)}</p>
-      <h2 class="fc-term">${esc(t.title)}</h2>
+      <p class="quiz-count">${countText(t.slug)}</p>
+      <h2 class="fc-term">${nobreak(t.title)}</h2>
       <p class="fc-prompt">What is it, and why does it matter?</p>
       <button type="button" class="btn primary" data-flip>Show me <kbd>Space</kbd></button>`;
     /** @type {HTMLElement} */ (card.querySelector('[data-flip]')).focus({ preventScroll: true });
   };
 
+  // Back: hook, one paragraph, the grades within reach; then the demo (no control panel) and the way out.
   const back = async () => {
     face = 'back';
-    const t = deck[i];
+    const t = bySlug.get(queue[i]);
     cardCtl = new AbortController();
     signal.addEventListener('abort', () => cardCtl?.abort(), { once: true });
     card.dataset.face = 'back';
     card.innerHTML = `
-      <p class="quiz-count">Card ${i + 1} of ${deck.length} · ${esc(chapterOf(t.chapter).title)}</p>
-      <h2 class="fc-term small">${esc(t.title)}</h2>
+      <p class="quiz-count">${countText(t.slug)}</p>
+      <h2 class="fc-term small">${nobreak(t.title)}</h2>
       <p class="reveal-hook"><span class="skeleton-line"></span></p>
-      <div class="demo-frame"><div class="demo-loading" aria-hidden="true"></div></div>
       <p class="fc-explain"></p>
       <div class="grades" role="group" aria-label="How well did you know it?">
         ${GRADES.map(([g, l], k) => `<button type="button" class="grade" data-grade="${g}"><kbd>${k + 1}</kbd>${l}</button>`).join('')}
       </div>
-      <a class="fc-open" href="#/term/${t.slug}">Open the full term</a>`;
+      <div class="demo-frame"><div class="demo-loading" aria-hidden="true"></div></div>
+      <a class="fc-open" href="#/term/${t.slug}">Open the full term ${ICON.arrow}</a>`;
     /** @type {HTMLElement} */ (card.querySelector('.grade[data-grade="fuzzy"]')).focus({ preventScroll: true });
     const loaded = await load(t.slug);
     if (cardCtl.signal.aborted) return;
-    if (!loaded.ok) { card.querySelector('.demo-frame').remove(); return; }
+    if (!loaded.ok) { card.querySelector('.demo-frame').remove(); card.querySelector('.reveal-hook').remove(); return; }
     card.querySelector('.reveal-hook').textContent = loaded.term.hook;
-    card.querySelector('.fc-explain').replaceWith(rich('p', loaded.term.explain[0]));
+    const explain = rich('p', loaded.term.explain[0]);
+    explain.className = 'fc-explain';
+    card.querySelector('.fc-explain').replaceWith(explain);
     mountDemo(/** @type {HTMLElement} */ (card.querySelector('.demo-frame')), loaded.term, { signal: cardCtl.signal, onError: console.error });
   };
 
   const grade = (g) => {
     if (face !== 'back') return;
-    const t = deck[i];
-    progress.review(t.slug, g);
-    tally[g]++;
-    t.result = g === 'nailed' ? 'good' : g === 'fuzzy' ? 'fuzzy' : 'bad';
-    // "No idea" comes back once more this session, three cards later.
-    if (g === 'none' && !requeued.has(t.slug)) { requeued.add(t.slug); deck.splice(Math.min(i + 4, deck.length), 0, { ...bySlug.get(t.slug) }); }
+    const slug = queue[i];
+    progress.review(slug, g);
+    results.set(slug, g === 'nailed' ? 'good' : g === 'fuzzy' ? 'fuzzy' : 'bad');
+    // "No idea" comes back once more this round, three cards later.
+    if (g === 'none' && !requeued.has(slug)) { requeued.add(slug); queue.splice(Math.min(i + 4, queue.length), 0, slug); }
     i++;
     front();
   };
@@ -486,7 +531,9 @@ export function review(main, route, signal) {
     const after = progress.read();
     const cp = ch ? progress.chapterProgress(after, ch.id) : null;
     const nextChapter = ch ? chapters[chapterIndex(ch.id) + 1] : null;
-    const missed = [...new Set(deck.filter((t) => t.result !== 'good').map((t) => t.slug))].map((s) => bySlug.get(s));
+    const tally = { none: 0, fuzzy: 0, nailed: 0 };
+    for (const r of results.values()) tally[r === 'good' ? 'nailed' : r === 'fuzzy' ? 'fuzzy' : 'none']++;
+    const missed = order.filter((s) => results.get(s) !== 'good').map((s) => bySlug.get(s));
     card.dataset.face = 'done';
     card.removeAttribute('data-chapter');
     card.innerHTML = `
@@ -497,7 +544,7 @@ export function review(main, route, signal) {
         <h2 tabindex="-1">${tally.none + tally.fuzzy === 0 ? 'Every card nailed.' : 'The fuzzy ones are where the learning is.'}</h2>
         ${cp ? `<p>${cp.passed ? `${ICON.check} Checkpoint passed: you’ve nailed every term in this chapter.` : `${cp.recalled} of ${cp.total} terms in this chapter nailed so far.`}</p>`
           : `<p class="muted">Nailed cards come back in a day, then 3, 7, 16 and 35. Missed ones come back next round.</p>`}
-        ${missed.length ? `<h3 class="section-h">Worth another look</h3><ul class="cards mini" role="list">${missed.map((t) => cardHTML(t, after)).join('')}</ul>` : ''}
+        ${missed.length ? `<h3 class="section-h">Worth another look</h3><ul class="cards mini" role="list">${missed.map((t) => cardHTML(t, after, false)).join('')}</ul>` : ''}
         <div class="reveal-actions">
           ${!ch || !cp.passed ? `<a class="btn primary" href="${location.hash}" data-again>Another round</a>` : ''}
           ${ch && nextChapter ? `<a class="btn ${cp.passed ? 'primary' : ''}" href="#/term/${inChapter(nextChapter.id)[0].slug}">Next chapter: ${esc(nextChapter.title)} ${ICON.arrow}</a>` : ''}
@@ -507,7 +554,6 @@ export function review(main, route, signal) {
     card.querySelector('[data-again]')?.addEventListener('click', (e) => { e.preventDefault(); main.replaceChildren(); review(main, route, signal); }, { signal });
     const io = lazyThumbs(signal);
     card.querySelectorAll('.thumb').forEach((el) => io.observe(el));
-    wireKnow(card, signal);
     /** @type {HTMLElement} */ (card.querySelector('h2')).focus();
   };
 
@@ -529,16 +575,18 @@ export async function spot(main, route, signal) {
     </section>`));
   const card = /** @type {HTMLElement} */ (main.querySelector('.spot-card'));
   const bar = /** @type {HTMLElement} */ (main.querySelector('.quiz-progress'));
-  // Which terms have a spot card is only known after loading their modules (they're small and cached).
-  const all = await Promise.all(terms.map(async (t) => ({ t, l: await load(t.slug) })));
-  if (signal.aborted) return;
+  // term-meta.js (generated by check/check.mjs) lists the terms with a spot card, so only this round's 8 are imported.
   const p = progress.read();
+  const picked = shuffle(spotSlugs.filter((s) => bySlug.has(s)))
+    .sort((a, b) => (p.recall.get(a)?.ok === true) - (p.recall.get(b)?.ok === true)).slice(0, 8);
+  const all = await Promise.all(picked.map(async (s) => ({ t: bySlug.get(s), l: await load(s) })));
+  if (signal.aborted) return;
   const withSpot = all.filter(({ l }) => l.ok && l.term.spot);
   if (!withSpot.length) {
     card.innerHTML = `<div class="empty small"><h2>No cards yet</h2><p>Spot-the-problem cards are being written. Try Review meanwhile.</p><a class="btn" href="#/review">Go to Review</a></div>`;
     return;
   }
-  const deck = shuffle(withSpot).sort((a, b) => (p.recall.get(a.t.slug)?.ok === true) - (p.recall.get(b.t.slug)?.ok === true)).slice(0, 8);
+  const deck = withSpot;
   let i = 0;
   let score = 0;
   /** @type {AbortController | null} */ let cardCtl = null;

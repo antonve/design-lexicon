@@ -20,7 +20,7 @@ export default term({
     'Keyboard users move through a page with Tab (forward) and Shift+Tab (back). The order they visit is the order of the elements in the HTML, not where CSS happens to place them on screen.',
     'Grid areas, `order`, floats and absolute positioning can move things visually while the DOM stays put. The result looks fine and tabs like a pinball. A positive `tabindex` makes it worse by pulling one element to the front of the whole page.',
   ],
-  why: 'People who can’t use a mouse, power users filling a form at speed, and anyone on a TV remote or switch device all walk this path. When focus jumps backwards, they lose their place and often type into the wrong field. WCAG calls this “meaningful sequence” and “focus order”, and it’s one of the most common audit failures.',
+  why: 'Keyboard users, people filling a form at speed and anyone on a TV remote or switch walk this path. When focus jumps backwards they lose their place and type into the wrong field: a common WCAG “focus order” failure.',
   rules: [
     'Write the HTML in reading order; let CSS do layout, not sequencing.',
     'Never use `tabindex` greater than 0. Use 0 to add an element, −1 to skip it.',
@@ -31,8 +31,8 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .p { stroke-dasharray: 220; stroke-dashoffset: 0; transition: stroke-dashoffset .8s var(--ease-out); }
-      :host(:hover) .p, :host(:focus-within) .p { stroke-dashoffset: 220; }
+      .p { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .8s var(--ease-out); }
+      :host(:hover) .p, :host(:focus-within) .p { stroke-dashoffset: 1; }
       .n { font: 700 8px var(--font-ui); }
     </style>
     <g class="fill-muted">
@@ -40,7 +40,7 @@ export default term({
       <rect x="16" y="40" width="128" height="20" rx="4"/>
       <rect x="16" y="68" width="60" height="20" rx="4"/><rect x="84" y="68" width="60" height="20" rx="4"/>
     </g>
-    <path class="p stroke-accent" d="M30 22 H98 L30 50 L30 78 H98" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="p stroke-accent" pathLength="1" d="M30 22 H98 L30 50 L30 78 H98" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     <g class="fill-accent"><circle cx="30" cy="22" r="6"/><circle cx="98" cy="22" r="6"/><circle cx="30" cy="50" r="6"/><circle cx="30" cy="78" r="6"/><circle cx="98" cy="78" r="6"/></g>
     <g class="n fill-surface" text-anchor="middle"><text x="30" y="25">1</text><text x="98" y="25">2</text><text x="30" y="53">3</text><text x="30" y="81">4</text><text x="98" y="81">5</text></g>
   </svg>`,
@@ -49,6 +49,13 @@ export default term({
   controls: {
     order: choice({ label: 'HTML order', options: { dom: 'Matches layout', css: 'Reordered' }, value: 'css' }),
     tab: action({ label: 'Press Tab' }),
+  },
+
+  spot: {
+    scene: 'A checkout form on a laptop, numbered in the order it is visited',
+    broken: { order: 'css' },
+    fixed: { order: 'dom' },
+    answer: 'The HTML order differs from the visual layout, so Tab zigzags: email, card, then back up to name. Writing the HTML in reading order makes Tab follow the eye.',
   },
 
   demo(stage, kit) {
@@ -61,8 +68,9 @@ export default term({
         .form h3 { grid-area: h; font: 650 var(--step-1) / 1.2 var(--font-display); }
         .fld { position: relative; display: grid; gap: 4px; min-inline-size: 0; font: var(--text-label); color: var(--ink-muted); }
         .fld input { min-inline-size: 0; inline-size: 100%; block-size: 42px; padding-inline: var(--space-3); border: 1px solid var(--line-strong);
-                     border-radius: var(--radius-2); background: var(--surface); color: var(--ink); font: var(--text-body); font-size: var(--step--1); }
-        .pay { block-size: 46px; border: 0; border-radius: var(--radius-2); background: var(--accent); color: var(--on-accent); font-weight: 650; cursor: pointer; }
+                     border-radius: var(--radius-2); background: var(--surface); color: var(--ink); font: var(--text-body); font-size: var(--step--1);
+                     position: relative; z-index: 2; }
+        .pay { position: relative; z-index: 2; block-size: 46px; border: 0; border-radius: var(--radius-2); background: var(--accent); color: var(--on-accent); font-weight: 650; cursor: pointer; }
         .fld.vf input, .pay.vf { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus); }
         .num { position: absolute; z-index: 2; inset-block-start: -3px; inset-inline-end: 0; inline-size: 22px; block-size: 22px; display: grid; place-items: center;
                border-radius: 99px; background: var(--accent); color: var(--on-accent); font: 700 11px / 1 var(--font-ui); box-shadow: 0 0 0 2px var(--surface); }

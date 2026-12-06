@@ -20,7 +20,7 @@ export default term({
     'A neutral ramp is a fixed set of greys, usually 9 to 12 steps from near-white to near-black, named like `gray-50` to `gray-950`.',
     'Each job in the interface takes a step: page background, hover, borders, disabled, secondary text, body text. The steps crowd together at the light end because that is where most UI chrome lives.',
   ],
-  why: 'With too few greys, jobs have to share: the border vanishes into the background, or disabled text looks exactly like helper text. With ad-hoc greys, you end up with 40 slightly different ones and nothing quite matches. A ramp makes every grey a decision someone already made.',
+  why: 'Too few greys and jobs share: borders vanish into the page, disabled text looks like helper text. Too many ad-hoc greys and nothing quite matches. A ramp makes every grey a decision already made.',
   rules: [
     'Use 9–12 steps; put more of them above 85% lightness than below.',
     'Give each step a job and reuse it: borders always 200–300, muted text 500.',
@@ -35,29 +35,38 @@ export default term({
       :host(:hover) .k, :host(:focus-within) .k { transform: translateY(calc(var(--i) * -1.2px)); }
     </style>
     <g>
-      <rect class="k" style="--i:9;fill:oklch(98% 0 0);stroke:oklch(80% 0 0)" x="10" y="20" width="14" height="66" rx="3" stroke-width=".8"/>
-      <rect class="k" style="--i:8;fill:oklch(94% 0 0)" x="25" y="20" width="14" height="66" rx="3"/>
-      <rect class="k" style="--i:7;fill:oklch(88% 0 0)" x="40" y="20" width="14" height="66" rx="3"/>
-      <rect class="k" style="--i:6;fill:oklch(78% 0 0)" x="55" y="20" width="14" height="66" rx="3"/>
-      <rect class="k" style="--i:5;fill:oklch(66% 0 0)" x="70" y="20" width="14" height="66" rx="3"/>
-      <rect class="k" style="--i:4;fill:oklch(55% 0 0)" x="85" y="20" width="14" height="66" rx="3"/>
-      <rect class="k" style="--i:3;fill:oklch(44% 0 0)" x="100" y="20" width="14" height="66" rx="3"/>
-      <rect class="k" style="--i:2;fill:oklch(34% 0 0)" x="115" y="20" width="14" height="66" rx="3"/>
-      <rect class="k" style="--i:1;fill:oklch(24% 0 0)" x="130" y="20" width="14" height="66" rx="3"/>
-      <rect class="k" style="--i:0;fill:oklch(15% 0 0)" x="145" y="20" width="5" height="66" rx="2"/>
+      <rect class="k" style="--i:9;fill:oklch(98% 0 0);stroke:oklch(80% 0 0)" x="10" y="12" width="13" height="66" rx="3" stroke-width=".8"/>
+      <rect class="k" style="--i:8;fill:oklch(94% 0 0)" x="24" y="12" width="13" height="66" rx="3"/>
+      <rect class="k" style="--i:7;fill:oklch(88% 0 0)" x="38" y="12" width="13" height="66" rx="3"/>
+      <rect class="k" style="--i:6;fill:oklch(78% 0 0)" x="52" y="12" width="13" height="66" rx="3"/>
+      <rect class="k" style="--i:5;fill:oklch(66% 0 0)" x="66" y="12" width="13" height="66" rx="3"/>
+      <rect class="k" style="--i:4;fill:oklch(55% 0 0)" x="80" y="12" width="13" height="66" rx="3"/>
+      <rect class="k" style="--i:3;fill:oklch(44% 0 0)" x="94" y="12" width="13" height="66" rx="3"/>
+      <rect class="k" style="--i:2;fill:oklch(34% 0 0)" x="108" y="12" width="13" height="66" rx="3"/>
+      <rect class="k" style="--i:1;fill:oklch(24% 0 0)" x="122" y="12" width="13" height="66" rx="3"/>
+      <rect class="k" style="--i:0;fill:oklch(15% 0 0)" x="136" y="12" width="13" height="66" rx="3"/>
     </g>
-    <path class="stroke-accent" d="M17 12 v4 M62 12 v4 M92 12 v4 M137 12 v4" stroke-width="2.5" stroke-linecap="round"/>
+    <g class="fill-accent"><circle cx="16.5" cy="89" r="3.5"/><circle cx="58.5" cy="89" r="3.5"/><circle cx="86.5" cy="89" r="3.5"/><circle cx="142.5" cy="89" r="3.5"/></g>
   </svg>`,
-  thumbAlt: 'A row of grey keys stepping evenly from near-white to near-black, four of them marked with ticks',
+  thumbAlt: 'A row of ten grey keys stepping evenly from near-white to near-black, four of them marked with a dot underneath',
 
   controls: {
     steps: range({ label: 'Greys in the ramp', min: 3, max: 11, step: 2, value: 11 }),
   },
 
+  spot: {
+    scene: 'An email inbox, and the greys it was built from',
+    broken: { steps: 3 },
+    answer: 'Three greys for six jobs: borders melt into the page and disabled text looks like muted text. A ramp of 9–12 steps gives every job its own grey.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
-        .wrap { display: grid; gap: var(--space-5); }
+        /* Neutral backing: the chapter tint on the stage would bias every grey judged here. */
+        .wrap { display: grid; gap: var(--space-5); padding: var(--space-4); border-radius: var(--radius-4);
+                background: light-dark(oklch(97% 0 0), oklch(14% 0 0)); }
+        .shown { justify-self: end; margin-block-end: calc(var(--space-3) * -1); }
         .ramp { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
         .sw { display: grid; gap: 6px; justify-items: center; min-inline-size: 0; }
         .swatch { inline-size: 100%; block-size: clamp(40px, 9cqi, 64px); border-radius: var(--radius-2); background: var(--g);
@@ -94,7 +103,8 @@ export default term({
       <div class="wrap">
         <div class="ramp" aria-hidden="true"></div>
         <div class="jobs"></div>
-        <div class="inbox" role="img" aria-label="An inbox drawn only with the greys in the ramp above">
+        <span class="label shown" aria-hidden="true">Light theme shown</span>
+        <div class="inbox" role="img" aria-label="An inbox, light theme, drawn only with the greys in the ramp above">
           <div class="bar"><b>Inbox</b><span class="arch">Archive</span></div>
           <div class="row sel"><i class="av"></i><span class="from">Mara Ellis</span><span class="when">09:41</span><span class="sub">Final copy for the pricing page is attached</span></div>
           <div class="row"><i class="av"></i><span class="from">Build bot</span><span class="when">08:02</span><span class="sub">All 214 checks passed on main</span></div>
@@ -118,7 +128,7 @@ export default term({
         use.set(i, (use.get(i) ?? 0) + 1);
         return i;
       });
-      const label = (i) => (n === 11 ? NAMES[i] : `L${Math.round(RAMP[i])}`);
+      const label = (i) => NAMES[i];
       ramp.innerHTML = idx.map((i) => `<div class="sw" style="--g:${grey(RAMP[i])}"><div class="swatch"></div><span class="num">${label(i)}</span>
         <span class="mark">${use.get(i) > 1 ? `<b>×${use.get(i)}</b>` : use.has(i) ? '<i></i>' : ''}</span></div>`).join('');
       jobs.innerHTML = ROLES.map(([, name], r) => `<div class="job${use.get(at[r]) > 1 ? ' clash' : ''}" style="--g:${grey(RAMP[at[r]])}">

@@ -7,7 +7,7 @@ const PEOPLE = [
   { name: 'Chloé Martin', role: 'Product', bg: 330, skin: '82% 0.05 60', hair: '62% 0.12 60', style: 'bob' },
   { name: 'Dev Patel', role: 'Engineer', bg: 260, skin: '60% 0.08 55', hair: '20% 0.02 30', style: 'short' },
   { name: 'Eun-ji Park', role: 'Research', bg: 150, skin: '80% 0.06 70', hair: '18% 0.01 270', style: 'bob' },
-  { name: '', email: 'sam@studio.co', role: 'Invited, no profile yet' },
+  { name: '', email: 'sam@studio.co', role: 'Invited, no profile' },
 ];
 const FAIL_ORDER = [1, 3, 0, 4, 2];
 const HAIR = {
@@ -31,7 +31,7 @@ export default term({
     'An avatar is a small picture that stands for a person. Photos fail all the time: the user never uploaded one, the URL expired, the network is slow. A fallback chain decides what shows instead: first the photo, then the person\'s initials, then a generic silhouette when there is not even a name.',
     'Good initials get a background colour derived from the name (a hash), so Ben is always the same colour on every screen. The eye learns it, and people stay recognisable without a photo.',
   ],
-  why: 'In Slack, Google Workspace or GitHub, most avatars you see are fallbacks, not photos. A broken-image icon with half an alt text in a 40px circle makes the whole product look broken; grey initials for everyone make a team list hard to scan.',
+  why: 'In Slack, Google Workspace or GitHub most avatars you see are fallbacks. A broken-image icon in a 40px circle makes the whole product look broken; grey initials for everyone make a team list hard to scan.',
   rules: [
     'Chain them: photo → initials → silhouette, decided before the image even finishes loading.',
     'Use 1–2 initials and pick the colour by hashing the name, so it never changes.',
@@ -47,19 +47,25 @@ export default term({
     </style>
     <g class="c"><circle class="fill-surface" cx="112" cy="50" r="27"/><circle class="fill-muted" cx="112" cy="50" r="24"/>
       <circle class="fill-surface" cx="112" cy="44" r="8"/><path class="fill-surface" d="M98 66c1-8 7-11 14-11s13 3 14 11a24 24 0 0 1-28 0z"/></g>
-    <g class="b"><circle class="fill-surface" cx="80" cy="50" r="27"/><circle class="fill-accent" cx="80" cy="50" r="24"/>
-      <path d="M67 58l5.5-16 5.5 16M69.5 52.5h6M83 58V42h5.5a4 4 0 0 1 0 8H83m5 0 5 8" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--on-accent)"/></g>
     <g class="a"><circle class="fill-surface" cx="48" cy="50" r="27"/><circle class="fill-accent-soft" cx="48" cy="50" r="24"/>
       <circle class="fill-ink" cx="48" cy="45" r="8" opacity=".75"/><path class="fill-ink" d="M34 66c1-8 7-11 14-11s13 3 14 11a24 24 0 0 1-28 0z" opacity=".5"/></g>
+    <g class="b"><circle class="fill-surface" cx="80" cy="50" r="27"/><circle class="fill-accent" cx="80" cy="50" r="24"/>
+      <path d="M67 58l5.5-16 5.5 16M69.5 52.5h6M83 58V42h5.5a4 4 0 0 1 0 8H83m5 0 5 8" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--on-accent)"/></g>
   </svg>`,
   thumbAlt: 'Three overlapping circles: a portrait, a solid circle with two letters, and a plain grey silhouette',
 
   controls: {
     failed: range({ label: 'Failed photos', min: 0, max: 5, value: 2, unit: ' of 5' }),
-    mode: choice({ label: 'Fallback', options: { none: 'Nothing', grey: 'Grey initials', colour: 'Coloured initials' }, value: 'colour' }),
+    mode: choice({ label: 'Fallback', options: { none: 'None', grey: 'Grey', colour: 'Coloured' }, value: 'colour' }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'The member list of a team project',
+    broken: { mode: 'none', failed: 3 },
+    answer: 'When a photo fails there is no plan B, so the list shows broken-image icons and clipped alt text. Fall back to coloured initials, then a silhouette, at the same size.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         .card { max-inline-size: 520px; margin-inline: auto; overflow: clip; }
@@ -89,6 +95,7 @@ export default term({
         .chain span { font-variant-numeric: tabular-nums; }
         .chain b { font-weight: 700; }
         .chain i { color: var(--ink-faint); font-style: normal; }
+        .quiz .layer, .quiz .chain { display: none; }
         .caption { margin-block-start: var(--space-4); min-block-size: 2.6em; }
       </style>
       <div class="card surface">
@@ -99,12 +106,13 @@ export default term({
       <p class="caption"></p>`;
     const $ = (s) => stage.querySelector(s);
     const list = $('ul'), group = $('.group'), chain = $('.chain'), caption = $('.caption');
+    $('.card').classList.toggle('quiz', kit.quiz); // the layer labels would name the answer
 
     const avatar = (p, failed, mode, size) => {
       const label = p.name || p.email;
       if (p.name && !failed) return { layer: 'photo', html: `<span class="av" style="--s:${size}px" role="img" aria-label="${label}">${photo(p)}</span>` };
-      if (mode === 'none') return { layer: 'broken', html: `<span class="av broken" style="--s:${size}px" role="img" aria-label="${label}">${BROKEN}${p.name || 'avatar'} profile photo</span>` };
-      if (!p.name) return { layer: 'icon', html: `<span class="av sil" style="--s:${size}px" role="img" aria-label="${label}">${SILHOUETTE}</span>` };
+      if (mode === 'none') return { layer: 'broken', html: `<span class="av broken" style="--s:${size}px" role="img" aria-label="${label}">${BROKEN}${p.name || 'User'} profile photo</span>` };
+      if (!p.name) return { layer: 'silhouette', html: `<span class="av sil" style="--s:${size}px" role="img" aria-label="${label}">${SILHOUETTE}</span>` };
       const cls = mode === 'grey' ? 'ini' : 'col';
       return { layer: 'initials', html: `<span class="av ${cls}" style="--s:${size}px;--hh:${hueOf(p.name)}" role="img" aria-label="${label}">${initials(p.name)}</span>` };
     };
@@ -117,10 +125,10 @@ export default term({
       const n = (l) => all.filter((x) => x.a.layer === l).length;
       chain.innerHTML = s.mode === 'none'
         ? `<span><b>${n('photo')}</b> photo</span><i>›</i><span class="bad"><b>${n('broken')}</b> broken</span>`
-        : `<span><b>${n('photo')}</b> photo</span><i>›</i><span><b>${n('initials')}</b> initials</span><i>›</i><span><b>${n('icon')}</b> silhouette</span>`;
+        : `<span><b>${n('photo')}</b> photo</span><i>›</i><span><b>${n('initials')}</b> initials</span><i>›</i><span><b>${n('silhouette')}</b> silhouette</span>`;
       const first = PEOPLE[FAIL_ORDER[0]];
       caption.textContent = s.mode === 'none'
-        ? `No plan B: ${s.failed + 1} broken images with clipped alt text. The product looks broken, even though only the photos are.`
+        ? `No plan B: ${s.failed + 1} broken image${s.failed ? 's' : ''} with clipped alt text. The product looks broken, even though only the photos are.`
         : s.failed === 0 ? 'Every photo loaded. Only Sam, who has no name on file, falls through to the silhouette. Now break a few photos.'
           : s.mode === 'grey' ? `${s.failed} of 5 photos failed. Grey initials are tidy, but everyone blends into one grey crowd.`
             : `${s.failed} of 5 photos failed. Each gets initials on a colour hashed from the name: ${first.name.split(' ')[0]} is hue ${hueOf(first.name)}, today and every day.`;

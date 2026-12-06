@@ -39,7 +39,7 @@ export default term({
     'Information architecture (IA) is the structure behind the screens: which things exist, how they are grouped, and what each group is called. It is the sitemap, the menu labels and the hierarchy, before any visual design.',
     'Good IA groups content the way users think about it, not the way the company is organised. Card sorting (asking people to group items themselves) and tree testing (asking them to find things in a bare outline) are the two cheap ways to check it.',
   ],
-  why: 'When the structure mirrors the org chart, people hunt: they open Finance, then Platform, then give up and search or email support. Every settings page that hides "Change plan" under a department name is paying for it in tickets. Renaming four labels can do more than any redesign.',
+  why: 'When settings mirror the org chart, people open Finance, then Platform, then give up and email support. Every page that hides "Change plan" under a department name pays for it in tickets.',
   rules: [
     'Group by user task, never by internal team or database table.',
     'Keep top-level groups to about 4–7 so each label can be read in one glance.',
@@ -71,7 +71,14 @@ export default term({
 
   controls: {
     structure: choice({ label: 'Organise by', options: { task: 'User task', team: 'Org chart', flat: 'Nothing' }, value: 'team' }),
-    find: choice({ label: 'Find', options: { card: 'Payment card', invite: 'Invite', export: 'Export data' }, value: 'card' }),
+    find: choice({ label: 'Find', options: { card: 'Payment card', invite: 'Invite', export: 'Export data' }, value: 'invite' }),
+  },
+
+  spot: {
+    scene: 'A workspace settings page; you want to invite a teammate',
+    broken: { structure: 'team', find: 'invite' },
+    fixed: { structure: 'task', find: 'invite' },
+    answer: 'The settings are grouped by the department that built them, so “Invite teammate” hides under Customer success. Group by what people came to do: Billing, People, Account.',
   },
 
   demo(stage) {
@@ -84,26 +91,35 @@ export default term({
         .quest { font: var(--text-label); line-height: 1.8; color: var(--ink-muted); }
         .quest b { color: var(--accent-ink); padding: 2px 10px; margin-inline: 2px; border-radius: 99px; background: var(--accent-soft); white-space: nowrap; }
         .groups { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
-        .group { padding: var(--space-3); border-radius: var(--radius-3); background: var(--surface); border: 1px solid var(--line);
-                 display: grid; gap: var(--space-2); align-content: start;
+        .group { padding: var(--space-2); border-radius: var(--radius-3); background: var(--surface); border: 1px solid var(--line);
+                 display: grid; gap: var(--space-1); align-content: start;
                  animation: drop var(--dur-4) var(--ease-out) both; animation-delay: calc(var(--i) * 45ms); }
+        .gh { inline-size: 100%; min-block-size: 40px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-2);
+              padding: 0 var(--space-2); border: 0; border-radius: var(--radius-2); background: none; cursor: pointer; text-align: start;
+              font: 600 var(--step--1) / 1.2 var(--font-ui); color: var(--ink); }
+        .gh:hover { background: var(--surface-2); }
+        .gh span:last-child { font-weight: 500; color: var(--ink-faint); }
+        .group:not(.open) ul { display: none; }
+        .group.miss { opacity: .6; }
+        .group.miss .gh span:first-child { text-decoration: line-through; text-decoration-color: var(--ink-faint); }
+        .item { inline-size: 100%; border: 0; background: none; text-align: start; font: inherit; color: inherit; cursor: pointer; }
         .group.flat { grid-column: 1 / -1; }
         .group.flat ul { columns: 2 140px; column-gap: var(--space-3); }
         .group.flat li { break-inside: avoid; margin-block-end: 2px; }
-        .group h3 { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted);
-                    display: flex; justify-content: space-between; gap: var(--space-2); }
         .group.hit { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow-1); }
-        .group.hit h3 { color: var(--accent-ink); }
+        .group.hit .gh { color: var(--accent-ink); }
         ul { list-style: none; padding: 0; display: grid; gap: 2px; }
         li { padding: 5px var(--space-2); border-radius: var(--radius-1); font-size: var(--step--1); color: var(--ink-muted); }
         li.hit { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-        .say { font-size: var(--step--1); color: var(--ink-muted); max-inline-size: 60ch; text-wrap: pretty; }
+        li.miss { color: var(--ink-faint); text-decoration: line-through; }
+        .say { margin: 0; max-inline-size: 60ch; text-align: start; min-block-size: 2.6em; }
         .say b { color: var(--ink); }
         .meter { display: flex; gap: var(--space-5); flex-wrap: wrap; }
         .meter div { display: grid; gap: 2px; }
         .meter dt, .meter dd { margin: 0; }
         .meter dd { font: 650 var(--step-2) / 1 var(--font-display); font-variant-numeric: tabular-nums; }
         .meter dd.bad { color: var(--danger); } .meter dd.ok { color: var(--success); }
+        .meter dd.clicks { color: var(--accent-ink); }
         .meter dt { font: var(--text-label); color: var(--ink-muted); }
         @keyframes drop { from { opacity: 0; translate: 0 6px; } }
       </style>
@@ -116,37 +132,75 @@ export default term({
         <dl class="meter">
           <div><dt>Top-level choices</dt><dd class="n"></dd></div>
           <div><dt>Label predicts the answer</dt><dd class="pred"></dd></div>
+          <div><dt>Your clicks</dt><dd class="clicks">0</dd></div>
         </dl>
-        <p class="say"></p>
+        <p class="say caption" aria-live="polite"></p>
       </div>`;
     const groupsEl = stage.querySelector('.groups');
     const target = stage.querySelector('.target');
     const n = stage.querySelector('.n');
     const pred = stage.querySelector('.pred');
     const say = stage.querySelector('.say');
+    const clicksEl = stage.querySelector('.clicks');
+    let structure = 'team', want = '', clicks = 0, found = false;
+
+    // A tree test: only the group labels show. The reader opens the group they would try, and we count the clicks.
+    groupsEl.addEventListener('click', (e) => {
+      if (found) return;
+      const { groups, note } = STRUCTURES[structure];
+      const item = e.target.closest('.item');
+      if (structure === 'flat') {
+        if (!item) return;
+        clicks += 1;
+        clicksEl.textContent = clicks;
+        if (item.textContent !== want) { item.parentElement.classList.add('miss'); say.textContent = `Not ${item.textContent}. Keep reading.`; return; }
+        found = true;
+        item.parentElement.classList.add('hit');
+        const pos = groups.Settings.indexOf(want) + 1;
+        say.innerHTML = `Same 12 pages, ${note}. <b>${want}</b> is item ${pos} of 12: you read the list until you hit it.`;
+        return;
+      }
+      const head = e.target.closest('.gh');
+      if (!head) return;
+      const g = head.closest('.group');
+      if (g.classList.contains('open')) return;
+      clicks += 1;
+      clicksEl.textContent = clicks;
+      g.classList.add('open');
+      head.setAttribute('aria-expanded', 'true');
+      const label = head.firstElementChild.textContent;
+      if (!groups[label].includes(want)) { g.classList.add('miss'); say.innerHTML = `Not under <b>${label}</b>. Where next?`; return; }
+      found = true;
+      g.classList.add('hit');
+      g.querySelector(`[data-it="${want}"]`).parentElement.classList.add('hit');
+      const tries = `${clicks} click${clicks > 1 ? 's' : ''}`;
+      say.innerHTML = structure === 'task'
+        ? `Found <b>${want}</b> under <b>${label}</b> in ${tries}. Same 12 pages, ${note}: the label tells you before you click.`
+        : `Found <b>${want}</b> under <b>${label}</b> in ${tries}. Same 12 pages, ${note}. Customers don't know your org chart.`;
+    });
 
     return (s) => {
-      const { groups, note } = STRUCTURES[s.structure];
-      const want = TASKS[s.find];
+      structure = s.structure;
+      want = TASKS[s.find];
+      clicks = 0; found = false;
+      clicksEl.textContent = '0';
+      const { groups } = STRUCTURES[s.structure];
+      const flat = s.structure === 'flat';
       target.textContent = want;
       groupsEl.replaceChildren(...Object.entries(groups).map(([label, items], i) => {
-        const g = make(stage, 'section', `group${s.structure === 'flat' ? ' flat' : ''}${items.includes(want) ? ' hit' : ''}`);
+        const g = make(stage, 'section', `group${flat ? ' flat open' : ''}`);
         g.style.setProperty('--i', i);
-        g.innerHTML = `<h3><span>${label}</span><span aria-hidden="true">${items.length}</span></h3><ul>${items.map((it) => `<li class="${it === want ? 'hit' : ''}">${it}</li>`).join('')}</ul>`;
+        const list = `<ul>${items.map((it) => `<li>${flat ? `<button class="item" type="button">${it}</button>` : `<span data-it="${it}">${it}</span>`}</li>`).join('')}</ul>`;
+        g.innerHTML = flat ? list
+          : `<button class="gh" type="button" aria-expanded="false"><span>${label}</span><span aria-hidden="true">${items.length}</span></button>${list}`;
         return g;
       }));
-      const home = Object.entries(groups).find(([, items]) => items.includes(want))[0];
-      const count = s.structure === 'flat' ? groups.Settings.length : Object.keys(groups).length;
+      const count = flat ? groups.Settings.length : Object.keys(groups).length;
       n.textContent = String(count);
-      n.className = `n ${count > 7 ? 'bad' : 'ok'}`;
+      n.className = `n${count > 7 ? ' bad' : ''}`;
       pred.textContent = s.structure === 'task' ? 'Yes' : s.structure === 'team' ? 'Guess' : 'No labels';
       pred.className = `pred ${s.structure === 'task' ? 'ok' : 'bad'}`;
-      const pos = groups.Settings ? groups.Settings.indexOf(want) + 1 : 0;
-      say.innerHTML = s.structure === 'task'
-        ? `Same 12 pages, ${note}. <b>${want}</b> sits under <b>${home}</b> — the label tells you before you click.`
-        : s.structure === 'team'
-          ? `Same 12 pages, ${note}. <b>${want}</b> is under <b>${home}</b>. Would you have guessed? Customers don't know your org chart.`
-          : `Same 12 pages, ${note}. <b>${want}</b> is item ${pos} of 12 — you read the list until you hit it.`;
+      say.textContent = flat ? 'No groups to guess from. Click the item when you find it.' : 'Click the group where you would look first.';
     };
   },
 });

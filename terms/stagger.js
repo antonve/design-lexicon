@@ -8,7 +8,7 @@ const ROWS = [
   ['AN', 'Amara Nwosu', 'invited you to Weekly sync', '3h'],
   ['EB', 'Eli Brandt', 'replied: "Ship it on Friday"', '5h'],
 ];
-const DUR = 320;
+const DUR = 250;
 const SCALE = (ROWS.length - 1) * 150 + DUR; // timeline width = the slowest possible run
 
 export default term({
@@ -17,7 +17,7 @@ export default term({
     'Stagger starts each item in a group a few milliseconds after the previous one, so a list arrives as a wave instead of a block. Each row runs the same animation; only the delay changes.',
     'The delay is small, usually 20–60ms per item, and the total is capped so the last item never makes anyone wait.',
   ],
-  why: 'A wave gives the eye a starting point and a direction, so a screen full of new content reads top to bottom instead of all at once. Push the delay too far and the cascade becomes a queue: content that is already loaded sits hidden while you wait. Feed apps and dashboards use a light stagger on first load and none on later updates.',
+  why: 'A wave gives the eye a start and a direction, so new content reads top to bottom. Push the delay too far and it becomes a queue: loaded rows sit hidden while you wait. Feed apps stagger the first load only.',
   rules: [
     'Use 20–60ms between items; above 100ms it feels like waiting.',
     'Cap the whole cascade at about 500ms, however long the list.',
@@ -47,6 +47,12 @@ export default term({
     replay: action({ label: 'Replay' }),
   },
 
+  spot: {
+    scene: 'A notifications panel filling in as it opens',
+    broken: { gap: 150 },
+    answer: 'Each row waits 150ms for the one above, so the last of six appears after a second although all were ready. Keep 20–60ms between items and the whole cascade under about 500ms.',
+  },
+
   demo(stage, kit) {
     stage.innerHTML = `
       <style>
@@ -66,7 +72,8 @@ export default term({
         .gantt .lane { position: relative; block-size: 14px; }
         .gantt .lane i { position: absolute; inset-block: 0; border-radius: 99px; background: var(--accent); }
         .gantt .lane i::before { content: ''; position: absolute; right: 100%; top: 50%; block-size: 1px; inline-size: var(--lead); background: var(--line-strong); }
-        .axis { display: flex; justify-content: space-between; font: 500 var(--step--2)/1 var(--font-mono); color: var(--ink-muted); border-block-start: 1px solid var(--line); padding-block-start: 6px; }
+        .axis { position: relative; display: flex; justify-content: space-between; font: 500 var(--step--2)/1 var(--font-mono); color: var(--ink-muted); border-block-start: 1px solid var(--line); padding-block-start: 6px; }
+        .axis .mid { position: absolute; left: calc(500 / ${SCALE} * 100%); translate: -50% 0; }
         .big { font: 650 var(--step-2)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
         p.cap { text-align: start; }
       </style>
@@ -78,7 +85,7 @@ export default term({
         <div class="stack">
           <div class="gantt surface" aria-hidden="true">
             ${ROWS.map(() => '<div class="lane"><i></i></div>').join('')}
-            <div class="axis"><span>0</span><span>500</span><span>${SCALE}ms</span></div>
+            <div class="axis"><span>0</span><span class="mid">500</span><span>${SCALE}ms</span></div>
           </div>
           <div><span class="big"></span><p class="muted" style="font-size:var(--step--1)">until the last row has landed</p></div>
           <p class="caption cap"></p>
@@ -105,9 +112,10 @@ export default term({
       });
       big.textContent = `${total}ms`;
       cap.textContent = s.gap === 0 ? 'No stagger: six rows land as one block, and the eye has nowhere to start.'
-        : s.gap <= 70 ? `${s.gap}ms apart: a quick wave that pulls your eye from the top row down.`
+        : s.gap <= 60 ? `${s.gap}ms apart: a quick wave that pulls your eye from the top row down.`
+        : s.gap <= 100 ? `${s.gap}ms apart: still a wave, but the cascade now takes ${total}ms, past the 500ms cap.`
         : `${s.gap}ms apart: now it is a queue. The last row was ready from the start but waits ${(ROWS.length - 1) * s.gap}ms to appear.`;
-      if (changed === null) return;
+      if (changed === null && !kit.quiz) return; // in Spot the problem there is no Replay button, so play once
       if (kit.reducedMotion) { cap.textContent = 'Reduce motion is on, so the rows appear instantly. Switch it off below to see the wave.'; return; }
       play(s.gap);
     };

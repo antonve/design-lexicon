@@ -12,7 +12,7 @@ const SCENES = {
     bare: 'No data',
     head: 'Start your first project',
     body: 'Projects keep files, tasks and people in one place. Most teams start with one per client.',
-    cta: 'Create a project', alt: 'Import from Trello',
+    cta: 'Create a project', alt: 'Import a CSV',
     caption: { bare: 'A new user’s first screen, and it says “No data”. Is it broken? What now?', good: 'Explains what goes here, why you want it, and gives one button to get there.' },
   },
   search: {
@@ -28,8 +28,8 @@ const SCENES = {
     bare: 'No items',
     head: 'You’re all caught up',
     body: 'New mentions and review requests will land here. Enjoy the quiet.',
-    cta: 'View archive', alt: 'Notification settings',
-    caption: { bare: 'Is it empty because you’re done, or because sync failed? It can’t tell you.', good: 'Empty is good news here, so it says so — and celebrates a little.' },
+    cta: 'View archive', alt: null,
+    caption: { bare: 'Is it empty because you’re done, or because sync failed? It can’t tell you.', good: 'Empty is good news here, so it says so, and celebrates a little.' },
   },
 };
 const ROWS = [['Brand refresh', 'Due Fri · 4 people'], ['Spring campaign', '12 tasks · 2 people'], ['Website v3', 'Kickoff Monday']];
@@ -66,6 +66,13 @@ export default term({
   controls: {
     scene: choice({ label: 'Situation', options: { first: 'First use', search: 'No results', done: 'All done' }, value: 'first' }),
     style: choice({ label: 'Design', options: { bare: 'Bare', good: 'Designed' }, value: 'good' }),
+  },
+
+  spot: {
+    scene: 'The projects page of a brand-new account',
+    broken: { scene: 'first', style: 'bare' },
+    fixed: { scene: 'first', style: 'good' },
+    answer: 'A new user sees “No data”, which reads as broken and offers no way forward. Say what will live here, why it is empty, and give one button that fills it.',
   },
 
   demo(stage) {
@@ -112,9 +119,10 @@ export default term({
     const [title, q, qText, body, caption] = ['.bar h3', '.q', '.q span', '.body', '.caption'].map((x) => stage.querySelector(x));
     let state = null;
 
-    const fill = (rows) => {
+    const fill = (rows, query = '') => {
       body.innerHTML = `<div class="list">${rows.map(([n, m]) => `<div><span class="avatar"></span><span><b>${n}</b><small>${m}</small></span></div>`).join('')}</div>`;
-      q.hidden = true;
+      q.hidden = !query;
+      qText.textContent = query;
       caption.textContent = 'That’s the empty state doing its job: it got you out of it. Change a control to see it again.';
     };
     const render = () => {
@@ -126,14 +134,16 @@ export default term({
         body.innerHTML = `<p class="bare">${sc.bare}</p>`;
       } else {
         body.innerHTML = `<div class="empty">${ART[state.scene]}<h4></h4><p></p>
-          <div class="acts"><button class="btn go"></button><button class="link alt"></button></div></div>`;
+          <div class="acts"><button class="btn go"></button>${sc.alt ? '<button class="link alt"></button>' : ''}</div></div>`;
         body.querySelector('h4').textContent = sc.head;
         body.querySelector('p').textContent = sc.body;
         body.querySelector('.go').textContent = sc.cta;
-        body.querySelector('.alt').textContent = sc.alt;
-        body.querySelector('.go').addEventListener('click', () =>
-          fill(state.scene === 'search' ? [['Kubernetes migration', 'In progress · 3 people'], ['Kubernetes cost review', 'Done in March']]
-            : state.scene === 'done' ? [['Re: launch copy', 'Archived yesterday'], ['Review request: header', 'Archived Tue']] : ROWS));
+        body.querySelector('.go').addEventListener('click', () => (state.scene === 'search'
+          ? fill([['Kubernetes migration', 'In progress · 3 people'], ['Kubernetes cost review', 'Done in March']], 'kubernetes')
+          : fill(state.scene === 'done' ? [['Re: launch copy', 'Archived yesterday'], ['Review request: header', 'Archived Tue']] : ROWS)));
+        // Secondary actions: "Import a CSV" fills the list; "Clear search" does what the ✕ does.
+        const alt = body.querySelector('.alt');
+        if (alt) { alt.textContent = sc.alt; alt.addEventListener('click', () => fill(ROWS)); }
       }
       caption.textContent = sc.caption[state.style];
     };

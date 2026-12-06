@@ -2,23 +2,23 @@ import { term, toggle } from '../kit/term.js';
 
 // [label, options, index of the sensible default]
 const FIELDS = [
-  ['Day', ['Today', 'Tomorrow', 'Thursday', 'Friday'], 1],
-  ['Start', ['09:00', '09:30', '10:00', '10:30', '14:00'], 2],
-  ['Length', ['15 min', '30 min', '45 min', '1 hour'], 1],
-  ['Time zone', ['Yours (detected)', 'UTC', 'New York', 'Tokyo'], 0],
-  ['Call', ['Video link', 'Phone', 'In person'], 0],
-  ['Reminder', ['None', '10 min before', '1 hour before'], 1],
+  ['Country', ['United Kingdom', 'Ireland', 'France', 'Germany'], 0],
+  ['Currency', ['£ GBP', '€ EUR', '$ USD'], 0],
+  ['Quantity', ['1', '2', '3', '4'], 0],
+  ['Delivery', ['Tomorrow', 'In 3–5 days', 'In store'], 0],
+  ['Gift wrap', ['No', 'Yes, £3'], 0],
+  ['Receipt', ['By email', 'On paper'], 0],
 ];
 
 export default term({
   hook: 'Most people never change a setting, so the default is the decision',
   explain: [
-    'A sensible default is the value a field starts with, chosen to be right for most people most of the time: the next free time slot, a 30-minute length, the time zone the device already knows.',
+    'A sensible default is the value a field starts with, chosen to be right for most people most of the time: the country the device is in, a quantity of 1, the delivery most people pick.',
     'Defaults are not about hiding choices. Every option stays one click away; the form simply stops asking questions it can answer itself.',
   ],
-  why: 'A well-known look at Microsoft Word users found fewer than 5% had changed any setting, so whatever you pick is what nearly everyone gets. Blank fields turn a two-second task into six small decisions, each a chance to stall. That is why calendar apps open a new event at the next half hour, 30 minutes long, in your time zone.',
+  why: 'A well-known look at Microsoft Word users found fewer than 5% had changed any setting, so your default is what nearly everyone gets. Blank fields turn a one-click checkout into six chances to stall.',
   rules: [
-    'Prefill anything the system can know or guess well: time zone, country, the next free slot.',
+    'Prefill anything the system can know or guess well: country, currency, a quantity of 1.',
     'Pick the safest, most common option, never the one that earns you the most.',
     'Keep every default visible and changeable in one click.',
     'Leave a field blank only when a guess would be worse than asking.',
@@ -27,21 +27,26 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .ok { opacity: .3; transition: opacity .4s; }
-      :host(:hover) .ok, :host(:focus-within) .ok { opacity: 1; }
+      .hand { opacity: .35; transition: transform .5s var(--ease-out), opacity .5s; }
+      :host(:hover) .hand, :host(:focus-within) .hand { transform: translate(12px, 10px); opacity: .15; }
     </style>
-    <rect class="fill-surface stroke-muted" x="28" y="8" width="104" height="84" rx="8" stroke-width="2"/>
-    <g class="fill-accent-soft"><rect x="38" y="18" width="84" height="14" rx="4"/><rect x="38" y="38" width="84" height="14" rx="4"/></g>
-    <g class="fill-accent"><circle cx="46" cy="25" r="3"/><circle cx="46" cy="45" r="3"/></g>
-    <g class="fill-muted"><rect x="54" y="23" width="40" height="4" rx="2"/><rect x="54" y="43" width="30" height="4" rx="2"/></g>
-    <rect class="fill-accent" x="38" y="62" width="22" height="12" rx="6"/><circle class="fill-surface" cx="54" cy="68" r="4"/>
-    <rect class="fill-accent" x="82" y="64" width="40" height="18" rx="5"/>
-    <path class="ok" d="M94 73 l5 4 l9 -9" fill="none" stroke="var(--on-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g class="stroke-muted" stroke-width="3"><circle cx="40" cy="22" r="9"/><circle cx="40" cy="78" r="9"/></g>
+    <circle class="stroke-accent" cx="40" cy="50" r="9" stroke-width="3"/><circle class="fill-accent" cx="40" cy="50" r="4.5"/>
+    <g class="fill-muted"><rect x="58" y="19" width="44" height="6" rx="3"/><rect x="58" y="75" width="36" height="6" rx="3"/></g>
+    <rect class="fill-ink" x="58" y="47" width="52" height="6" rx="3"/>
+    <path class="fill-ink hand" d="M120 54 L120 78 L126 72.5 L130 82 L134.5 80 L130.5 70.7 L138 70 Z"/>
   </svg>`,
-  thumbAlt: 'A small form whose fields and switch are already filled in, the submit button ready to press',
+  thumbAlt: 'Three radio buttons; the middle one is already selected, and a faint pointer rests beside it untouched',
 
   controls: {
-    defaults: toggle({ label: 'Prefill sensible values', value: true }),
+    defaults: toggle({ label: 'Prefill sensible values', value: false }),
+  },
+
+  spot: {
+    scene: 'A one-item checkout on a shop you have never used',
+    broken: { defaults: false },
+    fixed: { defaults: true },
+    answer: 'Six blank selects for things the shop already knows or can guess: country, currency, a quantity of 1. Prefill the likely answer and keep each one a click away.',
   },
 
   demo(stage) {
@@ -64,20 +69,21 @@ export default term({
         .left { font: var(--text-label); font-variant-numeric: tabular-nums; }
         .left.todo { color: var(--warning); } .left.done { color: var(--success); }
         .btn:disabled { background: var(--block); color: var(--ink-faint); cursor: not-allowed; }
-        .note { text-align: center; font-size: var(--step--1); color: var(--ink-muted); text-wrap: balance; min-block-size: 3em; }
+        .note { margin: 0; min-block-size: 3em; }
       </style>
       <div class="wrap">
         <form class="card raised">
-          <div class="top"><span class="avatar" aria-hidden="true"></span><div><h3>Meet with Sam</h3><p>New invite</p></div></div>
+          <div class="top"><span class="avatar" aria-hidden="true"></span><div><h3>Linen apron · £28</h3><p>Checkout</p></div></div>
           <div class="fields">${FIELDS.map(([name, opts]) => `
             <label>${name}<select><option value="">Choose…</option>${opts.map((o, i) => `<option value="${i}">${o}</option>`).join('')}</select></label>`).join('')}</div>
-          <div class="foot"><span class="left" aria-live="polite"></span><button class="btn" type="submit">Send invite</button></div>
+          <div class="foot"><span class="left" aria-live="polite"></span><button class="btn" type="submit">Place order</button></div>
         </form>
-        <p class="note"></p>
+        <p class="note caption" aria-live="polite"></p>
       </div>`;
     const form = stage.querySelector('form'), left = stage.querySelector('.left'), note = stage.querySelector('.note'), send = stage.querySelector('.btn');
     const selects = [...stage.querySelectorAll('select')];
-    let auto = true;
+    let auto = false;
+    let made = 0; // choices the reader made by hand since the form was reset
 
     const refresh = () => {
       const blank = selects.filter((el) => !el.value).length;
@@ -87,22 +93,24 @@ export default term({
       });
       send.disabled = blank > 0;
       left.className = `left ${blank ? 'todo' : 'done'}`;
-      left.textContent = blank ? `${blank} decision${blank > 1 ? 's' : ''} before you can send` : 'Ready to send';
+      left.textContent = blank ? `${blank} decision${blank > 1 ? 's' : ''} before you can order` : 'Ready to order';
     };
-    selects.forEach((el) => el.addEventListener('change', refresh));
+    selects.forEach((el) => el.addEventListener('change', () => { made += 1; refresh(); }));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = (i) => FIELDS[i][1][selects[i].value];
-      note.textContent = `Sent: ${v(0)} at ${v(1)}, ${v(2)}, ${v(4).toLowerCase()}. One click.`;
+      const after = made ? `Ordered after ${made} decision${made > 1 ? 's' : ''}.` : 'Ordered after 0 decisions: one click.';
+      note.textContent = `${v(2)} × apron to ${v(0)}, ${v(3).toLowerCase()}. ${after}`;
     });
 
     return (s) => {
       auto = s.defaults;
       selects.forEach((el, i) => { el.value = auto ? String(FIELDS[i][2]) : ''; });
+      made = 0;
       refresh();
       note.textContent = auto
-        ? 'Every field holds the most likely answer, tinted so you can see it was a guess. Most people press Send and move on.'
-        : 'Six blank questions the app could have answered itself. Each one is a small chance to stall, pick wrong or give up.';
+        ? 'Every field holds the most likely answer, tinted so you can see it was a guess. Most people press Place order and move on.'
+        : 'Six blank questions the shop could have answered itself. Each one is a small chance to stall, pick wrong or give up.';
     };
   },
 });

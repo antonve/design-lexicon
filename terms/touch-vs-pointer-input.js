@@ -1,4 +1,4 @@
-import { term, choice } from '../kit/term.js';
+import { term, choice, toggle } from '../kit/term.js';
 
 const ICON = {
   doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>',
@@ -10,14 +10,18 @@ const ICON = {
 const svg = (d, c = '') => `<svg viewBox="0 0 24 24"${c ? ` class="${c}"` : ''} aria-hidden="true">${d}</svg>`;
 const FILES = [['Brief.pdf', '1.2 MB'], ['Moodboard.fig', '18 MB'], ['Budget.xlsx', '96 KB'], ['Notes.md', '4 KB']];
 
-const MODES = {
-  mouse: { query: '(hover: hover) and (pointer: fine)', rules: 'matches · 3 rules written for it', precision: '±1px', hover: 'Yes', good: true,
-    note: 'A cursor is one pixel wide and can hover. Rows can be 36px tall, and the actions can wait out of sight until you point at a row.' },
-  touch: { query: '(hover: none) and (pointer: coarse)', rules: 'matches · 0 rules written for it', precision: '±22px', hover: 'No', good: false,
-    note: 'Same list on a phone: the actions only appear on hover, and a finger never hovers. The fingertip also covers two 36px rows at once.' },
-  adapted: { query: '(hover: none) and (pointer: coarse)', rules: 'matches · 3 rules written for it', precision: '±22px', hover: 'No', good: true,
-    note: 'Adapted for touch: 56px rows, and one always-visible 44px “more” button instead of hover-only icons. The fingertip lands on exactly one thing.' },
+// What each input can do, and what the media query for it reports.
+const INPUT = {
+  mouse: { query: '(hover: hover) and (pointer: fine)', precision: '1 pixel', hover: 'Yes' },
+  touch: { query: '(hover: none) and (pointer: coarse)', precision: 'A fingertip', hover: 'No' },
 };
+const NOTE = {
+  mouse: 'A cursor is one pixel wide and can hover. Rows can be 36px tall, and the actions can wait out of sight until you point at a row.',
+  touch: 'The actions only appear on hover, and a finger never hovers. A fingertip is also wider than a 36px row, so it lands on two at once.',
+  adapted: 'Under `(pointer: coarse)` the list gets 56px rows and one always-visible 44px “more” button. The fingertip lands on exactly one thing.',
+  wasted: 'The touch styles are written, but `(pointer: coarse)` doesn’t match a mouse, so the cursor keeps the compact list. That is the point.',
+};
+const FINGER = 44; // a fingertip's contact patch, roughly, in CSS px
 
 export default term({
   hook: 'A cursor is a needle that can hover; a finger is a blunt stamp that can’t',
@@ -25,7 +29,7 @@ export default term({
     'A mouse or trackpad points at a single pixel and can hover without clicking. A finger covers about 44px, hides what it touches and has no hover state at all. Many devices have both, like a laptop with a touchscreen or a tablet with a keyboard.',
     'CSS can ask which one is in use: `@media (pointer: coarse)` for fingers, `(hover: hover)` for devices that can hover. Use them to change sizes and reveal patterns, not to guess "phone or desktop".',
   ],
-  why: 'Hover-only controls are invisible on touch screens: the actions are there, but nobody can find them. Small targets that feel crisp under a cursor become a game of chance under a thumb. That is why the same file list gets taller rows and an always-visible “more” button in the mobile app of every big file service.',
+  why: 'Hover-only controls are invisible on touch screens, and targets that feel crisp under a cursor become a coin toss under a thumb. That is why file apps give touch taller rows and an always-visible “more” button.',
   rules: [
     'Never hide an action behind hover alone; give touch a visible way in.',
     'Under `(pointer: coarse)`, make targets at least 44×44px and rows 48–56px.',
@@ -53,10 +57,18 @@ export default term({
   thumbAlt: 'Left: an arrow cursor aimed at a tiny dot. Right: a fingerprint pressing on a large rounded square',
 
   controls: {
-    input: choice({ label: 'Input', options: { mouse: 'Mouse', touch: 'Touch', adapted: 'Touch, adapted' }, value: 'touch' }),
+    input: choice({ label: 'Input', options: { auto: 'Yours', mouse: 'Mouse', touch: 'Touch' }, value: 'auto' }),
+    adapt: toggle({ label: 'Add touch styles', value: false }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'A shared-drive file list, opened on a phone',
+    broken: { input: 'touch', adapt: false },
+    fixed: { input: 'touch', adapt: true },
+    answer: 'The share, rename and delete actions only appear on hover, which a finger can’t do, and 36px rows sit under one fingertip two at a time. Coarse pointers need taller rows and a visible way in.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         h3, h4, p, ul, figure { margin: 0; }
@@ -66,7 +78,8 @@ export default term({
         .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--line); }
         .top h3 { font: 650 var(--step-0) / 1.2 var(--font-ui); }
         .top span { font: var(--text-label); color: var(--ink-muted); }
-        .list { position: relative; display: grid; padding: var(--space-2); margin: 0; list-style: none; }
+        .list { position: relative; display: grid; padding: var(--space-2); margin: 0; list-style: none; touch-action: manipulation;
+                --cx: 50%; --cy: 50%; --tx: 50%; --ty: 50%; }
         .file { position: relative; display: flex; align-items: center; gap: var(--space-3); block-size: 36px; padding-inline: 8px; border-radius: var(--radius-2);
                 transition: background-color var(--dur-2), box-shadow var(--dur-2), block-size var(--dur-3) var(--ease-out); }
         .file > .doc { inline-size: 18px; block-size: 18px; flex: none; fill: none; stroke: var(--ink-muted); stroke-width: 1.7; stroke-linejoin: round; }
@@ -81,10 +94,10 @@ export default term({
         .more svg { fill: currentColor; stroke: none; inline-size: 20px; block-size: 20px; }
         .more:hover { background: var(--surface-2); }
 
-        /* mouse design: actions wait for hover */
+        /* mouse design: actions wait for hover (real hover, or the drawn cursor while your pointer is elsewhere) */
         .acts { opacity: 0; transition: opacity var(--dur-2); }
-        .m-mouse .file:hover .acts, .m-mouse .file:focus-within .acts, .m-mouse .file.pointed .acts, .m-touch .file:focus-within .acts { opacity: 1; }
-        .m-mouse .file:hover, .m-mouse .file.pointed { background: var(--surface-2); }
+        .m-mouse .file:hover .acts, .m-mouse .file:focus-within .acts, .m-mouse .list:not(:hover) .file.pointed .acts { opacity: 1; }
+        .m-mouse .file:hover, .m-mouse .list:not(:hover) .file.pointed { background: var(--surface-2); }
         .m-touch .acts { visibility: hidden; }
         /* touch design: taller rows, one visible way in */
         .m-adapted .file { block-size: 56px; }
@@ -95,66 +108,120 @@ export default term({
         .file.hit { background: color-mix(in oklab, var(--danger) 12%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--danger) 55%, transparent); }
         .m-adapted .file.pointed { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
-        .cursor, .tip, .tooltip { position: absolute; pointer-events: none; transition: opacity var(--dur-2); opacity: 0; }
-        .cursor { inline-size: 16px; block-size: 22px; inset-inline-end: 44px; inset-block-start: 55%; }
+        /* the drawn cursor and fingertip, positioned by the script */
+        .cursor, .tip, .tooltip { position: absolute; pointer-events: none; transition: opacity var(--dur-2); opacity: 0; z-index: 2; }
+        .cursor { inline-size: 16px; block-size: 22px; inset-inline-start: var(--cx); inset-block-start: var(--cy); }
         .cursor path { fill: var(--ink); stroke: var(--surface); stroke-width: 1.4; stroke-linejoin: round; }
-        .tooltip { inset-block-end: calc(100% - 2px); inset-inline-end: 52px; translate: 50% 0; padding: 3px 8px; border-radius: 6px; background: var(--ink); color: var(--surface); font: 600 11px / 1.3 var(--font-ui); white-space: nowrap; z-index: 2; }
-        .tip { inline-size: 44px; block-size: 52px; z-index: 2; }
+        .tooltip { inset-inline-start: var(--cx); inset-block-start: var(--cy); translate: -30% calc(-100% - 6px); padding: 3px 8px; border-radius: 6px;
+                   background: var(--ink); color: var(--surface); font: 600 11px / 1.3 var(--font-ui); white-space: nowrap; }
+        .tip { inline-size: ${FINGER}px; block-size: 52px; inset-inline-start: var(--tx); inset-block-start: var(--ty); translate: -50% -50%; }
         .tip ellipse { fill: var(--ink); opacity: .2; } .tip path { fill: none; stroke: var(--ink); stroke-width: 1.2; opacity: .45; stroke-linecap: round; }
-        .m-mouse .cursor, .m-mouse .tooltip { opacity: 1; }
-        .m-touch .tip { opacity: 1; inset-block-start: 100%; inset-inline-end: 64px; translate: 50% -50%; }
-        .m-adapted .tip { opacity: 1; inset-block-start: 50%; inset-inline-end: 24px; translate: 50% -42%; }
+        .m-mouse .list:not(:hover) :is(.cursor, .tooltip) { opacity: 1; }
+        .m-touch .tip, .m-adapted .tip { opacity: 1; }
+        .probe { display: none; --coarse: 0; }
+        @media (pointer: coarse) { .probe { --coarse: 1; } }
 
         .read { display: grid; gap: var(--space-4); inline-size: min(100%, 420px); }
         .specs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
         .spec { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-3); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
         .spec span { font: var(--text-label); color: var(--ink-muted); }
-        .spec strong { font: 650 var(--step-3) / 1.05 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+        .spec strong { font: 650 var(--step-2) / 1.1 var(--font-display); letter-spacing: -.02em; }
         .mq { display: grid; gap: 4px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-3); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
         .mq code { font: 600 12px / 1.5 var(--font-mono); color: var(--accent-ink); overflow-wrap: anywhere; }
         .mq small { font-size: var(--step--1); font-weight: 600; }
         .mq small.ok { color: var(--success); } .mq small.no { color: var(--danger); }
-        .note { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; min-block-size: 4.5em; }
+        .src { text-align: start; font-weight: 600; color: var(--accent-ink); }
+        .note { text-align: start; text-wrap: pretty; min-block-size: 4.5em; }
       </style>
       <div class="wrap">
         <div class="app">
           <div class="top"><h3>Shared drive</h3><span>4 files</span></div>
           <ul class="list">
-            ${FILES.map(([n, s], i) => `<li class="file">${svg(ICON.doc, 'doc')}<b>${n}</b><small>${s}</small>
+            ${FILES.map(([n, s]) => `<li class="file">${svg(ICON.doc, 'doc')}<b>${n}</b><small>${s}</small>
               <span class="acts"><button aria-label="Share ${n}">${svg(ICON.share)}</button><button aria-label="Rename ${n}">${svg(ICON.rename)}</button><button aria-label="Delete ${n}">${svg(ICON.remove)}</button></span>
               <button class="more" aria-label="More actions for ${n}">${svg(ICON.more)}</button>
-              ${i === 1 ? `<span class="tooltip" aria-hidden="true">Rename</span>
-                <svg class="cursor" viewBox="0 0 16 22" aria-hidden="true"><path d="M1 1v16l4.5-4 3.2 7 2.8-1.3-3.2-6.8 6.2-.3z"/></svg>
-                <svg class="tip" viewBox="0 0 44 52" aria-hidden="true"><ellipse cx="22" cy="26" rx="22" ry="26"/><path d="M10 20 q12 -13 24 0 M7 28 q15 -15 30 0 M10 36 q12 -11 24 0 M15 43 q7 -6 14 0"/></svg>` : ''}
             </li>`).join('')}
+            <span class="tooltip" aria-hidden="true">Rename</span>
+            <svg class="cursor" viewBox="0 0 16 22" aria-hidden="true"><path d="M1 1v16l4.5-4 3.2 7 2.8-1.3-3.2-6.8 6.2-.3z"/></svg>
+            <svg class="tip" viewBox="0 0 44 52" aria-hidden="true"><ellipse cx="22" cy="26" rx="22" ry="26"/><path d="M10 20 q12 -13 24 0 M7 28 q15 -15 30 0 M10 36 q12 -11 24 0 M15 43 q7 -6 14 0"/></svg>
           </ul>
         </div>
-        <div class="read" aria-live="polite">
+        <div class="read">
+          <p class="src caption" aria-live="polite"></p>
           <div class="specs">
             <div class="spec"><span>Precision</span><strong class="prec"></strong></div>
             <div class="spec"><span>Can hover</span><strong class="hov"></strong></div>
           </div>
           <div class="mq"><code></code><small></small></div>
-          <p class="note"></p>
+          <p class="note caption"></p>
         </div>
+        <i class="probe"></i>
       </div>`;
-    const $ = (s) => stage.querySelector(s);
-    const app = $('.app'), rows = [...stage.querySelectorAll('.file')];
-    const prec = $('.prec'), hov = $('.hov'), code = $('.mq code'), rules = $('.mq small'), note = $('.note');
+    const $ = (q) => stage.querySelector(q);
+    const app = $('.app'), list = $('.list'), rows = [...stage.querySelectorAll('.file')];
+    const prec = $('.prec'), hov = $('.hov'), code = $('.mq code'), rules = $('.mq small'), note = $('.note'), src = $('.src');
+    if (kit.quiz) $('.mq').style.display = 'none'; // the media query and its rule count would name the fault
+
+    // Before you touch anything, guess from the device; after that, believe the pointer you actually used.
+    const guess = getComputedStyle($('.probe')).getPropertyValue('--coarse').trim() === '1' ? 'touch' : 'mouse';
+    let seen = null;
+    let st = { input: 'auto', adapt: false };
+    const input = () => (st.input === 'auto' ? seen ?? guess : st.input);
+    const mode = () => (input() === 'touch' ? (st.adapt ? 'adapted' : 'touch') : 'mouse');
+    const rowH = () => (mode() === 'adapted' ? 56 : 36);
+
+    // Mark what a fingertip centred at y covers: two thin rows, or exactly one tall one.
+    const press = (x, y) => {
+      const m = mode(), h = rowH(), top = rows[0].offsetTop;
+      list.style.setProperty('--tx', `${x}px`);
+      list.style.setProperty('--ty', `${y}px`);
+      rows.forEach((r, i) => {
+        const a = top + i * h, b = a + h;
+        r.classList.toggle('hit', m === 'touch' && b > y - FINGER / 2 && a < y + FINGER / 2);
+        r.classList.toggle('pointed', m === 'adapted' && y >= a && y < b);
+      });
+    };
+    const render = () => {
+      const m = mode(), inp = INPUT[input()], top = rows[0].offsetTop, h = rowH(), w = list.clientWidth;
+      app.className = `app m-${m}`;
+      rows.forEach((r, i) => r.classList.toggle('pointed', m === 'mouse' && i === 1));
+      list.style.setProperty('--cx', `${w - 52}px`);
+      list.style.setProperty('--cy', `${top + 1.5 * h}px`);
+      if (m === 'mouse') rows.forEach((r) => r.classList.remove('hit'));
+      else press(m === 'touch' ? w - 64 : w - 24, m === 'touch' ? top + 2 * h : top + 1.5 * h);
+      prec.textContent = inp.precision;
+      hov.textContent = inp.hover;
+      code.textContent = `@media ${inp.query}`;
+      const good = m !== 'touch';
+      rules.textContent = `matches · ${good ? 3 : 0} rules written for it`;
+      rules.className = good ? 'ok' : 'no';
+      src.textContent = st.input !== 'auto' ? `Forced to ${st.input} by the Input control.`
+        : seen ? `Read from your own ${seen === 'touch' ? 'finger' : 'pointer'}. ${seen === 'touch' ? 'Now try a mouse.' : 'Now tap with a finger, if you can.'}`
+        : 'Guessed from your device. Point at the list, or tap it with a finger.';
+      note.textContent = m === 'mouse' && st.adapt && input() === 'mouse' ? NOTE.wasted : NOTE[m];
+    };
+
+    const onPointer = (e) => {
+      const t = e.pointerType === 'touch' ? 'touch' : 'mouse';
+      if (t !== seen) {
+        seen = t;
+        if (st.input === 'auto') { render(); kit.announce(`${t === 'touch' ? 'Touch' : 'Mouse'} detected. The list now uses the ${mode() === 'mouse' ? 'mouse' : 'touch'} design.`); }
+      }
+      if (e.type === 'pointerdown' && t === 'touch' && mode() !== 'mouse') {
+        const r = list.getBoundingClientRect();
+        press(e.clientX - r.left, e.clientY - r.top);
+      }
+    };
+    list.addEventListener('pointerdown', onPointer);
+    list.addEventListener('pointermove', onPointer);
+    // Positions come from measured rows, so redo them when the list changes size.
+    const ro = new ResizeObserver(() => render());
+    ro.observe(list);
+    kit.signal.addEventListener('abort', () => ro.disconnect());
 
     return (s) => {
-      const m = MODES[s.input];
-      app.className = `app m-${s.input}`;
-      rows.forEach((r, i) => {
-        r.classList.toggle('pointed', i === 1 && s.input !== 'touch');
-        r.classList.toggle('hit', s.input === 'touch' && (i === 1 || i === 2));
-      });
-      prec.textContent = m.precision;
-      hov.textContent = m.hover;
-      code.textContent = `@media ${m.query}`;
-      rules.textContent = m.rules;
-      rules.className = m.good ? 'ok' : 'no';
-      note.textContent = m.note;
+      st = s;
+      render();
     };
   },
 });

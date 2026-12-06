@@ -37,7 +37,7 @@ export default term({
     'An image is a file of unknown size until it downloads. Without a size, its box starts at 0px tall, then snaps open and shoves the text below it down.',
     'Give the box a shape up front with `aspect-ratio` (or `width` and `height` attributes), and fill it with `object-fit: cover` so photos of any shape crop neatly into it. While the file loads, a placeholder in the photo\'s main colour (or a tiny blurred preview) holds the space.',
   ],
-  why: 'Uploaded photos come in every shape: portraits, panoramas, screenshots. Fixed ratios turn that chaos into a tidy grid, and placeholders stop the page jumping as each one lands. That is why every shop, feed and photo app shows tinted boxes first.',
+  why: 'Uploaded photos come in every shape: portraits, panoramas, screenshots. Fixed ratios make that a tidy grid, and placeholders stop the page jumping as each lands. That’s why shops, feeds and photo apps show tinted boxes first.',
   rules: [
     'Pick one or two ratios per grid (1:1, 4:3, 16:9) and crop every image to them.',
     'Set `aspect-ratio` or `width`/`height` on every image so its box exists before it loads.',
@@ -90,7 +90,7 @@ export default term({
         .foot { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); align-items: baseline; }
         .count b { font: 650 var(--step-3) / 1 var(--font-display); font-variant-numeric: tabular-nums; margin-inline-end: 6px; }
         .count.bad b { color: var(--danger); } .count.ok b { color: var(--success); }
-        .cap { color: var(--ink-muted); font-size: var(--step--1); max-inline-size: 62ch; flex: 1 1 260px; }
+        .cap { color: var(--ink-muted); font-size: var(--step--1); max-inline-size: 62ch; flex: 1 1 260px; text-align: start; }
         .cap strong { color: var(--ink); }
       </style>
       <div class="wrap">
@@ -103,7 +103,7 @@ export default term({
         </div>
         <div class="foot">
           <p class="count"><b>0</b><span class="muted">times the text jumped</span></p>
-          <p class="cap" aria-live="polite"></p>
+          <p class="cap caption" aria-live="polite"></p>
         </div>
       </div>`;
     const grid = stage.querySelector('.grid');

@@ -4,19 +4,19 @@ const STATES = ['rest', 'hover', 'focus', 'pressed', 'disabled'];
 const NAMES = { rest: 'Rest', hover: 'Hover', focus: 'Focus', pressed: 'Pressed', disabled: 'Disabled' };
 const SAY = {
   rest: 'Rest: how it looks when nothing is happening. Point at it.',
-  hover: 'Hover: it lifts and brightens — “yes, I’m clickable”.',
+  hover: 'Hover: it lifts and brightens, as if to say “yes, I’m clickable”.',
   focus: 'Focus: a ring shows where the keyboard is. Press Space.',
-  pressed: 'Pressed: it sinks for a moment — “got your click”.',
-  disabled: 'Disabled: faded, no lift, no press — and the reason sits right next to it.',
+  pressed: 'Pressed: it sinks for a moment: “got your click”.',
+  disabled: 'Disabled: faded, no lift, no press, and the reason sits right next to it.',
 };
 
 export default term({
   hook: 'A button is five drawings, not one: rest, hover, focus, pressed and disabled',
   explain: [
     'Every interactive element needs a look for each thing that can happen to it: resting, pointed at (`:hover`), reached by keyboard (`:focus-visible`), being pressed (`:active`) and unavailable (`:disabled`).',
-    'The changes are small — a shade lighter, a 1px lift, a ring, a slight sink — but each one answers a question the user is silently asking: can I click this, where am I, did it work, why can’t I?',
+    'The changes are small (a shade lighter, a 1px lift, a ring, a slight sink), but each one answers a question the user is silently asking: can I click this, where am I, did it work, why can’t I?',
   ],
-  why: 'Without states, an interface feels dead: buttons don’t acknowledge the cursor, clicks feel lost, keyboard users can’t see where they are, and a disabled button gets clicked over and over. Design systems ship every component as a row of states for exactly this reason.',
+  why: 'Without states an interface feels dead: buttons ignore the cursor, clicks feel lost, keyboard users can’t see where they are, and a disabled button gets clicked over and over.',
   rules: [
     'Design all five states before you ship a single component.',
     'Keep pressed feedback under 100ms so it feels instant.',
@@ -27,19 +27,23 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .p { transition: transform .25s var(--ease-out); transform-box: fill-box; transform-origin: center; }
-      :host(:hover) .p, :host(:focus-within) .p { transform: scale(.9); }
+      .p { transition: transform .25s var(--ease-out); transform-box: fill-box; transform-origin: center; transform: scale(.92); }
+      :host(:hover) .p, :host(:focus-within) .p { transform: scale(.84); }
     </style>
-    <rect class="fill-accent" x="8" y="42" width="28" height="16" rx="5"/>
-    <rect class="fill-muted" x="40" y="47" width="28" height="16" rx="5" opacity=".55"/>
-    <rect class="fill-accent" x="40" y="39" width="28" height="16" rx="5" opacity=".75"/>
-    <rect class="stroke-accent" x="69" y="37" width="34" height="24" rx="8" stroke-width="2"/>
-    <rect class="fill-accent" x="72" y="41" width="28" height="16" rx="5"/>
-    <rect class="fill-ink p" x="108" y="43" width="26" height="14" rx="5" opacity=".85"/>
-    <rect class="fill-muted" x="138" y="42" width="18" height="16" rx="5"/>
-    <path class="fill-ink" d="M50 52 l0 16 l4 -4 l3 7 l3 -1.4 l-3 -6.6 l5.5 0 z"/>
+    <rect class="fill-accent" x="8" y="38" width="24" height="24" rx="6"/>
+    <rect x="40" y="38" width="24" height="24" rx="6" style="fill:oklch(0% 0 0 / .18)"/>
+    <rect class="fill-accent" x="39" y="33" width="24" height="24" rx="6"/>
+    <rect x="39" y="33" width="24" height="24" rx="6" style="fill:oklch(100% 0 0 / .18)"/>
+    <path class="fill-ink" d="M54 47 v16 l4 -4 l3 7 l3 -1.4 l-3 -6.6 h5.5 z" style="stroke:var(--surface);stroke-width:1"/>
+    <rect class="stroke-accent" x="66.5" y="34.5" width="31" height="31" rx="9" stroke-width="2"/>
+    <rect class="fill-accent" x="70" y="38" width="24" height="24" rx="6"/>
+    <g class="p">
+      <rect class="fill-accent" x="101" y="38" width="24" height="24" rx="6"/>
+      <rect x="101" y="38" width="24" height="24" rx="6" style="fill:oklch(0% 0 0 / .28)"/>
+    </g>
+    <rect class="fill-muted" x="132" y="38" width="24" height="24" rx="6"/>
   </svg>`,
-  thumbAlt: 'The same small pill drawn five ways in a row: plain, lifted under a cursor, ringed, pushed in, greyed out',
+  thumbAlt: 'The same square key drawn five ways in a row: plain, lifted and brighter under a cursor, ringed, darker and pushed in, greyed out',
 
   controls: {
     styled: toggle({ label: 'Design the states', value: true }),
@@ -87,11 +91,11 @@ export default term({
       </style>
       <div class="wrap styled">
         <div class="product surface">
-          <div class="art" role="img" aria-label="Product photo: a green ceramic mug"></div>
-          <div class="meta"><h3>Glazed mug, 350ml</h3><span class="price">€24.00</span></div>
+          <div class="art" role="img" aria-label="Product photo: a square tile with a glossy glaze"></div>
+          <div class="meta"><h3>Glaze sample tile</h3><span class="price">€24.00</span></div>
           <div class="buy">
             <button class="live">Add to cart</button>
-            <span class="why" hidden>Sold out — back on 12 Jan</span>
+            <span class="why" hidden>Sold out: back on 12 Jan</span>
             <span class="cart">In cart: <b class="n">0</b></span>
           </div>
         </div>
@@ -114,7 +118,7 @@ export default term({
       const top = on.includes('pressed') ? 'pressed' : on.at(-1);
       caption.textContent = styled ? SAY[top]
         : top === 'disabled' ? 'Disabled, but it looks exactly the same. People will click it and wonder why nothing happens.'
-        : `${NAMES[top]} — but nothing visibly changed. Did it notice you? Did the click land?`;
+        : `${NAMES[top]}, but nothing visibly changed. Did it notice you? Did the click land?`;
     };
     const set = (k, v) => { if (live[k] !== v) { live[k] = v; paint(); } };
     btn.addEventListener('pointerenter', () => set('hover', true));
@@ -123,6 +127,7 @@ export default term({
     btn.addEventListener('blur', () => set('focus', false));
     btn.addEventListener('pointerdown', () => set('pressed', true));
     btn.addEventListener('pointerup', () => set('pressed', false));
+    btn.addEventListener('pointercancel', () => set('pressed', false));
     btn.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') set('pressed', true); });
     btn.addEventListener('keyup', () => set('pressed', false));
     btn.addEventListener('click', () => { n.textContent = Number(n.textContent) + 1; });

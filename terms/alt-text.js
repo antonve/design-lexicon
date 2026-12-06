@@ -26,12 +26,12 @@ const SCENE = `
   <path d="M84 52 q4 -4 8 0 q4 -4 8 0 M110 40 q3 -3 6 0 q3 -3 6 0" stroke="oklch(40% 0.04 290)" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
 
 export default term({
-  hook: 'Write what you’d say if you were describing the picture down the phone',
+  hook: 'Write what you’d say if you were describing the picture over the phone',
   explain: [
     'Alt text is the `alt` attribute on an image: the words a screen reader speaks in its place, and what appears if the image fails to load. It replaces the image, so it should carry what the image is there to say.',
     'Context decides the words. The same photo needs “Orange tent below two peaks” on a hiking blog and “Two-person tent, orange, €189” in a shop. A purely decorative image gets `alt=""`, which tells screen readers to skip it.',
   ],
-  why: 'Missing alt text is the single most common accessibility error on the web; WebAIM finds it on more than half of the top million home pages. Without it, a blind reader hears “IMG_4032.jpg” in the middle of your story, and a reader on a bad train connection sees an empty box.',
+  why: 'Missing alt text is the web’s second most common accessibility error after low contrast, on more than half of the top million home pages (WebAIM). Without it, a blind reader hears “IMG_4032.jpg” mid-story.',
   rules: [
     'Describe the content and purpose, not the file: what would you lose without it?',
     'Keep it to a sentence or two; around 125 characters is a common target.',
@@ -62,6 +62,13 @@ export default term({
     off: toggle({ label: 'Images off', value: false }),
   },
 
+  spot: {
+    scene: 'A hiking blog post, read aloud by a screen reader',
+    broken: { alt: 'missing', off: false },
+    fixed: { alt: 'good', off: false },
+    answer: 'The photo has no alt attribute, so the screen reader falls back to the file name. A sentence saying what the photo shows and why it’s there replaces the picture for anyone who can’t see it.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -86,7 +93,7 @@ export default term({
         .reads li { font: 450 var(--step-0) / 1.35 var(--font-display); opacity: .5; }
         .reads li.img { opacity: 1; padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--accent); }
         .reads li.img.skip { font-style: italic; opacity: .6; }
-        .h { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+        .h { font: var(--text-label); color: var(--ink-muted); }
         .caption { text-align: start; }
       </style>
       <div class="wrap">

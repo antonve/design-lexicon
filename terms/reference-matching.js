@@ -59,7 +59,7 @@ export default term({
         .wrap { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
         .stackup { display: grid; gap: var(--space-4); justify-content: center; isolation: isolate; grid-template-columns: repeat(auto-fit, 260px); }
         .slot { display: grid; gap: var(--space-2); grid-area: auto; }
-        .slot > span { font: var(--text-label); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .04em; }
+        .slot > span { font: var(--text-label); color: var(--ink-muted); }
         .stackup.over { grid-template-columns: 260px; }
         .stackup.over .slot { grid-area: 1 / 1; }
         .stackup.over .slot > span { visibility: hidden; }
@@ -85,7 +85,7 @@ export default term({
         li { display: grid; grid-template-columns: 1.2em 1fr auto; gap: var(--space-2); align-items: baseline; padding-block: 4px; border-block-end: 1px solid var(--line); }
         li .v { font-family: var(--font-mono); font-size: var(--step--2); color: var(--ink-muted); }
         li.bad b { color: var(--danger); } li.ok b { color: var(--success); } li.ok { color: var(--ink-muted); }
-        .cap { color: var(--ink-muted); }
+        .cap { color: var(--ink-muted); text-align: start; font-size: var(--step-0); }
         .cap strong { color: var(--ink); }
       </style>
       <div class="wrap">
@@ -96,7 +96,7 @@ export default term({
         <div class="report">
           <div class="row" style="align-items: baseline"><span class="count"></span><span class="muted">mismatches</span></div>
           <ul>${DIFFS.map(([k]) => `<li><b></b><span>${k}</span><span class="v"></span></li>`).join('')}</ul>
-          <p class="cap" aria-live="polite"></p>
+          <p class="cap caption" aria-live="polite"></p>
         </div>
       </div>`;
     const stack = stage.querySelector('.stackup');

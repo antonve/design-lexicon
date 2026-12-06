@@ -16,7 +16,7 @@ export default term({
     'Wayfinding is how people orient themselves inside a product, the same way signs, maps and room numbers work in an airport. Nobody reads the whole map; they glance for a "you are here" marker and the next sign.',
     'In an interface the signs are small: a highlighted item in the navigation, a page title that matches the link you clicked, visible labels on the exits, and a trail or back link that shows how you got here.',
   ],
-  why: 'People rarely arrive at the home page. They land deep, from a search result, a shared link or a notification, and decide within seconds whether they are in the right place. Without cues they hit Back or open search, and many never return. Airports learned this long ago: the gate sign matters more than the terminal map.',
+  why: 'In an airport the gate sign matters more than the terminal map. People land deep in a product from a search result or a shared link, and decide in seconds whether they are in the right place; without cues they leave.',
   rules: [
     'Highlight the current section in the navigation, always, in every state.',
     'Make the page title repeat the words of the link that led here.',
@@ -46,7 +46,14 @@ export default term({
     trail: toggle({ label: 'Show the way back', value: false }),
   },
 
-  demo(stage) {
+  spot: {
+    scene: 'You open a shared link and land deep inside a project tool',
+    broken: { here: false, exits: false, trail: true },
+    fixed: { here: true, exits: true, trail: true },
+    answer: 'Nothing marks the current page and the sidebar is five unlabelled icons, so you cannot tell where you are or where you could go. Highlight the current section, title the page and label the exits.',
+  },
+
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         p, h3, ol, ul { margin: 0; }
@@ -97,7 +104,7 @@ export default term({
             <div class="lines"><i></i><i style="--w:55%"></i></div>
           </div>
         </div>
-        <div class="score">
+        <div class="score"${kit.quiz ? ' hidden' : ''}>
           <p class="tally"><span class="n">0</span>/3<small>questions answered at a glance</small></p>
           <div class="q" data-k="here"><b aria-hidden="true">?</b><strong>Where am I?</strong><span class="why"></span></div>
           <div class="q" data-k="exits"><b aria-hidden="true">?</b><strong>Where can I go?</strong><span class="why"></span></div>
@@ -108,7 +115,7 @@ export default term({
     const n = stage.querySelector('.n');
     const WHY = {
       here: ['Nothing is lit up and there is no title.', 'Projects is lit; the title says Q3 roadmap.'],
-      exits: ['Five mystery icons. Hover each to find out.', 'Every exit is labelled.'],
+      exits: ['Five mystery icons. You would have to hover each one.', 'Every exit is labelled.'],
       trail: ['No route upward; only the browser’s Back.', 'Projects › Apollo, one click each.'],
     };
 

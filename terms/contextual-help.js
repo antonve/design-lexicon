@@ -14,7 +14,7 @@ export default term({
     'Contextual help is guidance placed right next to the thing it explains: a line of helper text under a field, a small (?) that opens a short explanation, an example of the result, a hint inside an empty state.',
     'It answers one question in one or two sentences and then gets out of the way. Longer documentation still exists, but it is linked from the spot where the question comes up, so nobody has to leave their task to find it.',
   ],
-  why: 'Every trip to a help centre is a context switch: the form disappears, people search, skim articles, then try to remember what they were doing. Many never come back and the form is abandoned. That is why good checkout and payment forms explain the confusing field right beside it, often with a preview of the result.',
+  why: 'Good payment forms explain the confusing field right beside it, often with a preview. A trip to a help centre is a context switch: the form disappears, people search and skim, and many never come back.',
   rules: [
     'Put the help beside the field it explains, in 1–2 plain sentences.',
     'Show an example or a live preview instead of a definition where you can.',
@@ -47,6 +47,13 @@ export default term({
     where: choice({ label: 'Help lives', options: { centre: 'In a help centre', inline: 'Next to the field' }, value: 'inline' }),
   },
 
+  spot: {
+    scene: 'A payouts form asks for your “statement descriptor”',
+    broken: { where: 'centre' },
+    fixed: { where: 'inline' },
+    answer: 'The form uses a term most people do not know and the only explanation is a Help centre link that hides the form. Put a hint and a (?) preview right beside the field.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>
@@ -63,7 +70,7 @@ export default term({
              font: 700 var(--step--2) / 1 var(--font-ui); cursor: pointer; }
         .q[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
         input, select { min-block-size: 40px; padding-inline: var(--space-3); border-radius: var(--radius-2); border: 1px solid var(--line-strong); background: var(--surface); }
-        input { font-family: var(--font-mono); text-transform: uppercase; }
+        input { font-family: var(--font-mono); }
         .hint { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--step--2); color: var(--ink-muted); }
         .hint .n { font-variant-numeric: tabular-nums; }
         .hint .n.over { color: var(--danger); font-weight: 700; }
@@ -71,8 +78,6 @@ export default term({
                display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-3);
                background: var(--surface-raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); font-size: var(--step--1);
                transform-origin: 20px 0; animation: pop var(--dur-3) var(--ease-out); }
-        .pop::before { content: ''; position: absolute; inset-block-start: -6px; inset-inline-start: 150px; inline-size: 12px; block-size: 12px; rotate: 45deg;
-                       background: var(--surface-raised); box-shadow: -1px -1px 0 var(--line); }
         .pop[hidden] { display: none; }
         @keyframes pop { from { opacity: 0; scale: .96; } }
         .pop p { color: var(--ink-muted); }
@@ -93,7 +98,7 @@ export default term({
         .kb li button { inline-size: 100%; text-align: start; border: 0; background: none; padding: 6px var(--space-2); border-radius: var(--radius-1); color: var(--accent-ink); font-size: var(--step--1); cursor: pointer; }
         .kb li button:hover { background: var(--surface-2); }
         .kb .answer { padding: var(--space-3); border-radius: var(--radius-2); background: var(--surface-2); font-size: var(--step--1); color: var(--ink-muted); }
-        .say { font-size: var(--step--1); color: var(--ink-muted); text-wrap: pretty; max-inline-size: 64ch; }
+        .say { margin: 0; text-align: start; max-inline-size: 64ch; }
         .say b { color: var(--ink); font-variant-numeric: tabular-nums; }
       </style>
       <div class="wrap">
@@ -123,7 +128,7 @@ export default term({
             <ul>${ARTICLES.map((a) => `<li><button type="button">${a}</button></li>`).join('')}</ul>
           </div>
         </form>
-        <p class="say" aria-live="polite"></p>
+        <p class="say caption" aria-live="polite"></p>
       </div>`;
     const $ = (q) => stage.querySelector(q);
     const form = $('.form');

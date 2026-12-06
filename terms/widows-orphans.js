@@ -28,12 +28,12 @@ const NOTES = {
 };
 
 export default term({
-  hook: 'A widow forgot its past, an orphan has no future: never leave a line alone at a break',
+  hook: 'An orphan has no past, a widow has no future: never leave a line alone',
   explain: [
     'When text breaks across pages or columns, a paragraph can leave one line behind. An orphan is a first line stranded at the bottom of a page; a widow is a last line stranded at the top of the next one. A related flaw is the runt: a paragraph that ends on a single word.',
     'In CSS, `orphans` and `widows` set the minimum number of lines kept together at a break (they apply in print and multi-column layout). For runts on screen, `text-wrap: pretty` reflows the last lines of a paragraph.',
   ],
-  why: 'A lonely line at the top of a page reads like a stray fragment and breaks the shape of the page, and a single-word last line leaves a hole that looks like a mistake. Book and magazine typesetters fix every one of them; on the web, two properties do most of the work for you.',
+  why: 'A stray line at the top of a page reads like a fragment, and a one-word last line leaves a hole that looks like a mistake. Magazine typesetters fix every one; on the web, two CSS properties do most of the work.',
   rules: [
     'Keep at least 2 lines of a paragraph on each side of a break: `orphans: 2; widows: 2`.',
     'Use `text-wrap: pretty` on paragraphs to avoid one-word last lines.',
@@ -58,6 +58,13 @@ export default term({
 
   controls: {
     fix: toggle({ label: 'Fix the breaks', value: false }),
+  },
+
+  spot: {
+    scene: 'Page 12 of a short story in an e-reader',
+    broken: { fix: false },
+    fixed: { fix: true },
+    answer: 'One line of the previous paragraph is stranded at the top, a paragraph ends on a single word, and a new paragraph leaves one line alone at the bottom. Carrying lines over or reflowing removes every lone line.',
   },
 
   demo(stage) {
@@ -85,6 +92,7 @@ export default term({
         .notes.ok .n { background: var(--success); }
         .notes b { display: block; font-size: var(--step-0); }
         .notes span { color: var(--ink-muted); font-size: var(--step--1); }
+        :host([data-quiz]) .notes, :host([data-quiz]) .ln[data-flag]::before { visibility: hidden; } /* the notes name each fault */
       </style>
       <div class="spread">
         <div class="page surface" aria-label="Page 12 of a short story">

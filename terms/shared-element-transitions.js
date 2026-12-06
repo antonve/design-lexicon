@@ -3,6 +3,7 @@ import { term, toggle } from '../kit/term.js';
 const ALBUMS = [
   ['Low tide', 'Marina Vale', 55], ['Paper suns', 'The Lanterns', 25], ['Night bus', 'Koto', 270],
   ['Glasshouse', 'Ivy & Fern', 150], ['Static bloom', 'Ode', 330], ['Northbound', 'Lake Effect', 210],
+  ['Slow river', 'Hana Ito', 180], ['Copper sky', 'Dunes', 15], ['Blue hour', 'Mira Sol', 240],
 ];
 const art = (h) => `radial-gradient(circle at 30% 32%, oklch(88% 0.12 ${h + 30}) 0 18%, transparent 19%),
   radial-gradient(circle at 78% 85%, oklch(45% 0.14 ${h - 40}) 0 34%, transparent 35%),
@@ -16,7 +17,7 @@ export default term({
     'A shared element transition carries one element across two screens. The album cover you tap in a grid grows and glides into the big cover at the top of the detail page; everything else fades around it.',
     'Under the hood it is FLIP: measure where the element is First and where it will be Last, Invert the difference with a transform, then Play it back to zero. Browsers now do this natively with the View Transitions API.',
   ],
-  why: 'A cut between screens forces people to re-find what they picked. When the chosen item physically travels, the eye rides along and the new screen is understood instantly, and the way back is obvious too. Photo apps, music players and app-store cards all do this because it turns navigation into a single continuous object instead of two unrelated pages.',
+  why: 'A cut between screens makes people re-find what they picked. When the chosen item travels, the eye rides along and the way back is obvious. Photo apps, music players and app-store cards all do this.',
   rules: [
     'Share one element per transition, the one the user chose.',
     'Animate position and size with transforms only, 300–500ms.',
@@ -55,9 +56,9 @@ export default term({
         p, h3, h4, pre { margin: 0; }
         .wrap { display: grid; gap: var(--space-5); justify-items: center; }
         @container (min-width: 640px) { .wrap { grid-template-columns: auto 1fr; justify-items: start; align-items: center; } }
-        .phone { position: relative; inline-size: min(100%, 320px); block-size: 380px; overflow: clip; border-radius: var(--radius-4); }
+        .phone { position: relative; inline-size: min(100%, 320px); overflow: clip; border-radius: var(--radius-4); }
         .list { padding: var(--space-4); display: grid; gap: var(--space-3); }
-        .list h3 { font: 650 var(--step-1)/1.1 var(--font-display); }
+        .list h3 { margin: 0; font: 650 var(--step-1)/1.1 var(--font-display); }
         .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3) var(--space-2); }
         .cover { padding: 0; border: 0; background: none; text-align: start; cursor: pointer; display: grid; gap: 4px; border-radius: var(--radius-2); }
         .cover .img { aspect-ratio: 1; border-radius: var(--radius-2); box-shadow: var(--shadow-1); }
@@ -97,6 +98,7 @@ export default term({
             <div class="meta fade"><b></b><span></span></div>
             <div class="tracks fade" aria-hidden="true">
               <div><em>1</em><i></i></div><div><em>2</em><i style="flex:.7"></i></div><div><em>3</em><i style="flex:.85"></i></div>
+              <div><em>4</em><i style="flex:.6"></i></div><div><em>5</em><i style="flex:.9"></i></div>
             </div>
           </div>
         </div>
@@ -116,6 +118,9 @@ export default term({
       const a = from.getBoundingClientRect(), b = hero.getBoundingClientRect();
       return `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`;
     };
+    // The hero is scaled down at the thumbnail end, so its radius must be scaled up to render as the thumbnail's 8px.
+    const thumbRadius = (from) => `${(8 * hero.getBoundingClientRect().width) / from.getBoundingClientRect().width}px`;
+
     const fade = (dir, delay = 0, ms = 260) => {
       const k = dir === 'in' ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
       for (const el of [bg, ...fades]) el.animate(k, { duration: ms, delay, easing: 'ease-out', fill: 'both' });
@@ -134,7 +139,7 @@ export default term({
       const img = btn.querySelector('.img');
       if (shared) {
         img.style.visibility = 'hidden';
-        hero.animate([{ transform: invert(img), borderRadius: '24px' }, { transform: 'none', borderRadius: '12px' }], { duration: DUR, easing: EASE });
+        hero.animate([{ transform: invert(img), borderRadius: thumbRadius(img) }, { transform: 'none', borderRadius: '12px' }], { duration: DUR, easing: EASE });
         fade('in', 60);
         kit.after(DUR, () => { if (my === token) img.style.visibility = ''; });
       } else {
@@ -151,7 +156,7 @@ export default term({
       if (kit.reducedMotion) return finish();
       if (shared) {
         img.style.visibility = 'hidden';
-        hero.animate([{ transform: 'none' }, { transform: invert(img), borderRadius: '24px' }], { duration: DUR - 80, easing: EASE, fill: 'forwards' });
+        hero.animate([{ transform: 'none', borderRadius: '12px' }, { transform: invert(img), borderRadius: thumbRadius(img) }], { duration: DUR - 80, easing: EASE, fill: 'forwards' });
         fade('out', 0, 200);
         kit.after(DUR - 80, () => { if (my === token) finish(); });
       } else {

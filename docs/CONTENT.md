@@ -7,12 +7,12 @@ The demo is the lesson; the copy only labels what the reader just saw.
 - Plain, confident, a little playful. Write for a smart developer who has never studied design.
 - Second person, present tense, sentence case. No jargon without a gloss. No "simply", "just", "obviously".
 - Concrete over abstract: name pixels, ratios, milliseconds, real products' patterns (never copy their branding).
-- British/American: use the term's spelling as given in the list ("Colour" category name), otherwise US English.
+- British English throughout (colour, behaviour, recognise, centre). CSS and code keep their own spelling (`color`, `center`).
 
 ## Fields (hard limits)
 - **hook** — the memorable one-liner, ≤ 90 characters. A metaphor, contrast, or rule people repeat. E.g. *"Spacing is a sentence: related things whisper, unrelated things shout."*
 - **what** — 1–2 sentences, ≤ 240 chars. What the term means.
-- **why** — 1–2 sentences, ≤ 240 chars. What breaks without it / when to reach for it.
+- **why** — 1–2 sentences, ≤ 240 chars (the checker enforces it). What breaks without it / when to reach for it.
 - **rules** — 2–3 rules of thumb, each ≤ 90 chars, actionable, with numbers where they exist ("Body text: 45–75 characters per line").
 - **related** — 1–4 ids of other terms (any category) that a learner should visit next.
 - **quiz distractors** come from the category automatically — don't write them.
@@ -44,3 +44,9 @@ Rules:
 - A number to remember (8, 44, 4.5:1, 45–75, 100 ms, 400 ms).
 - A metaphor in the hook.
 - A real-world sighting in **why** ("That's why every checkout has a progress bar").
+
+## Spot the problem (optional `spot`)
+- **scene** — ≤ 80 chars, a concrete situation ("A checkout form on a phone"). Must not contain the title.
+- **answer** — ≤ 220 chars: what is wrong and what fixes it.
+- In quiz mode the controls and `.caption` are hidden. Nothing else visible in the broken stage may name the answer
+  (the checker mounts it and fails on the title or its distinctive words; rule in `check/giveaway.js`).

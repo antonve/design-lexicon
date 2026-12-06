@@ -1,4 +1,4 @@
-import { term, toggle, choice } from '../kit/term.js';
+import { term, choice } from '../kit/term.js';
 
 const ICON = {
   none: `<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke-width="2.4" style="stroke: var(--ink-faint)"><circle cx="16" cy="16" r="12"/><path d="M4 16h24M16 4c-6 7-6 17 0 24M16 4c6 7 6 17 0 24"/></g></svg>`,
@@ -58,8 +58,14 @@ export default term({
   thumbAlt: 'A row of browser tabs where one carries a tiny bright square icon, above a link preview card with a big picture and a headline',
 
   controls: {
-    on: toggle({ label: 'Add icon and card', value: true }),
-    icon: choice({ label: 'Icon design', options: { logo: 'Full logo', mark: 'Simple mark' }, value: 'logo' }),
+    icon: choice({ label: 'Icon and share card', options: { none: 'None', logo: 'Full logo', mark: 'Simple mark' }, value: 'logo' }),
+  },
+
+  spot: {
+    scene: 'Your article, open in a busy browser and pasted into a chat',
+    broken: { icon: 'none' },
+    fixed: { icon: 'mark' },
+    answer: 'No icon and no preview image: the tab is a grey globe and the shared link a bare URL. A bold mark drawn for 16px plus a 1200×630 card make both findable and clickable.',
   },
 
   demo(stage) {
@@ -99,7 +105,7 @@ export default term({
         .meta { display: grid; gap: 2px; padding: var(--space-2) var(--space-3) var(--space-3); background: var(--surface); }
         .meta small { color: var(--ink-muted); }
         h4 { font: 600 var(--step-0) / 1.3 var(--font-ui); }
-        .cap { color: var(--ink-muted); max-inline-size: 62ch; }
+        .cap { color: var(--ink-muted); max-inline-size: 62ch; text-align: start; font-size: var(--step-0); }
         .cap strong { color: var(--ink); }
         .label-row { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; align-items: end; }
       </style>
@@ -128,17 +134,17 @@ export default term({
             </div>
           </div>
         </div>
-        <p class="cap" aria-live="polite"></p>
+        <p class="cap caption" aria-live="polite"></p>
       </div>`;
     const mine = [...stage.querySelectorAll('.mine')];
     const bubble = stage.querySelector('.bubble');
     const cap = stage.querySelector('.cap');
 
     return (s) => {
-      const icon = s.on ? ICON[s.icon] : ICON.none;
-      for (const el of mine) el.innerHTML = icon;
-      bubble.classList.toggle('on', s.on);
-      cap.innerHTML = !s.on
+      const on = s.icon !== 'none';
+      for (const el of mine) el.innerHTML = ICON[s.icon];
+      bubble.classList.toggle('on', on);
+      cap.innerHTML = !on
         ? '<strong>Nothing set:</strong> your tab is a grey globe between two bright icons, and the shared link is a bare URL that people scroll straight past.'
         : s.icon === 'logo'
           ? '<strong>Full logo, shrunk:</strong> the preview card now earns the click, but at 16px the thin lines and tiny lettering melt into a smudge. Compare the three sizes.'

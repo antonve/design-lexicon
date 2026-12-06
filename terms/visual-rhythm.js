@@ -16,7 +16,7 @@ export default term({
     'Visual rhythm is the pattern created by repeating elements at consistent sizes and intervals: the same card shape, the same gap, the same position for the image, over and over.',
     'Once the eye learns the beat it stops working and starts reading. That makes a deliberate break, like one featured item, impossible to miss.',
   ],
-  why: 'Feeds, galleries and article lists rely on rhythm so people can skim dozens of items without effort; when gaps and sizes wobble, every row has to be re-learned and the page feels jittery. News sites use a steady list with one oversized lead story for exactly this effect.',
+  why: 'Feeds and article lists rely on rhythm so people can skim dozens of items; when gaps and sizes wobble, every row must be re-learned. News sites run a steady list with one oversized lead story for this reason.',
   rules: [
     'Repeat one item structure with one gap size; make the gap a step on your scale.',
     'Keep images the same size and on the same side throughout a list.',
@@ -27,22 +27,28 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .b { transform-box: fill-box; transform-origin: bottom; transition: transform .4s var(--ease-spring); }
-      :host(:hover) .b, :host(:focus-within) .b { transform: scaleY(.8); }
-      :host(:hover) .hit, :host(:focus-within) .hit { transform: scaleY(1.1); }
+      .hit { transform-box: fill-box; transform-origin: left center; transition: transform .4s var(--ease-spring); }
+      :host(:hover) .hit, :host(:focus-within) .hit { transform: scale(1.04); }
     </style>
-    <g class="fill-muted">
-      <rect class="b" x="12" y="40" width="12" height="44" rx="3"/><rect class="b" x="34" y="40" width="12" height="44" rx="3"/>
-      <rect class="b" x="56" y="40" width="12" height="44" rx="3"/><rect class="b" x="100" y="40" width="12" height="44" rx="3"/>
-      <rect class="b" x="122" y="40" width="12" height="44" rx="3"/><rect class="b" x="144" y="40" width="12" height="44" rx="3"/>
-    </g>
-    <rect class="b hit fill-accent" x="78" y="14" width="12" height="70" rx="3"/>
-    <path class="stroke-muted" stroke-width="1.5" d="M8 90H156"/>
+    <g class="fill-accent-soft"><rect x="16" y="6" width="14" height="14" rx="3"/><rect x="16" y="26" width="14" height="14" rx="3"/><rect x="16" y="78" width="14" height="14" rx="3"/></g>
+    <g class="fill-muted"><rect x="36" y="9" width="96" height="4" rx="2"/><rect x="36" y="15" width="60" height="3" rx="1.5"/>
+      <rect x="36" y="29" width="104" height="4" rx="2"/><rect x="36" y="35" width="52" height="3" rx="1.5"/>
+      <rect x="36" y="81" width="88" height="4" rx="2"/><rect x="36" y="87" width="56" height="3" rx="1.5"/></g>
+    <g class="hit"><rect class="fill-accent" x="12" y="46" width="136" height="26" rx="4"/>
+      <rect class="fill-surface" x="18" y="51" width="16" height="16" rx="3" opacity=".5"/>
+      <rect class="fill-surface" x="40" y="54" width="84" height="5" rx="2.5"/><rect class="fill-surface" x="40" y="62" width="48" height="3" rx="1.5" opacity=".7"/></g>
   </svg>`,
-  thumbAlt: 'A row of identical, evenly spaced bars like a metronome, with one taller coloured bar breaking the beat',
+  thumbAlt: 'A list of identical, evenly spaced rows with one larger coloured row breaking the pattern',
 
   controls: {
     beat: choice({ label: 'Rhythm', options: { broken: 'Uneven', steady: 'Steady', accent: 'One break' }, value: 'broken' }),
+  },
+
+  spot: {
+    scene: 'A list of articles in a reading app',
+    broken: { beat: 'broken' },
+    fixed: { beat: 'accent' },
+    answer: 'Every row has its own gap, thumbnail size and even side, so the eye has to re-learn each one. One repeated row shape and one gap give a steady beat, and a single deliberate break stands out.',
   },
 
   demo(stage) {

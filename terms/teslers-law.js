@@ -1,10 +1,13 @@
 import { term, range } from '../kit/term.js';
 
+// "tomorrow 3pm", resolved from today's date so the parsed result is never stale.
+const TOMORROW = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); })();
+
 const ITEMS = [
   { user: '<label class="f">Time zone<select><option>Choose a UTC offset…</option><option>UTC−05:00</option><option>UTC+00:00</option><option>UTC+01:00</option></select></label>',
     sys: '<span class="auto">Brussels time · detected</span>', code: 'detectTimeZone()', lines: 140 },
   { user: '<label class="f">Start<input placeholder="YYYY-MM-DD hh:mm"></label>',
-    sys: '<label class="f">When<input value="tomorrow 3pm"></label><span class="auto">Thu 7 Dec, 15:00</span>', code: 'parseDate("tomorrow 3pm")', lines: 420 },
+    sys: `<label class="f">When<input value="tomorrow 3pm"></label><span class="auto">${TOMORROW}, 15:00</span>`, code: 'parseDate("tomorrow 3pm")', lines: 420 },
   { user: '<label class="f">Duration in minutes<input inputmode="numeric" placeholder="e.g. 30"></label>',
     sys: '<span class="auto">30 min, like your last 5</span>', code: 'guessDuration(history)', lines: 90 },
   { user: '<label class="f">Video call link<input placeholder="Paste a meeting URL"></label>',
@@ -17,7 +20,7 @@ export default term({
     'Tesler\'s law, from Larry Tesler, says every task has a core of complexity that cannot be removed. Someone has to deal with it: either the people using the product, or the people building it.',
     'Detecting a time zone, parsing "tomorrow 3pm" or guessing a sensible default is hard code. Skipping it does not make the problem go away; it hands the problem to every single user, every single time.',
   ],
-  why: 'A developer writes the time zone code once; thousands of users would otherwise pick a UTC offset thousands of times, and some will get it wrong. That is why good calendar apps accept "lunch with Sam friday" and why checkout forms look up the address from a postcode.',
+  why: 'Good calendar apps accept "lunch with Sam friday". A developer writes that parser once; without it, thousands of users pick UTC offsets and date formats on every meeting, and some get them wrong.',
   rules: [
     'When a field is hard to fill, ask whether the system could fill it instead.',
     'Accept the formats people naturally type; normalise them in code.',
@@ -53,7 +56,7 @@ export default term({
         .wrap > *, .cols > * { min-inline-size: 0; }
         .cols { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start; }
         .col { padding: var(--space-4); display: grid; gap: var(--space-3); align-content: start; }
-        .col h4 { font: var(--text-label); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); display: flex; justify-content: space-between; }
+        .col h4 { font: var(--text-label); color: var(--ink-muted); display: flex; justify-content: space-between; gap: var(--space-2); }
         .title { font: 650 var(--step-0) / 1.3 var(--font-ui); }
         .f { display: grid; gap: 4px; font-size: var(--step--1); font-weight: 600; color: var(--ink-muted); }
         .f input, .f select { min-block-size: 36px; padding-inline: var(--space-2); border-radius: var(--radius-2); border: 1px solid var(--line-strong);
@@ -79,7 +82,9 @@ export default term({
         .pan b { position: absolute; inset-block-start: calc(100% + 10px); font: var(--text-label); white-space: nowrap; color: var(--ink-muted); }
         .pan.t b { inset-inline-end: 0; }
         .total { text-align: center; text-wrap: balance; font: 650 clamp(1rem, 0.8rem + 1.6cqi, 1.25rem) / 1.2 var(--font-display); }
-        .note { max-inline-size: 56ch; margin-inline: auto; text-align: center; text-wrap: balance; font-size: var(--step--1); color: var(--ink-muted); }
+        .note { max-inline-size: 56ch; margin-inline: auto; }
+        /* Narrow: the columns stack tall, so the seesaw and total move below them, next to the slider that moves them. */
+        @container (max-width: 560px) { .cols { order: -1; } }
       </style>
       <div class="wrap">
         <div class="scale" aria-hidden="true">
@@ -98,19 +103,31 @@ export default term({
             <div class="team"></div>
           </section>
         </div>
-        <p class="note"></p>
+        <p class="note caption"></p>
       </div>`;
     const $ = (q) => stage.querySelector(q);
     const [form, team, beam, panU, panT, total, note, uc, tc] = ['.form', '.team', '.beam', '.pan.u', '.pan.t', '.total', '.note', '.uc', '.tc'].map($);
     for (const c of [form, team]) { c.style.display = 'grid'; c.style.gap = 'var(--space-3)'; }
+    const el = (cls, html) => Object.assign(stage.ownerDocument.createElement('div'), { className: cls, innerHTML: html });
+    // One row per item. Only rows whose owner changed are replaced, so only they replay the entrance animation.
+    const rows = ITEMS.map((it) => form.appendChild(el('item', it.user)));
+    const codes = ITEMS.map((it) => el('code', `${it.code}<span>+${it.lines} lines</span>`));
+    const empty = el('empty', 'Nothing. The form is four plain inputs.');
+    let was = 0;
 
     return (s) => {
       const k = s.moved;
-      form.innerHTML = ITEMS.map((it, i) => `<div class="item">${i < k ? it.sys : it.user}</div>`).join('');
+      ITEMS.forEach((it, i) => {
+        if ((i < k) === (i < was)) return;
+        const row = el('item', i < k ? it.sys : it.user);
+        rows[i].replaceWith(row);
+        rows[i] = row;
+      });
+      was = k;
       const lines = ITEMS.slice(0, k).reduce((a, it) => a + it.lines, 0);
-      team.innerHTML = k
-        ? ITEMS.slice(0, k).map((it) => `<div class="code">${it.code}<span>+${it.lines} lines</span></div>`).join('')
-        : '<p class="empty">Nothing. The form is four plain inputs.</p>';
+      const want = k ? codes.slice(0, k) : [empty];
+      for (const c of [...team.children]) if (!want.includes(c)) c.remove();
+      for (const c of want) if (c.parentNode !== team) team.appendChild(c);
       panU.innerHTML = '<i></i>'.repeat(4 - k) + '<b>Users</b>';
       panT.innerHTML = '<i></i>'.repeat(k) + '<b>Your team</b>';
       beam.style.rotate = `${(k - 2) * 4}deg`;

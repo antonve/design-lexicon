@@ -12,7 +12,7 @@ export default term({
     'An 8pt spacing scale means every padding, margin and gap is a multiple of 8: 8, 16, 24, 32, 48, 64. A 4px half step covers tight spots like an icon next to its label.',
     'Instead of asking "how many pixels?" you ask "which step?". The choice shrinks from infinite to about eight, and the steps are far enough apart that the difference is visible.',
   ],
-  why: 'Ad-hoc values drift: 13px here, 15px there, and the page feels slightly off without anyone knowing why. A shared scale makes screens built by different people line up, and most screen sizes divide by 8 cleanly, so elements land on whole pixels.',
+  why: 'Ad-hoc values drift: 13px here, 15px there, and the page feels slightly off without anyone knowing why. A shared scale makes screens built by different people line up.',
   rules: [
     'Use multiples of 8 for padding, margins and gaps; allow 4 for tight pairs.',
     'Put the scale in tokens (`--space-2: 8px`) and never type a raw pixel value.',
@@ -23,21 +23,35 @@ export default term({
 
   thumb: `<svg viewBox="0 0 160 100" aria-hidden="true">
     <style>
-      .sq { transform-box: fill-box; transform-origin: bottom; transition: transform .35s var(--ease-spring); }
-      :host(:hover) .sq, :host(:focus-within) .sq { transform: scaleY(1.06); }
+      .gp { transition: opacity .3s; opacity: .7; }
+      :host(:hover) .gp, :host(:focus-within) .gp { opacity: 1; }
+      .n { font: 600 10px var(--font-mono); fill: var(--ink); text-anchor: middle; }
     </style>
-    <path class="stroke-muted" stroke-width="1.5" d="M14 82H146"/>
-    <path class="stroke-muted" stroke-width="1.5" d="M14 82v6M34 82v6M54 82v6M74 82v6M94 82v6M114 82v6M134 82v4"/>
-    <rect class="sq fill-accent-soft" x="14" y="72" width="10" height="10" rx="1.5"/>
-    <rect class="sq fill-accent-soft" x="30" y="62" width="20" height="20" rx="2"/>
-    <rect class="sq fill-accent" x="56" y="52" width="30" height="30" rx="2.5" opacity=".7"/>
-    <rect class="sq fill-accent" x="92" y="42" width="40" height="40" rx="3"/>
+    <g class="fill-muted">
+      <rect x="10" y="22" width="16" height="44" rx="3"/><rect x="32" y="22" width="16" height="44" rx="3"/>
+      <rect x="60" y="22" width="16" height="44" rx="3"/><rect x="94" y="22" width="16" height="44" rx="3"/>
+      <rect x="134" y="22" width="16" height="44" rx="3"/>
+    </g>
+    <g class="gp fill-accent">
+      <rect x="26" y="22" width="6" height="44"/><rect x="48" y="22" width="12" height="44"/>
+      <rect x="76" y="22" width="18" height="44"/><rect x="110" y="22" width="24" height="44"/>
+    </g>
+    <g class="n">
+      <text x="29" y="84">8</text><text x="54" y="84">16</text><text x="85" y="84">24</text><text x="122" y="84">32</text>
+    </g>
   </svg>`,
-  thumbAlt: 'Four squares growing in equal steps of 1, 2, 3 and 4 units, sitting on a ruler with evenly spaced ticks',
+  thumbAlt: 'Five grey bars separated by coloured gaps that grow in equal steps, labelled 8, 16, 24 and 32',
 
   controls: {
     set: choice({ label: 'Spacing', options: { adhoc: 'By eye', scale: '8pt scale' }, value: 'adhoc' }),
     show: toggle({ label: 'Show measurements', value: true }),
+  },
+
+  spot: {
+    scene: 'A pricing card with its padding and gaps measured',
+    broken: { set: 'adhoc', show: true },
+    fixed: { set: 'scale', show: true },
+    answer: 'Every gap is a one-off guess (5, 11, 13, 19, 22), so nothing relates and the card feels faintly loose. Taking each value from 8, 16, 24 makes the steps clear and consistent.',
   },
 
   demo(stage) {
@@ -63,7 +77,7 @@ export default term({
         .tag { position: absolute; font: 600 10px/1 var(--font-mono); color: var(--accent-ink); opacity: 0; transition: opacity var(--dur-2); white-space: nowrap; }
         .show .tag { opacity: 1; }
         .gap.v > .tag { inset-inline-start: calc(100% + var(--pad) / 2); inset-block-start: 50%; translate: -50% -50%; }
-        .gap.h > .tag { inset-block-start: calc(100% + 4px); inset-inline-start: 50%; translate: -50% 0; }
+        .gap.h > .tag { inset-block-end: calc(100% + 4px); inset-inline-start: 50%; translate: -50% 0; }
         .card > .tag { inset-block-start: calc(var(--pad) / 2); inset-inline-start: 50%; translate: -50% -50%; }
         .off .tag { color: var(--danger); }
 
@@ -98,7 +112,7 @@ export default term({
         <figure class="ruler">
           <span class="label">Values used, on a 0–32px ruler</span>
           <div class="track" aria-hidden="true"><div class="axis"></div></div>
-          <figcaption class="muted"></figcaption>
+          <figcaption class="caption"></figcaption>
         </figure>
       </div>
       <p class="caption"></p>`;
@@ -108,7 +122,7 @@ export default term({
     const gaps = [...stage.querySelectorAll('.gap')];
     const track = stage.querySelector('.track');
     const summary = stage.querySelector('figcaption');
-    const caption = stage.querySelector('.caption');
+    const caption = stage.querySelector('p.caption');
 
     for (let v = 0; v <= 32; v += 4) {
       track.insertAdjacentHTML('beforeend', `<i class="tick${v % 8 ? '' : ' major'}" style="inset-inline-start:${(v / 32) * 100}%">${v % 8 ? '' : `<b>${v}</b>`}</i>`);

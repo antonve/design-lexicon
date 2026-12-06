@@ -18,7 +18,7 @@ export default term({
     'Phones and browsers let people make all text bigger: iOS Dynamic Type, Android font scale, browser zoom and the default font size setting. On iOS the largest accessibility size makes body text about three times bigger.',
     'A layout survives when sizes are in `rem` or `em`, heights are minimums instead of fixed values, and rows are allowed to wrap. Fixed pixel heights and `white-space: nowrap` are what break.',
   ],
-  why: 'Bigger text is one of the most-used accessibility settings on phones, especially among older readers and anyone with low vision. If your card clips at 150%, the people most likely to enlarge text are the ones who can’t read your app. WCAG asks for text to scale to 200% without losing content.',
+  why: 'Bigger text is one of the most-used accessibility settings on phones, especially among older readers. If your card clips at 150%, the people who need big text can’t read your app. WCAG asks for 200% without losing content.',
   rules: [
     'Set type in `rem`, never fixed `px` that ignores the user’s setting.',
     'Use `min-height`, not `height`, on anything that holds text.',
@@ -81,9 +81,10 @@ export default term({
         .fluid .acts { flex-wrap: wrap; }
         .fluid .b { min-block-size: 2.5em; min-inline-size: 5.75em; padding: .4em 1em; }
         .fluid .row { flex-wrap: wrap; }
-        .fluid .txt { flex-basis: 10em; }
+        .fluid .txt { flex-basis: 6em; } /* stays beside the avatar to ~200%, stacks under it beyond */
 
         .panel { min-inline-size: 0; }
+        .compare { align-content: start; } /* the reserved height sits below the cards, not between them */
         .meter { display: grid; gap: var(--space-2); margin-block-start: var(--space-5); }
         .track { position: relative; block-size: 8px; border-radius: 99px; background: var(--block); }
         .track i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 99px; background: var(--accent); transition: inline-size var(--dur-2) var(--ease-out); }
@@ -103,6 +104,8 @@ export default term({
       </div>
       <p class="caption" aria-live="polite"></p>`;
     const cards = [...stage.querySelectorAll('.msg')];
+    const compare = stage.querySelector('.compare');
+    const fluid = stage.querySelector('.fluid');
     const fixed = stage.querySelector('.fixed');
     const bar = stage.querySelector('.track i');
     const caption = stage.querySelector('.caption');
@@ -112,6 +115,10 @@ export default term({
       + (fixed.scrollHeight > fixed.clientHeight + 1 ? 1 : 0);
 
     return (s) => {
+      // Reserve the height of the largest size, so the slider never moves under the pointer while dragging.
+      compare.style.minBlockSize = '';
+      fluid.style.setProperty('--scale', 3.1);
+      compare.style.minBlockSize = `${compare.offsetHeight}px`;
       for (const c of cards) c.style.setProperty('--scale', s.size / 100);
       bar.style.inlineSize = `${(s.size - 80) / 2.3}%`;
       const n = clipped();

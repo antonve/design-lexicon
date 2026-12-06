@@ -11,7 +11,7 @@ export default term({
     'Optical alignment means nudging elements so they look aligned, even when the numbers say they are slightly off. Shapes have visual weight that does not match their bounding box.',
     'A play triangle centred by its box looks shifted left, because most of its mass sits on the flat side. A circle drawn the same height as a square looks smaller. A quotation mark at the text edge makes the whole quote look indented. Each needs a small, deliberate correction.',
   ],
-  why: 'These few-pixel errors are exactly what makes an interface feel "slightly cheap" without anyone being able to say why. Type designers make round letters like O taller than flat ones like H for the same reason, and every polished media player nudges its play icon to the right.',
+  why: 'Few-pixel errors like these make an interface feel "slightly cheap" without anyone knowing why. That is why every polished media player nudges its play icon right, and type designers draw O taller than H.',
   rules: [
     'Shift play and arrow icons toward their point by about 5–10% of the container.',
     'Draw round shapes 5–10% larger than square ones to look the same size.',
@@ -35,6 +35,13 @@ export default term({
   controls: {
     mode: choice({ label: 'Alignment', options: { math: 'Mathematical', optical: 'Optical' }, value: 'math' }),
     guides: toggle({ label: 'Show guides', value: true }),
+  },
+
+  spot: {
+    scene: 'A play button, three icon shapes and a pull quote from one design system',
+    broken: { mode: 'math', guides: true },
+    fixed: { mode: 'optical', guides: true },
+    answer: 'Everything is centred and sized by its box, so the triangle drifts left, the circle looks small and the quote looks indented. Nudging each by eye (play icon right, round shapes larger, quote mark hung) fixes it.',
   },
 
   demo(stage) {
@@ -71,6 +78,7 @@ export default term({
         .quote::before { content: ''; position: absolute; inset-block: -8px; inset-inline-start: 2px; border-inline-start: 1px dashed var(--ink); opacity: 0; transition: opacity var(--dur-2); }
         .show .quote::before { opacity: .45; }
         .caption { margin-block-start: var(--space-5); }
+        :host([data-quiz]) figcaption { visibility: hidden; } /* the ✕ chips name the fault */
       </style>
       <div class="grid">
         <figure class="surface">
