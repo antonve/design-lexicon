@@ -48,7 +48,7 @@ export default term({
     size: range({ label: 'Text size', min: 80, max: 310, step: 10, value: 170, unit: '%' }),
   },
 
-  demo(stage) {
+  demo(stage, kit) {
     stage.innerHTML = `
       <style>
         p, figure { margin: 0; }
@@ -105,7 +105,9 @@ export default term({
       <p class="caption" aria-live="polite"></p>`;
     const cards = [...stage.querySelectorAll('.msg')];
     const compare = stage.querySelector('.compare');
-    const fluid = stage.querySelector('.fluid');
+    const release = () => { compare.style.minBlockSize = ''; };
+    kit.on(stage.ownerDocument, 'pointerup', release);
+    kit.on(stage.ownerDocument, 'keyup', release);
     const fixed = stage.querySelector('.fixed');
     const bar = stage.querySelector('.track i');
     const caption = stage.querySelector('.caption');
@@ -114,12 +116,11 @@ export default term({
       .filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).length
       + (fixed.scrollHeight > fixed.clientHeight + 1 ? 1 : 0);
 
-    return (s) => {
-      // Reserve the height of the largest size, so the slider never moves under the pointer while dragging.
-      compare.style.minBlockSize = '';
-      fluid.style.setProperty('--scale', 3.1);
-      compare.style.minBlockSize = `${compare.offsetHeight}px`;
+    return (s, changed) => {
+      // Grow, never shrink, while dragging: the stage keeps its tallest height so far, so the slider never moves under
+      // the pointer. The reservation is released when the pointer lets go.
       for (const c of cards) c.style.setProperty('--scale', s.size / 100);
+      if (changed) compare.style.minBlockSize = `${Math.max(compare.offsetHeight, parseFloat(compare.style.minBlockSize) || 0)}px`;
       bar.style.inlineSize = `${(s.size - 80) / 2.3}%`;
       const n = clipped();
       caption.textContent = n === 0
