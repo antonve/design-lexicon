@@ -52,6 +52,7 @@ svg { display: block; inline-size: 100%; block-size: auto; }
 .display { font-family: var(--font-display); }
 .mono { font-family: var(--font-mono); }
 .caption { font-size: var(--step--1); color: var(--ink-muted); text-align: center; text-wrap: balance; }
+:host([data-quiz]) .caption { visibility: hidden; } /* quiz mode: captions name the concept */
 
 /* Before / after: <div class="compare"><figure class="panel" data-verdict="bad"><figcaption>✕ …</figcaption>…</figure>
    <figure class="panel" data-verdict="good"><figcaption>✓ …</figcaption>…</figure></div> */

@@ -77,17 +77,20 @@ const h = (tag, props = {}, ...kids) => {
  * Never throws: a failing setup/update swaps the stage for a "this demo broke" card and reports via `onError`.
  * @param {HTMLElement} el
  * @param {Term} term
- * @param {{ signal: AbortSignal, onError: (e: unknown) => void }} opts
+ * @param {{ signal: AbortSignal, onError: (e: unknown) => void, initial?: Record<string, any>, quiz?: boolean }} opts
+ *   initial: control values to start from (Spot the problem); quiz: hide captions + controls, kit.quiz = true.
+ * @returns {{ set: (values: Record<string, any>) => void, showControls: () => void }}
  */
-export function mountDemo(el, term, { signal, onError }) {
+export function mountDemo(el, term, { signal, onError, initial, quiz = false }) {
   const inner = new AbortController();
   signal.addEventListener('abort', () => inner.abort(), { once: true, signal: inner.signal });
   const controls = Object.entries(term.controls ?? {});
   /** @type {Record<string, any>} */
-  let state = Object.fromEntries(controls.map(([k, c]) => [k, c.kind === 'action' ? 0 : c.value]));
+  let state = Object.fromEntries(controls.map(([k, c]) => [k, c.kind === 'action' ? 0 : (initial && k in initial ? initial[k] : c.value)]));
 
   const stageHost = h('div', { className: 'demo-stage' });
   stageHost.dataset.motion = el.dataset.motion ?? motionPref();
+  if (quiz) stageHost.dataset.quiz = '';
   const root = shadow(stageHost);
   const stage = h('div', { className: 'stage' });
   root.replaceChildren(stage);
@@ -103,7 +106,7 @@ export function mountDemo(el, term, { signal, onError }) {
     root.replaceChildren(card);
     onError(e);
   };
-  const kit = makeKit(inner.signal, stageHost, fail);
+  const kit = makeKit(inner.signal, stageHost, fail, quiz);
 
   /** @type {((s: any, changed: string | null) => void) | void} */
   let update;
@@ -116,18 +119,37 @@ export function mountDemo(el, term, { signal, onError }) {
     try { update(Object.freeze({ ...state }), changed); } catch (e) { fail(e); }
   };
 
-  const panel = controls.length || true ? buildPanel() : null;
+  const panel = buildPanel();
+  if (quiz) panel.hidden = true;
   el.replaceChildren(h('figure', { className: 'demo' }, stageHost, panel));
   run(null);
+
+  return {
+    /** Drive controls from outside (Spot the problem's reveal); inputs stay in sync. */
+    set(values) {
+      for (const [key, v] of Object.entries(values)) {
+        if (!(key in state) || state[key] === v) continue;
+        state[key] = v;
+        const cid = `${panel.dataset.id}-${key}`;
+        const input = panel.querySelector(`#${CSS.escape(cid)}`) ?? panel.querySelector(`#${CSS.escape(`${cid}-${v}`)}`);
+        if (input?.type === 'range') { input.value = String(v); input.nextElementSibling.textContent = `${v}${term.controls[key].unit}`; }
+        else if (input?.type === 'checkbox') input.checked = !!v;
+        else if (input?.type === 'radio') input.checked = true;
+        run(key);
+      }
+    },
+    showControls() { panel.hidden = false; delete stageHost.dataset.quiz; },
+  };
 
   function buildPanel() {
     const id = `ctl-${++uid}`;
     const fs = h('fieldset', { className: 'demo-controls' }, h('legend', { className: 'sr-only', textContent: 'Demo controls' }));
+    fs.dataset.id = id;
     for (const [key, c] of controls) {
       const cid = `${id}-${key}`;
       if (c.kind === 'range') {
-        const input = h('input', { type: 'range', id: cid, min: c.min, max: c.max, step: c.step, value: c.value });
-        const out = h('output', { htmlFor: cid, textContent: `${c.value}${c.unit}` });
+        const input = h('input', { type: 'range', id: cid, min: c.min, max: c.max, step: c.step, value: state[key] });
+        const out = h('output', { htmlFor: cid, textContent: `${state[key]}${c.unit}` });
         input.addEventListener('input', () => {
           state[key] = Number(input.value);
           out.textContent = `${input.value}${c.unit}`;
@@ -135,7 +157,7 @@ export function mountDemo(el, term, { signal, onError }) {
         }, { signal: inner.signal });
         fs.append(h('div', { className: 'ctl ctl-range' }, h('label', { htmlFor: cid, textContent: c.label }), input, out));
       } else if (c.kind === 'toggle') {
-        const input = h('input', { type: 'checkbox', id: cid, checked: c.value });
+        const input = h('input', { type: 'checkbox', id: cid, checked: state[key] });
         input.setAttribute('role', 'switch');
         input.addEventListener('change', () => { state[key] = input.checked; run(key); }, { signal: inner.signal });
         fs.append(h('div', { className: 'ctl ctl-toggle' }, input, h('label', { htmlFor: cid, textContent: c.label })));
@@ -145,7 +167,7 @@ export function mountDemo(el, term, { signal, onError }) {
         group.setAttribute('aria-labelledby', `${cid}-l`);
         for (const [value, label] of Object.entries(c.options)) {
           const rid = `${cid}-${value}`;
-          const input = h('input', { type: 'radio', name: cid, id: rid, value, checked: value === c.value });
+          const input = h('input', { type: 'radio', name: cid, id: rid, value, checked: value === String(state[key]) });
           input.addEventListener('change', () => { if (input.checked) { state[key] = value; run(key); } }, { signal: inner.signal });
           group.append(input, h('label', { htmlFor: rid, textContent: label }));
         }
@@ -183,11 +205,12 @@ export function mountDemo(el, term, { signal, onError }) {
  * @param {(e: unknown) => void} fail
  * @returns {Kit}
  */
-function makeKit(signal, stageHost, fail) {
+function makeKit(signal, stageHost, fail, quiz = false) {
   const guard = (fn) => (...a) => { try { return fn(...a); } catch (e) { fail(e); return false; } };
   const onAbort = (fn) => signal.addEventListener('abort', fn, { once: true });
   return {
     signal,
+    quiz,
     get reducedMotion() { return stageHost.dataset.motion === 'reduce'; },
     every(ms, fn) { if (signal.aborted) return; const id = setInterval(guard(fn), ms); onAbort(() => clearInterval(id)); },
     after(ms, fn) {

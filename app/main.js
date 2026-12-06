@@ -16,8 +16,9 @@ export function parse(hash) {
   const [head, arg] = parts;
   if (head === 'term' && bySlug.has(arg)) return { view: 'term', term: bySlug.get(arg) };
   if (head === 'learn' && !arg) return { view: 'learn' };
-  if (head === 'random' && !arg) return { view: 'recall', chapter: null };
-  if (head === 'checkpoint' && chapters.some((c) => c.id === arg)) return { view: 'recall', chapter: arg };
+  if ((head === 'review' || head === 'random') && !arg) return { view: 'review', chapter: null };
+  if (head === 'checkpoint' && chapters.some((c) => c.id === arg)) return { view: 'review', chapter: arg };
+  if (head === 'spot' && !arg) return { view: 'spot' };
   return { view: 'missing', hash };
 }
 

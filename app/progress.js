@@ -4,7 +4,9 @@
 
 import { bySlug, terms } from './catalog.js';
 
-/** @typedef {{ seen: Set<string>, known: Set<string>, recall: Map<string, { t: number, ok: boolean }> }} Progress */
+/** @typedef {'none' | 'fuzzy' | 'nailed'} Grade */
+/** @typedef {{ t: number, ok: boolean, box: number, due: number }} Review  latest self-grade + spaced-repetition schedule */
+/** @typedef {{ seen: Set<string>, known: Set<string>, recall: Map<string, Review> }} Progress */
 
 const PREFIX = 'lexicon:';
 const KINDS = ['seen', 'known', 'recall'];
@@ -37,7 +39,7 @@ export function read() {
     if (kind === 'recall') {
       try {
         const r = JSON.parse(store.get(key) ?? '');
-        if (typeof r?.t === 'number' && typeof r?.ok === 'boolean') p.recall.set(slug, r);
+        if (typeof r?.t === 'number' && typeof r?.ok === 'boolean') p.recall.set(slug, { box: 0, due: r.t, ...r });
       } catch { /* ignore malformed */ }
     } else p[kind].add(slug);
   }
@@ -58,11 +60,33 @@ export function setKnown(slug, on) {
   changed();
 }
 
-/** Latest answer per slug. @param {string} slug @param {boolean} ok */
-export function recordRecall(slug, ok) {
-  store.set(`${PREFIX}recall:${slug}`, JSON.stringify({ t: Date.now(), ok }));
+const DAY = 86_400_000;
+/** Leitner intervals per box: box 0 comes back this session, then 1, 3, 7, 16, 35 days. */
+const INTERVALS = [0, 1, 3, 7, 16, 35].map((d) => d * DAY);
+
+/** Self-graded review. "nailed" moves the card up a box, "fuzzy" holds it at most at box 1, "none" sends it back to 0.
+ *  @param {string} slug @param {Grade} grade */
+export function review(slug, grade) {
+  const prev = read().recall.get(slug);
+  const box = grade === 'nailed' ? Math.min((prev?.box ?? 0) + 1, INTERVALS.length - 1) : grade === 'fuzzy' ? Math.min(prev?.box ?? 0, 1) : 0;
+  const now = Date.now();
+  store.set(`${PREFIX}recall:${slug}`, JSON.stringify({ t: now, ok: grade === 'nailed', box, due: now + INTERVALS[box] }));
+  markSeen(slug);
   changed();
 }
+
+/** Spot-the-problem answers count as recall too (a right answer is a "nailed", a wrong one a "none"). */
+export const recordRecall = (slug, ok) => review(slug, ok ? 'nailed' : 'none');
+
+/** Due first (most overdue first), then never-reviewed terms; reviewed-and-not-due last. @param {Progress} p @param {readonly import('./app').CatalogTerm[]} pool */
+export function reviewOrder(p, pool) {
+  const now = Date.now();
+  const rank = (t) => { const r = p.recall.get(t.slug); return !r ? 1 : r.due <= now ? 0 : 2; };
+  return [...pool].sort((a, b) => rank(a) - rank(b) || (p.recall.get(a.slug)?.due ?? 0) - (p.recall.get(b.slug)?.due ?? 0));
+}
+
+/** Number of cards due now (never-reviewed terms excluded). @param {Progress} p */
+export const dueCount = (p) => [...p.recall.values()].filter((r) => r.due <= Date.now()).length;
 
 /** Wipe all progress. Returns the raw snapshot so the caller can offer Undo (undo over confirm). */
 export function reset() {

@@ -35,7 +35,7 @@ const KINDS = new Set(['range', 'toggle', 'choice', 'action']);
 
 /** @type {typeof import('./term').term} */
 export function term(input) {
-  const { hook, explain, why, rules, related, thumb, thumbAlt, controls = {}, demo } = input ?? {};
+  const { hook, explain, why, rules, related, thumb, thumbAlt, controls = {}, demo, spot } = input ?? {};
   str(hook, 'hook', 90);
   list(explain, 'explain', 1, 3); explain.forEach((p, i) => str(p, `explain[${i}]`, 600));
   str(why, 'why', 600);
@@ -49,9 +49,26 @@ export function term(input) {
   if (ctl.length > 4) fail('at most 4 controls; split the idea or move interaction into the stage');
   for (const [k, c] of ctl) if (!KINDS.has(c?.kind)) fail(`controls.${k} must be made with range()/toggle()/choice()/action()`);
   if (typeof demo !== 'function') fail('demo must be a function (stage, kit) => update | void');
+  if (spot !== undefined) {
+    if (!ctl.length) fail('spot needs controls: broken/fixed are control values');
+    str(spot.scene, 'spot.scene', 80); str(spot.answer, 'spot.answer', 220);
+    for (const which of ['broken', 'fixed']) {
+      const vals = spot[which];
+      if (vals === undefined && which === 'fixed') continue;
+      if (!vals || typeof vals !== 'object' || !Object.keys(vals).length) fail(`spot.${which} must set at least one control`);
+      for (const [k, v] of Object.entries(vals)) {
+        const c = controls[k];
+        if (!c || c.kind === 'action') fail(`spot.${which}.${k} is not a range/toggle/choice control`);
+        const ok = c.kind === 'range' ? typeof v === 'number' && v >= c.min && v <= c.max
+          : c.kind === 'toggle' ? typeof v === 'boolean' : Object.hasOwn(c.options, String(v));
+        if (!ok) fail(`spot.${which}.${k} = ${JSON.stringify(v)} is not a valid value for that control`);
+      }
+    }
+  }
   // Cross-file rules (related slugs exist, thumb text doesn't leak the title, imports) are check.mjs's job: it sees the catalog.
   return Object.freeze({ hook, explain: Object.freeze([...explain]), why, rules: Object.freeze([...rules]),
-    related: Object.freeze([...related]), thumb, thumbAlt, controls: Object.freeze({ ...controls }), demo, [BRAND]: true });
+    related: Object.freeze([...related]), thumb, thumbAlt, controls: Object.freeze({ ...controls }), demo,
+    spot: spot && Object.freeze({ ...spot }), [BRAND]: true });
 }
 
 /** Shell/checker side: "is this a validated term?" Not part of the agent-facing contract (absent from term.d.ts). */

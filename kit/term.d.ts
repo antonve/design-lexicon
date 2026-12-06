@@ -73,6 +73,9 @@ export interface Kit {
   on<K extends keyof WindowEventMap>(target: Window | Document, type: K, fn: (e: WindowEventMap[K]) => void, opts?: AddEventListenerOptions): void;
   /** Polite screen-reader announcement through the shell's single live region. */
   announce(message: string): void;
+  /** True when the demo is mounted as a quiz question (Spot the problem). Anything that names the concept must be
+   *  hidden then; the simplest way is class="caption", which the kit hides automatically in quiz mode. */
+  readonly quiz: boolean;
 }
 
 /**
@@ -103,6 +106,23 @@ export interface TermInput<C extends Controls> {
   /** 0..4 controls. Keys are your state names. Omit for demos whose interaction lives in the stage itself. */
   controls?: C;
   demo: Demo<C>;
+  /**
+   * Optional "Spot the problem" card. Only for terms with controls: `broken` puts the demo into a realistic state that
+   * violates this principle; `fixed` (default: the controls' defaults) shows it done right. The reader sees the broken
+   * demo with the controls panel hidden and anything with class="caption" hidden, picks the principle it breaks from
+   * four options, then watches the demo switch to `fixed` while `answer` explains it.
+   * Write the broken state so a sharp designer can name the problem from the visual alone.
+   */
+  spot?: {
+    /** Control values that show the flaw. Keys must be control keys (not actions). */
+    broken: Partial<State<C>>;
+    /** Control values that show it done right. Defaults to the controls' initial values. */
+    fixed?: Partial<State<C>>;
+    /** One short line of context shown above the demo, e.g. "A checkout form on a phone". <= 80 chars. Must not name the term. */
+    scene: string;
+    /** One or two sentences: what is wrong and how the fix solves it. <= 220 chars. Shown after answering; may name the term. */
+    answer: string;
+  };
 }
 
 declare const TermBrand: unique symbol;

@@ -45,6 +45,13 @@ export default term({
     overlay: toggle({ label: 'Show columns', value: true }),
   },
 
+  spot: {
+    scene: 'A product landing page, laid out by eye',
+    broken: { snap: false, overlay: false },
+    fixed: { snap: true, overlay: true },
+    answer: 'Nothing shares an edge, so the page feels restless. Snapping every block to a 12-column grid gives it one rhythm.',
+  },
+
   demo(stage) {
     stage.innerHTML = `
       <style>

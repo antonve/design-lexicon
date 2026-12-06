@@ -101,12 +101,13 @@ export function index(main, route, signal) {
   main.append(frag(`
     <section class="hero">
       <h1 class="display" tabindex="-1">Design terms,<br><em>shown</em>, not told.</h1>
-      <p class="lede">Every term comes with a picture you can poke at. Browse the index, follow the guided path, or let the quiz test what stuck.</p>
+      <p class="lede">Every term comes with a picture you can poke at. Browse the index, follow the guided path, review with flashcards, or train your eye on broken interfaces.</p>
       <div class="hero-actions">
         ${p.seen.size && resume
           ? `<a class="btn primary" href="#/term/${resume.slug}">Continue: ${esc(resume.title)} ${ICON.arrow}</a>`
           : `<a class="btn primary" href="#/learn">Start the guided path ${ICON.arrow}</a>`}
-        <a class="btn" href="#/random">Quiz me</a>
+        <a class="btn" href="#/review">Review cards</a>
+        <a class="btn ghost" href="#/spot">Spot the problem</a>
       </div>
       ${p.seen.size ? `<div class="hero-progress">${meter(knownCount, terms.length, 'Terms internalized')}
         <p><strong>${knownCount}</strong> of ${terms.length} internalized · ${p.seen.size} seen</p></div>` : ''}
@@ -317,12 +318,12 @@ export function learn(main, route, signal) {
     main.replaceChildren(frag(`
       <section class="hero hero-learn">
         <h1 class="display" tabindex="-1">Twelve chapters.<br>One term at a time.</h1>
-        <p class="lede">Play with each demo, tick <strong>internalized</strong> once it clicks, and finish every chapter with a quick visual quiz.</p>
+        <p class="lede">Play with each demo, tick <strong>internalized</strong> once it clicks, and finish every chapter with a flashcard checkpoint.</p>
         ${meter(p.known.size, total, 'Terms internalized')}
         <p class="hero-progress-text"><strong>${p.known.size}</strong> of ${total} internalized · ${p.seen.size} seen${progress.persistent ? '' : ' · <em>Progress is kept for this tab only (storage is unavailable).</em>'}</p>
         <div class="hero-actions">
           ${resume ? `<a class="btn primary" href="#/term/${resume.slug}">${p.seen.size ? 'Continue' : 'Start'}: ${esc(resume.title)} ${ICON.arrow}</a>`
-            : `<a class="btn primary" href="#/random">Everything internalized. Quiz me ${ICON.arrow}</a>`}
+            : `<a class="btn primary" href="#/review">Everything internalized. Review ${ICON.arrow}</a>`}
         </div>
       </section>
       <ol class="path" role="list">
@@ -374,92 +375,232 @@ function toast(message, actionLabel, onAction, signal) {
   signal.addEventListener('abort', () => { clearTimeout(id); close(); }, { once: true });
 }
 
-// ---------------------------------------------------------------- recall (random quiz + chapter checkpoints)
+// ---------------------------------------------------------------- review (flashcards + spaced repetition, also chapter checkpoints)
 
 const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+/** Ignore quiz keys while the reader is typing or playing inside a demo. */
+const quizKey = (e) => !(e.metaKey || e.ctrlKey || e.altKey) && !/** @type {HTMLElement} */ (e.target).closest('input, textarea, select, .demo');
+
+const GRADES = /** @type {const} */ ([['none', 'No idea'], ['fuzzy', 'Fuzzy'], ['nailed', 'Nailed it']]);
 
 /** @type {import('./app').View<any>} */
-export function recall(main, route, signal) {
-  const chapterId = route.chapter;
-  const ch = chapterId ? chapterOf(chapterId) : null;
+export function review(main, route, signal) {
+  const ch = route.chapter ? chapterOf(route.chapter) : null;
   const p = progress.read();
-  const pool = chapterId ? inChapter(chapterId) : terms;
-  // Checkpoint: the chapter's terms not yet answered correctly (all of them on a re-run), at most 8 per round.
-  // Random: 10 terms, unseen and missed ones first.
-  const deck = chapterId
-    ? shuffle(pool.filter((t) => p.recall.get(t.slug)?.ok !== true).length ? pool.filter((t) => p.recall.get(t.slug)?.ok !== true) : pool).slice(0, 8)
-    : shuffle(pool).sort((a, b) => weight(a) - weight(b)).slice(0, 10);
-  function weight(t) { return p.known.has(t.slug) ? 2 : p.recall.get(t.slug)?.ok === false ? 0 : 1; }
-
+  const pool = ch ? inChapter(ch.id) : terms;
+  const ordered = progress.reviewOrder(p, pool);
+  // Checkpoint: the chapter's cards not yet nailed (all of them once passed), 8 per round. Review: 10, due first.
+  const deck = ch ? (ordered.filter((t) => p.recall.get(t.slug)?.ok !== true).length ? ordered.filter((t) => p.recall.get(t.slug)?.ok !== true) : ordered).slice(0, 8)
+    : ordered.slice(0, 10);
+  const due = progress.dueCount(p);
+  const requeued = new Set();
+  const tally = { none: 0, fuzzy: 0, nailed: 0 };
   let i = 0;
-  let score = 0;
-  /** @type {CatalogTerm[]} */
-  const missed = [];
+  let face = 'front';
+  /** @type {AbortController | null} */ let cardCtl = null;
 
   main.append(frag(`
     <section class="quiz" ${ch ? `data-chapter="${ch.id}"` : ''}>
       <header class="quiz-head">
-        <h1 tabindex="-1">${ch ? `Checkpoint: ${esc(ch.title)}` : 'Name that term'}</h1>
-        <p class="lede">${ch ? 'Look at the picture. Which term from this chapter is it?' : 'Ten random pictures. Which term is each one showing?'}</p>
-        <div class="quiz-progress" aria-hidden="true">${deck.map(() => '<span></span>').join('')}</div>
+        <h1 tabindex="-1">${ch ? `Checkpoint: ${esc(ch.title)}` : 'Review'}</h1>
+        <p class="lede">See the name. Explain it, out loud or in your head. Then flip it and be honest with yourself.</p>
+        <p class="quiz-meta">${ch ? `${deck.length} cards from this chapter` : due ? `${due} card${due === 1 ? '' : 's'} due · missed cards come back sooner` : 'Cards you miss come back sooner; ones you nail wait days.'}</p>
+        <div class="quiz-progress" aria-hidden="true"></div>
       </header>
-      <div class="quiz-card"></div>
-      <p class="quiz-alt"><a href="#/term/${terms[0].slug}" class="surprise-link">Or just open a random term</a> <kbd>R</kbd></p>
+      <div class="flashcard"></div>
     </section>`));
-  main.querySelector('.surprise-link').addEventListener('click', (e) => {
-    e.preventDefault();
-    location.hash = `#/term/${terms[Math.floor(Math.random() * terms.length)].slug}`;
-  }, { signal });
-  const card = /** @type {HTMLElement} */ (main.querySelector('.quiz-card'));
-  const dots = main.querySelectorAll('.quiz-progress span');
+  const card = /** @type {HTMLElement} */ (main.querySelector('.flashcard'));
+  const bar = /** @type {HTMLElement} */ (main.querySelector('.quiz-progress'));
+  const drawBar = () => { bar.innerHTML = deck.map((_, k) => `<span ${k < i ? `data-state="${deck[k].result}"` : k === i ? 'data-state="current"' : ''}></span>`).join(''); };
+  deck.forEach((t, k) => { deck[k] = { ...t }; });
 
-  const ask = async () => {
+  const front = () => {
     if (i >= deck.length) return finish();
-    const answer = deck[i];
-    dots[i]?.setAttribute('data-state', 'current');
-    // Distractors from the same chapter: you must tell siblings apart.
-    const sameChapter = inChapter(answer.chapter).filter((t) => t !== answer);
-    const options = shuffle([answer, ...shuffle(sameChapter).slice(0, 3)]);
-    card.dataset.chapter = answer.chapter;
+    face = 'front';
+    cardCtl?.abort();
+    drawBar();
+    const t = deck[i];
+    card.dataset.chapter = t.chapter;
+    card.dataset.face = 'front';
     card.innerHTML = `
-      <div class="quiz-visual"><div class="thumb big"></div></div>
-      <div class="quiz-body">
-        <p class="quiz-count">Question ${i + 1} of ${deck.length}</p>
-        <h2 id="q-${i}">Which term is this?</h2>
-        <div class="options" role="group" aria-labelledby="q-${i}">
+      <p class="quiz-count">Card ${i + 1} of ${deck.length} · ${esc(chapterOf(t.chapter).title)}</p>
+      <h2 class="fc-term">${esc(t.title)}</h2>
+      <p class="fc-prompt">What is it, and why does it matter?</p>
+      <button type="button" class="btn primary" data-flip>Show me <kbd>Space</kbd></button>`;
+    /** @type {HTMLElement} */ (card.querySelector('[data-flip]')).focus({ preventScroll: true });
+  };
+
+  const back = async () => {
+    face = 'back';
+    const t = deck[i];
+    cardCtl = new AbortController();
+    signal.addEventListener('abort', () => cardCtl?.abort(), { once: true });
+    card.dataset.face = 'back';
+    card.innerHTML = `
+      <p class="quiz-count">Card ${i + 1} of ${deck.length} · ${esc(chapterOf(t.chapter).title)}</p>
+      <h2 class="fc-term small">${esc(t.title)}</h2>
+      <p class="reveal-hook"><span class="skeleton-line"></span></p>
+      <div class="demo-frame"><div class="demo-loading" aria-hidden="true"></div></div>
+      <p class="fc-explain"></p>
+      <div class="grades" role="group" aria-label="How well did you know it?">
+        ${GRADES.map(([g, l], k) => `<button type="button" class="grade" data-grade="${g}"><kbd>${k + 1}</kbd>${l}</button>`).join('')}
+      </div>
+      <a class="fc-open" href="#/term/${t.slug}">Open the full term</a>`;
+    /** @type {HTMLElement} */ (card.querySelector('.grade[data-grade="fuzzy"]')).focus({ preventScroll: true });
+    const loaded = await load(t.slug);
+    if (cardCtl.signal.aborted) return;
+    if (!loaded.ok) { card.querySelector('.demo-frame').remove(); return; }
+    card.querySelector('.reveal-hook').textContent = loaded.term.hook;
+    card.querySelector('.fc-explain').replaceWith(rich('p', loaded.term.explain[0]));
+    mountDemo(/** @type {HTMLElement} */ (card.querySelector('.demo-frame')), loaded.term, { signal: cardCtl.signal, onError: console.error });
+  };
+
+  const grade = (g) => {
+    if (face !== 'back') return;
+    const t = deck[i];
+    progress.review(t.slug, g);
+    tally[g]++;
+    t.result = g === 'nailed' ? 'good' : g === 'fuzzy' ? 'fuzzy' : 'bad';
+    // "No idea" comes back once more this session, three cards later.
+    if (g === 'none' && !requeued.has(t.slug)) { requeued.add(t.slug); deck.splice(Math.min(i + 4, deck.length), 0, { ...bySlug.get(t.slug) }); }
+    i++;
+    front();
+  };
+
+  card.addEventListener('click', (e) => {
+    const el = /** @type {HTMLElement} */ (e.target);
+    if (el.closest('[data-flip]')) back();
+    const g = el.closest('[data-grade]');
+    if (g) grade(/** @type {HTMLElement} */ (g).dataset.grade);
+  }, { signal });
+  addEventListener('keydown', (e) => {
+    if (!quizKey(e)) return;
+    if (face === 'front' && (e.key === ' ' || e.key === 'Enter') && card.querySelector('[data-flip]')) { e.preventDefault(); back(); }
+    else if (face === 'back' && ['1', '2', '3'].includes(e.key)) { e.preventDefault(); grade(GRADES[Number(e.key) - 1][0]); }
+  }, { signal });
+
+  const finish = () => {
+    face = 'done';
+    cardCtl?.abort();
+    drawBar();
+    const after = progress.read();
+    const cp = ch ? progress.chapterProgress(after, ch.id) : null;
+    const nextChapter = ch ? chapters[chapterIndex(ch.id) + 1] : null;
+    const missed = [...new Set(deck.filter((t) => t.result !== 'good').map((t) => t.slug))].map((s) => bySlug.get(s));
+    card.dataset.face = 'done';
+    card.removeAttribute('data-chapter');
+    card.innerHTML = `
+      <div class="quiz-result">
+        <div class="tally">
+          ${GRADES.map(([g, l]) => `<p class="tally-${g}"><strong>${tally[g]}</strong><span>${l}</span></p>`).join('')}
+        </div>
+        <h2 tabindex="-1">${tally.none + tally.fuzzy === 0 ? 'Every card nailed.' : 'The fuzzy ones are where the learning is.'}</h2>
+        ${cp ? `<p>${cp.passed ? `${ICON.check} Checkpoint passed: you’ve nailed every term in this chapter.` : `${cp.recalled} of ${cp.total} terms in this chapter nailed so far.`}</p>`
+          : `<p class="muted">Nailed cards come back in a day, then 3, 7, 16 and 35. Missed ones come back next round.</p>`}
+        ${missed.length ? `<h3 class="section-h">Worth another look</h3><ul class="cards mini" role="list">${missed.map((t) => cardHTML(t, after)).join('')}</ul>` : ''}
+        <div class="reveal-actions">
+          ${!ch || !cp.passed ? `<a class="btn primary" href="${location.hash}" data-again>Another round</a>` : ''}
+          ${ch && nextChapter ? `<a class="btn ${cp.passed ? 'primary' : ''}" href="#/term/${inChapter(nextChapter.id)[0].slug}">Next chapter: ${esc(nextChapter.title)} ${ICON.arrow}</a>` : ''}
+          <a class="btn ghost" href="#/learn">Back to the path</a>
+        </div>
+      </div>`;
+    card.querySelector('[data-again]')?.addEventListener('click', (e) => { e.preventDefault(); main.replaceChildren(); review(main, route, signal); }, { signal });
+    const io = lazyThumbs(signal);
+    card.querySelectorAll('.thumb').forEach((el) => io.observe(el));
+    wireKnow(card, signal);
+    /** @type {HTMLElement} */ (card.querySelector('h2')).focus();
+  };
+
+  front();
+}
+
+// ---------------------------------------------------------------- spot the problem
+
+/** @type {import('./app').View<any>} */
+export async function spot(main, route, signal) {
+  main.append(frag(`
+    <section class="quiz spot">
+      <header class="quiz-head">
+        <h1 tabindex="-1">Spot the problem</h1>
+        <p class="lede">Each interface below breaks one design principle. Name it, then watch it get fixed.</p>
+        <div class="quiz-progress" aria-hidden="true"></div>
+      </header>
+      <div class="spot-card"><div class="demo-loading" aria-hidden="true"></div></div>
+    </section>`));
+  const card = /** @type {HTMLElement} */ (main.querySelector('.spot-card'));
+  const bar = /** @type {HTMLElement} */ (main.querySelector('.quiz-progress'));
+  // Which terms have a spot card is only known after loading their modules (they're small and cached).
+  const all = await Promise.all(terms.map(async (t) => ({ t, l: await load(t.slug) })));
+  if (signal.aborted) return;
+  const p = progress.read();
+  const withSpot = all.filter(({ l }) => l.ok && l.term.spot);
+  if (!withSpot.length) {
+    card.innerHTML = `<div class="empty small"><h2>No cards yet</h2><p>Spot-the-problem cards are being written. Try Review meanwhile.</p><a class="btn" href="#/review">Go to Review</a></div>`;
+    return;
+  }
+  const deck = shuffle(withSpot).sort((a, b) => (p.recall.get(a.t.slug)?.ok === true) - (p.recall.get(b.t.slug)?.ok === true)).slice(0, 8);
+  let i = 0;
+  let score = 0;
+  /** @type {AbortController | null} */ let cardCtl = null;
+  const results = [];
+  const drawBar = () => { bar.innerHTML = deck.map((_, k) => `<span ${k < i ? `data-state="${results[k]}"` : k === i ? 'data-state="current"' : ''}></span>`).join(''); };
+
+  const ask = () => {
+    if (i >= deck.length) return finish();
+    cardCtl?.abort();
+    cardCtl = new AbortController();
+    signal.addEventListener('abort', () => cardCtl?.abort(), { once: true });
+    drawBar();
+    const { t, l } = deck[i];
+    const s = l.term.spot;
+    // Distractors: siblings from the same chapter, so the reader has to tell neighbours apart.
+    const options = shuffle([t, ...shuffle(inChapter(t.chapter).filter((x) => x !== t)).slice(0, 3)]);
+    card.dataset.chapter = t.chapter;
+    card.innerHTML = `
+      <p class="spot-scene"><span class="quiz-count">${i + 1} of ${deck.length}</span> ${esc(s.scene)}</p>
+      <div class="demo-frame"></div>
+      <div class="spot-body">
+        <h2 id="spot-q-${i}">What’s wrong here?</h2>
+        <div class="options" role="group" aria-labelledby="spot-q-${i}">
           ${options.map((o, k) => `<button type="button" class="option" data-slug="${o.slug}"><kbd>${k + 1}</kbd><span>${esc(o.title)}</span></button>`).join('')}
         </div>
         <div class="reveal" aria-live="polite"></div>
       </div>`;
-    const loaded = await load(answer.slug);
-    if (signal.aborted) return;
-    mountThumb(/** @type {HTMLElement} */ (card.querySelector('.thumb')), loaded, { alt: true });
-    card.querySelector('.option')?.focus({ preventScroll: true });
+    const ctl = mountDemo(/** @type {HTMLElement} */ (card.querySelector('.demo-frame')), l.term,
+      { signal: cardCtl.signal, onError: console.error, initial: s.broken, quiz: true });
+    card.dataset.ctl = '';
+    card._ctl = ctl;
   };
 
   const choose = (btn) => {
     if (!btn || card.querySelector('.option[disabled]')) return;
-    const answer = deck[i];
-    const ok = btn.dataset.slug === answer.slug;
-    progress.recordRecall(answer.slug, ok);
-    if (ok) score++; else missed.push(answer);
-    dots[i]?.setAttribute('data-state', ok ? 'good' : 'bad');
+    const { t, l } = deck[i];
+    const s = l.term.spot;
+    const ok = btn.dataset.slug === t.slug;
+    progress.recordRecall(t.slug, ok);
+    if (ok) score++;
+    results[i] = ok ? 'good' : 'bad';
     card.querySelectorAll('.option').forEach((b) => {
       b.disabled = true;
-      if (b.dataset.slug === answer.slug) { b.dataset.result = 'correct'; b.insertAdjacentHTML('beforeend', `<span class="result">${ICON.check}<span class="sr-only">correct answer</span></span>`); }
+      if (b.dataset.slug === t.slug) { b.dataset.result = 'correct'; b.insertAdjacentHTML('beforeend', `<span class="result">${ICON.check}<span class="sr-only">correct answer</span></span>`); }
       else if (b === btn) { b.dataset.result = 'wrong'; b.insertAdjacentHTML('beforeend', `<span class="result">${ICON.x}<span class="sr-only">your answer</span></span>`); }
     });
-    load(answer.slug).then((l) => {
-      if (signal.aborted) return;
-      card.querySelector('.reveal').innerHTML = `
-        <p class="verdict ${ok ? 'good' : 'bad'}">${ok ? ICON.check : ICON.x}<strong>${ok ? 'Correct!' : `It’s ${esc(answer.title)}.`}</strong></p>
-        ${l.ok ? `<p class="reveal-hook">${esc(l.term.hook)}</p>` : ''}
-        <div class="reveal-actions">
-          <button type="button" class="btn primary" data-next>${i + 1 < deck.length ? 'Next question' : 'See results'} ${ICON.arrow}</button>
-          <a class="btn ghost" href="#/term/${answer.slug}">Open the demo</a>
-        </div>`;
-      /** @type {HTMLElement} */ (card.querySelector('[data-next]')).focus();
-    });
+    const fixed = s.fixed ?? Object.fromEntries(Object.keys(s.broken).map((k) => [k, l.term.controls[k].value]));
+    card.querySelector('.reveal').innerHTML = `
+      <p class="verdict ${ok ? 'good' : 'bad'}">${ok ? ICON.check : ICON.x}<strong>${ok ? 'Spotted it.' : `It’s ${esc(t.title)}.`}</strong></p>
+      <p class="spot-answer"></p>
+      <div class="segmented spot-toggle" role="radiogroup" aria-label="Show the interface">
+        <input type="radio" name="spot-${i}" id="spot-${i}-b" value="broken"><label for="spot-${i}-b">Broken</label>
+        <input type="radio" name="spot-${i}" id="spot-${i}-f" value="fixed" checked><label for="spot-${i}-f">Fixed</label>
+      </div>
+      <div class="reveal-actions">
+        <button type="button" class="btn primary" data-next>${i + 1 < deck.length ? 'Next' : 'See results'} ${ICON.arrow}</button>
+        <a class="btn ghost" href="#/term/${t.slug}">Open the term</a>
+      </div>`;
+    card.querySelector('.spot-answer').replaceWith(rich('p', s.answer));
+    card._ctl.set(fixed);
+    card.querySelector('.spot-toggle').addEventListener('change', (e) => card._ctl.set(/** @type {HTMLInputElement} */ (e.target).value === 'fixed' ? fixed : s.broken));
+    /** @type {HTMLElement} */ (card.querySelector('[data-next]')).focus({ preventScroll: true });
   };
 
   card.addEventListener('click', (e) => {
@@ -468,38 +609,25 @@ export function recall(main, route, signal) {
     choose(el.closest('.option:not([disabled])'));
   }, { signal });
   addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!quizKey(e)) return;
     const n = Number(e.key);
     if (n >= 1 && n <= 4) choose(card.querySelectorAll('.option')[n - 1]);
   }, { signal });
 
   const finish = () => {
-    const perfect = score === deck.length;
-    const cp = ch ? progress.chapterProgress(progress.read(), ch.id) : null;
-    const nextChapter = ch ? chapters[chapterIndex(ch.id) + 1] : null;
+    cardCtl?.abort();
+    drawBar();
     card.removeAttribute('data-chapter');
     card.innerHTML = `
       <div class="quiz-result">
         <p class="score"><strong>${score}</strong><span>/ ${deck.length}</span></p>
-        <h2>${perfect ? 'Flawless.' : score >= deck.length * 0.7 ? 'Nicely done.' : 'Good start. The misses are the useful part.'}</h2>
-        ${cp ? `<p>${cp.passed ? `${ICON.check} Checkpoint passed: every term in this chapter recalled.` : `${cp.recalled} of ${cp.total} terms in this chapter recalled so far.`}</p>` : ''}
-        ${missed.length ? `<h3 class="section-h">Worth another look</h3><ul class="cards mini" role="list">${missed.map((t) => cardHTML(t, progress.read())).join('')}</ul>` : ''}
+        <h2 tabindex="-1">${score === deck.length ? 'A sharp eye.' : score >= deck.length * 0.6 ? 'Good eye.' : 'Every miss is a pattern you’ll now notice.'}</h2>
         <div class="reveal-actions">
-          ${ch && !cp.passed ? `<a class="btn primary" href="#/checkpoint/${ch.id}" data-again>Another round</a>` : ''}
-          ${ch && nextChapter ? `<a class="btn ${cp.passed ? 'primary' : ''}" href="#/term/${inChapter(nextChapter.id)[0].slug}">Next chapter: ${esc(nextChapter.title)} ${ICON.arrow}</a>` : ''}
-          ${!ch ? `<a class="btn primary" href="#/random" data-again>Another round</a>` : ''}
-          <a class="btn ghost" href="#/learn">Back to the path</a>
+          <a class="btn primary" href="#/spot" data-again>Another round</a>
+          <a class="btn ghost" href="#/review">Review cards</a>
         </div>
       </div>`;
-    card.querySelectorAll('[data-again]').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault();
-      main.replaceChildren();
-      recall(main, route, signal);
-    }, { signal }));
-    const io = lazyThumbs(signal);
-    card.querySelectorAll('.thumb').forEach((el) => io.observe(el));
-    wireKnow(card, signal);
-    /** @type {HTMLElement} */ (card.querySelector('h2')).setAttribute('tabindex', '-1');
+    card.querySelector('[data-again]').addEventListener('click', (e) => { e.preventDefault(); main.replaceChildren(); spot(main, route, signal); }, { signal });
     /** @type {HTMLElement} */ (card.querySelector('h2')).focus();
   };
 

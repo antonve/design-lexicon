@@ -16,9 +16,9 @@
     --h: 28;      /* accent hue; every chapter overrides it */
 
     --bg:             light-dark(oklch(98.2% 0.005 var(--hue)), oklch(15.5% 0.012 var(--hue)));
-    --surface:        light-dark(oklch(100% 0 0), oklch(19.5% 0.014 var(--hue)));
+    --surface:        light-dark(oklch(100% 0 none), oklch(19.5% 0.014 var(--hue)));
     --surface-2:      light-dark(oklch(96.6% 0.006 var(--hue)), oklch(23% 0.016 var(--hue)));
-    --surface-raised: light-dark(oklch(100% 0 0), oklch(25% 0.017 var(--hue)));
+    --surface-raised: light-dark(oklch(100% 0 none), oklch(25% 0.017 var(--hue)));
     --ink:            light-dark(oklch(21% 0.02 var(--hue)), oklch(95% 0.008 var(--hue)));
     --ink-muted:      light-dark(oklch(47% 0.02 var(--hue)), oklch(73% 0.014 var(--hue)));
     --ink-faint:      light-dark(oklch(62% 0.015 var(--hue)), oklch(58% 0.014 var(--hue)));
@@ -520,6 +520,48 @@
   .score { display: flex; align-items: baseline; gap: var(--space-2); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
   .score strong { font-size: var(--step-5); font-weight: 600; line-height: 1; color: var(--accent); letter-spacing: -0.04em; }
   .score span { font-size: var(--step-2); color: var(--ink-muted); }
+
+  /* ------------------------------------------------ review flashcards + spot the problem */
+  .quiz-meta { color: var(--ink-muted); font-size: var(--step--1); }
+  .quiz-progress span[data-state="fuzzy"] { background: var(--warning); }
+  .flashcard, .spot-card {
+    display: grid; gap: var(--space-4); padding: var(--space-6); border-radius: var(--radius-5);
+    background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-2);
+  }
+  .flashcard[data-face="front"] {
+    min-block-size: 360px; place-content: center; justify-items: center; text-align: center;
+    background: radial-gradient(120% 90% at 50% 0%, var(--accent-tint), var(--surface) 70%);
+  }
+  .fc-term { font: 650 clamp(2.4rem, 1.4rem + 4vw, 4.4rem) / 1 var(--font-display); letter-spacing: -0.035em; text-wrap: balance; }
+  .fc-term.small { font-size: var(--step-4); }
+  .fc-prompt { font-size: var(--step-1); color: var(--ink-muted); margin-block-end: var(--space-3); }
+  .flashcard[data-face="back"] .demo-frame, .spot-card .demo-frame { min-block-size: 0; box-shadow: none; }
+  .flashcard[data-face="back"] .demo-loading, .spot-card .demo-loading { block-size: 360px; }
+  .fc-explain, .flashcard > p:not([class]) { max-inline-size: var(--measure); color: var(--ink-muted); }
+  .grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+  .grade {
+    display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 52px;
+    border-radius: var(--radius-3); border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600;
+    transition: border-color var(--dur-2), background var(--dur-2), transform var(--dur-1) var(--ease-out);
+  }
+  .grade:active { transform: scale(.97); }
+  .grade[data-grade="none"]:hover { border-color: var(--danger); background: color-mix(in oklch, var(--danger) 8%, var(--surface)); }
+  .grade[data-grade="fuzzy"]:hover { border-color: var(--warning); background: color-mix(in oklch, var(--warning) 10%, var(--surface)); }
+  .grade[data-grade="nailed"]:hover { border-color: var(--success); background: color-mix(in oklch, var(--success) 10%, var(--surface)); }
+  .fc-open { justify-self: start; color: var(--ink-muted); font-size: var(--step--1); }
+  .tally { display: flex; gap: var(--space-6); }
+  .tally p { display: grid; font-variant-numeric: tabular-nums; }
+  .tally strong { font: 600 var(--step-4) / 1 var(--font-display); }
+  .tally span { color: var(--ink-muted); font-size: var(--step--1); }
+  .tally-none strong { color: var(--danger); } .tally-fuzzy strong { color: var(--warning); } .tally-nailed strong { color: var(--success); }
+  @media (max-width: 560px) { .flashcard, .spot-card { padding: var(--space-4); } .grades { grid-template-columns: 1fr; } }
+
+  .spot-scene { font: italic 400 var(--step-1) / 1.35 var(--font-display); color: var(--ink-muted); display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; }
+  .spot-scene .quiz-count { font: 600 var(--step--1) / 1 var(--font-ui); font-style: normal; }
+  .spot-body { display: grid; gap: var(--space-4); }
+  .spot-body h2 { font: 600 var(--step-3) / 1.1 var(--font-display); }
+  .spot-body .options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+  .spot-toggle { justify-self: start; }
 
   /* ------------------------------------------------ toast, dialog */
   .toast {
