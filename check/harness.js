@@ -112,7 +112,7 @@ async function testOne(slug) {
     if (s.childElementCount === 0) add('empty', 'stage renders nothing');
   }
   for (const e of errors) add('error', `demo threw: ${e?.message ?? e}`);
-  if (host.querySelector('.demo-stage')?.shadowRoot?.querySelector('.broken')) add('error', 'demo showed the "this demo broke" card');
+  if (host.querySelector('.demo-stage')?.shadowRoot?.querySelector('.lexicon-broken')) add('error', 'demo showed the "this demo broke" card');
 
   // teardown
   ctl.abort();

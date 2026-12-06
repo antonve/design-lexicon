@@ -97,7 +97,7 @@ export function mountDemo(el, term, { signal, onError }) {
     if (failed) return;
     failed = true;
     inner.abort();
-    const card = h('div', { className: 'stage broken' });
+    const card = h('div', { className: 'stage lexicon-broken' });
     card.innerHTML = `<div class="surface stack" style="padding:var(--space-5);max-inline-size:40ch;margin:auto">
       <strong>This demo broke.</strong><span class="muted">The rest of the page still works. Try Reset, or read on below.</span></div>`;
     root.replaceChildren(card);
