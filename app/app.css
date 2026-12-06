@@ -371,7 +371,9 @@
     margin: 0; border: 0; border-block-start: 1px solid var(--line); background: var(--surface);
     padding: var(--space-4) var(--space-5); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-6);
   }
-  .ctl { display: flex; align-items: center; gap: var(--space-3); font-size: var(--step--1); font-weight: 550; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--step--1); font-weight: 550; min-inline-size: 0; max-inline-size: 100%; }
+  .ctl-choice .segmented { max-inline-size: 100%; overflow-x: auto; scrollbar-width: none; }
+  .ctl-choice .segmented label { white-space: nowrap; }
   .ctl-label, .ctl-range label { color: var(--ink-muted); }
   .ctl-range input[type="range"] { inline-size: clamp(120px, 18vw, 200px); accent-color: var(--accent); block-size: 24px; }
   .ctl-range output { min-inline-size: 4.5ch; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: var(--step--2); color: var(--ink); }
