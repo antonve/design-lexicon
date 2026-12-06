@@ -4,6 +4,9 @@
  * so light/dark and the theme toggle just work. This sheet only gives content a consistent baseline + vocabulary.
  * Content agents may use these classes; they may not edit this file.
  */
+/* Everything is in @layer kit, so a term's own (unlayered) <style> wins ties against these classes,
+   while the layered !important reduced-motion rule still beats any term style. */
+@layer kit {
 :host { display: block; color: var(--ink); font: var(--text-body); container-type: inline-size; }
 *, ::before, ::after { box-sizing: border-box; }
 
@@ -64,3 +67,5 @@ svg { display: block; inline-size: 100%; block-size: auto; }
 .lines > i { display: block; block-size: 8px; border-radius: 99px; background: var(--block); inline-size: var(--w, 100%); }
 .avatar { inline-size: 36px; block-size: 36px; border-radius: 99px; background: var(--accent-soft); flex: none; }
 .chip { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font: var(--text-label); text-transform: none; letter-spacing: 0; }
+
+}

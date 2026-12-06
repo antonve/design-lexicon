@@ -49,7 +49,7 @@ const LINT = [
   { rule: 'no-focus-ring', re: /outline\s*:\s*(none|0)\b/, message: 'Never remove focus outlines; the kit sheet provides a consistent :focus-visible ring.' },
   { rule: 'important', re: /!important/, message: 'No !important; it fights the reduced-motion policy.' },
   { rule: 'positive-tabindex', re: /tabindex\s*=\s*["']?[1-9]/, message: 'tabindex > 0 breaks tab order. Use 0 or -1.' },
-  { rule: 'top-layer', re: /\.showModal\s*\(|\bpopover\b|requestFullscreen|showPopover/, message: 'No top-layer APIs (showModal, popover, fullscreen): they escape the stage and cover the whole app. Simulate the overlay inside the stage with position:absolute — the stage is your viewport.' },
+  { rule: 'top-layer', re: /\.showModal\s*\(|\bpopover\s*=|popovertarget|requestFullscreen|showPopover|togglePopover/, message: 'No top-layer APIs (showModal, popover, fullscreen): they escape the stage and cover the whole app. Simulate the overlay inside the stage with position:absolute — the stage is your viewport.' },
   { rule: 'eval', re: /\beval\s*\(|new\s+Function\b/, message: 'No eval.' },
 ];
 
