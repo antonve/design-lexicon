@@ -150,6 +150,10 @@ export default term({
     shareBtn.addEventListener('click', () => setOpen(!isOpen, true));
     closeBtn.addEventListener('click', () => setOpen(false, true));
     $('.scrim').addEventListener('click', () => setOpen(false, true));
+    // Light dismiss: a popover closes when you click anywhere outside it (it never blocks the page).
+    stage.addEventListener('pointerdown', (e) => {
+      if (isOpen && kind === 'pop' && !panel.contains(e.target) && !shareBtn.contains(e.target)) setOpen(false, false);
+    });
     copy.addEventListener('click', () => { copy.textContent = 'Copied'; kit.announce('Link copied'); kit.after(1400, () => { copy.textContent = 'Copy link'; }); });
     stage.addEventListener('keydown', (e) => {
       if (!isOpen) return;

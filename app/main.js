@@ -100,6 +100,13 @@ function initShortcuts() {
     main.focus();
     main.scrollIntoView();
   });
+  // Backdrop click closes the dialog (fallback for browsers without <dialog closedby="any">).
+  document.getElementById('shortcuts')?.addEventListener('click', (e) => {
+    const d = /** @type {HTMLDialogElement} */ (e.currentTarget);
+    const r = d.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (e.target === d && !inside) d.close();
+  });
   document.querySelector('.surprise')?.addEventListener('click', () => { location.hash = `#/term/${randomTerm().slug}`; });
 }
 

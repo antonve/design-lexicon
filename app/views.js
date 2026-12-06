@@ -100,7 +100,6 @@ export function index(main, route, signal) {
   const resume = progress.resumePoint(p);
   main.append(frag(`
     <section class="hero">
-      <p class="overline">A visual field guide · ${terms.length} terms · ${chapters.length} chapters</p>
       <h1 class="display" tabindex="-1">Design terms,<br><em>shown</em>, not told.</h1>
       <p class="lede">Every term comes with a picture you can poke at. Browse the index, follow the guided path, or let the quiz test what stuck.</p>
       <div class="hero-actions">
@@ -143,9 +142,9 @@ export function index(main, route, signal) {
     </div>
     <div class="empty" hidden>
       <div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div>
-      <h2>No terms match “<span class="empty-q"></span>”</h2>
-      <p>Try a shorter word, or a chapter name like “colour” or “motion”.</p>
-      <button type="button" class="btn">Clear search</button>
+      <h2></h2>
+      <p></p>
+      <button type="button" class="btn">Show all terms</button>
     </div>
     <p class="sr-only" aria-live="polite" id="result-count"></p>`));
 
@@ -172,8 +171,14 @@ export function index(main, route, signal) {
     }
     main.querySelectorAll('.chapter').forEach((s) => { s.hidden = !s.querySelector('.card:not([hidden])'); });
     empty.hidden = n > 0;
-    empty.querySelector('.empty-q').textContent = input.value || (show === 'known' ? 'internalized' : 'to learn');
-    empty.querySelector('h2').firstChild.textContent = input.value ? 'No terms match “' : 'Nothing here yet: “';
+    const [title, hint] = input.value
+      ? [`Nothing matches “${input.value}”`, show === 'all' ? '' : `That's within ${show === 'known' ? 'internalized' : 'to-learn'} terms only.`]
+      : show === 'known'
+        ? ['Nothing internalized yet', 'Open a term, play with it, and tick the circle once it clicks.']
+        : ['Every term internalized', 'Nothing left to learn. Try the random quiz to see what stuck.'];
+    empty.querySelector('h2').textContent = title;
+    empty.querySelector('p').textContent = hint;
+    empty.querySelector('p').hidden = !hint;
     count.textContent = q || show !== 'all' ? `${n} term${n === 1 ? '' : 's'} shown` : '';
     const params = new URLSearchParams();
     if (input.value) params.set('q', input.value);
@@ -232,7 +237,6 @@ export async function term(main, route, signal) {
         <li><span aria-current="page">${esc(t.title)}</span></li>
       </ol></nav>
       <header class="term-head">
-        <p class="overline">Chapter ${chapterNumber(ci)} · ${pos} of ${siblings.length}</p>
         <h1 tabindex="-1">${esc(t.title)}</h1>
         <p class="hook"><span class="skeleton-line"></span></p>
       </header>
@@ -246,7 +250,7 @@ export async function term(main, route, signal) {
         </label>
         <span class="chapter-tally"></span>
       </div>
-      <section class="related" aria-labelledby="rel-h" hidden><h2 id="rel-h" class="overline">Related terms</h2><ul class="cards mini" role="list"></ul></section>
+      <section class="related" aria-labelledby="rel-h" hidden><h2 id="rel-h" class="section-h">Related terms</h2><ul class="cards mini" role="list"></ul></section>
       <nav class="pager" aria-label="Previous and next term">
         ${prev ? `<a rel="prev" href="#/term/${prev.slug}"><span class="pager-dir">${ICON.arrow} Previous</span><span class="pager-title">${esc(prev.title)}</span></a>` : '<span></span>'}
         ${next ? (nextCrossesChapter
@@ -281,14 +285,14 @@ export async function term(main, route, signal) {
   mountDemo(frame, d, { signal, onError: (e) => console.error(`[${t.slug}]`, e) });
 
   const what = document.createElement('section');
-  what.append(Object.assign(document.createElement('h2'), { className: 'overline', textContent: 'What it is' }), ...d.explain.map((x) => rich('p', x)));
+  what.append(Object.assign(document.createElement('h2'), { className: 'section-h', textContent: 'What it is' }), ...d.explain.map((x) => rich('p', x)));
   const why = document.createElement('section');
-  why.append(Object.assign(document.createElement('h2'), { className: 'overline', textContent: 'Why it matters' }), rich('p', d.why));
+  why.append(Object.assign(document.createElement('h2'), { className: 'section-h', textContent: 'Why it matters' }), rich('p', d.why));
   const rules = document.createElement('section');
   rules.className = 'rules';
   const ol = document.createElement('ol');
   ol.append(...d.rules.map((r) => rich('li', r)));
-  rules.append(Object.assign(document.createElement('h2'), { className: 'overline', textContent: 'Rules of thumb' }), ol);
+  rules.append(Object.assign(document.createElement('h2'), { className: 'section-h', textContent: 'Rules of thumb' }), ol);
   body.append(what, why, rules);
 
   const rel = d.related.map((s) => bySlug.get(s)).filter(Boolean);
@@ -312,7 +316,6 @@ export function learn(main, route, signal) {
     const total = terms.length;
     main.replaceChildren(frag(`
       <section class="hero hero-learn">
-        <p class="overline">The guided path</p>
         <h1 class="display" tabindex="-1">Twelve chapters.<br>One term at a time.</h1>
         <p class="lede">Play with each demo, tick <strong>internalized</strong> once it clicks, and finish every chapter with a quick visual quiz.</p>
         ${meter(p.known.size, total, 'Terms internalized')}
@@ -396,8 +399,7 @@ export function recall(main, route, signal) {
   main.append(frag(`
     <section class="quiz" ${ch ? `data-chapter="${ch.id}"` : ''}>
       <header class="quiz-head">
-        <p class="overline">${ch ? `Checkpoint · Chapter ${chapterNumber(chapterIndex(ch.id))}` : 'Random mode'}</p>
-        <h1 tabindex="-1">${ch ? esc(ch.title) : 'Name that term'}</h1>
+        <h1 tabindex="-1">${ch ? `Checkpoint: ${esc(ch.title)}` : 'Name that term'}</h1>
         <p class="lede">${ch ? 'Look at the picture. Which term from this chapter is it?' : 'Ten random pictures. Which term is each one showing?'}</p>
         <div class="quiz-progress" aria-hidden="true">${deck.map(() => '<span></span>').join('')}</div>
       </header>
@@ -481,7 +483,7 @@ export function recall(main, route, signal) {
         <p class="score"><strong>${score}</strong><span>/ ${deck.length}</span></p>
         <h2>${perfect ? 'Flawless.' : score >= deck.length * 0.7 ? 'Nicely done.' : 'Good start. The misses are the useful part.'}</h2>
         ${cp ? `<p>${cp.passed ? `${ICON.check} Checkpoint passed: every term in this chapter recalled.` : `${cp.recalled} of ${cp.total} terms in this chapter recalled so far.`}</p>` : ''}
-        ${missed.length ? `<h3 class="overline">Worth another look</h3><ul class="cards mini" role="list">${missed.map((t) => cardHTML(t, progress.read())).join('')}</ul>` : ''}
+        ${missed.length ? `<h3 class="section-h">Worth another look</h3><ul class="cards mini" role="list">${missed.map((t) => cardHTML(t, progress.read())).join('')}</ul>` : ''}
         <div class="reveal-actions">
           ${ch && !cp.passed ? `<a class="btn primary" href="#/checkpoint/${ch.id}" data-again>Another round</a>` : ''}
           ${ch && nextChapter ? `<a class="btn ${cp.passed ? 'primary' : ''}" href="#/term/${inChapter(nextChapter.id)[0].slug}">Next chapter: ${esc(nextChapter.title)} ${ICON.arrow}</a>` : ''}
@@ -510,7 +512,6 @@ export function recall(main, route, signal) {
 export function missing(main, route) {
   main.append(frag(`
     <section class="hero missing">
-      <p class="overline">404 · Not in the lexicon</p>
       <h1 class="display" tabindex="-1">That page isn’t here.</h1>
       <p class="lede">Nothing lives at <code>${esc(route.hash || '#/')}</code>. It may have been renamed.</p>
       <div class="hero-actions"><a class="btn primary" href="#/">Browse all terms</a><a class="btn" href="#/learn">Start the guided path</a></div>
