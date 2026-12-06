@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lexicon harness</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..900,0..100,0..1&family=Inter:opsz,wght@14..32,300..800&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="../app/app.css">
+  <style>
+    body { padding: 16px; }
+    #sheet { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); }
+    .tile { display: grid; gap: 8px; align-content: start; }
+    .tile h2 { font: 600 14px/1.2 var(--font-ui); display: flex; gap: 8px; align-items: center; }
+    .tile .thumb { inline-size: 220px; border: 1px solid var(--line); }
+    .tile .demo-frame { min-block-size: 0; }
+  </style>
+  <script src="instrument.js"></script>
+  <script type="module" src="harness.js"></script>
+</head>
+<body>
+  <main id="sheet"></main>
+  <div id="announcer" class="sr-only" aria-live="polite"></div>
+</body>
+</html>
